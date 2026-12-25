@@ -7,6 +7,8 @@ import { makeProp, makeDoor, makeDevice, makeLamp, makeHazard, stepThings, useDe
 import { stepReach } from './reach.js';
 import { stepRules, runActions } from './rules.js';
 import { startDive, stepDiver } from './diver.js';
+import { makeRov } from './foes.js';
+import { Crowd } from './finale.js';
 import { hurtCreature } from './creature.js';
 import { damageHuman } from './humans.js';
 
@@ -20,7 +22,7 @@ class Sim {
     this.level = def; this.rng = makeRng(seed); this.t = 0; this.tick = 0; this.events = [];
     const { grid, rects } = parseMap(def);
     this.grid = grid; this.map = new Uint8Array(grid.w * grid.h); this.doorCells = new Uint8Array(grid.w * grid.h);
-    this.humans = []; this.props = []; this.doors = []; this.devices = []; this.lamps = []; this.hazards = []; this.movers = []; this.nests = []; this.pickups = []; this.shots = []; this.deco = []; this.zones = [];
+    this.humans = []; this.props = []; this.doors = []; this.devices = []; this.lamps = []; this.hazards = []; this.movers = []; this.nests = []; this.pickups = []; this.shots = []; this.rovs = []; this.deco = []; this.zones = [];
     this.waters = (def.waters || []).map((w) => ({ ...w })); this.marks = {}; this.index = new Map(); this.flags = { ...(profile.flags || {}) }; this.rules = (def.rules || []).map((r) => ({ ...r, done: false, was: false })); this.waiting = [];
     this.powers = [...new Set(['reach', 'hum', ...(profile.powers || []), ...(def.unlock || [])])];
     this.assist = { noDamage: false, soft: false, ...(profile.assist || {}) };
@@ -38,6 +40,7 @@ class Sim {
     this.creatureSolid = creatureSolid(this);
     this.camera = { x: this.creature.x, y: this.creature.y, zoom: 1, override: null };
     if (def.playAs) startDive(this, def.playAs);
+    this.crowd = this.has('allhands') ? new Crowd(this) : null; // the last deck: threads are free and the hosts walk together
     this.explore();
     this.run(def.start || []);
     this.checkpoint(true);
@@ -54,6 +57,7 @@ class Sim {
     else if (d.type === 'mover') { o = { ...d, a: { x: d.x, y: d.y }, vx: 0, vy: 0, on: !!d.auto, toB: !!d.auto, speed: d.speed || 2.5 }; this.movers.push(o); }
     else if (d.type === 'nest') { o = { id: d.id, x: d.x, y: d.y, awake: 0, on: false }; this.nests.push(o); }
     else if (d.type === 'memory' || d.type === 'egg') { o = { id: d.id, kind: d.type, x: d.x, y: d.y, vx: 0, vy: 0, ttl: Infinity, value: 1, key: d.key }; this.pickups.push(o); }
+    else if (d.type === 'rov') { o = makeRov(this, d); this.rovs.push(o); }
     else if (d.type === 'spawn') { this.spawnAt = { x: d.x, y: d.y }; return null; }
     else if (d.type === 'deco') { o = { ...d }; this.deco.push(o); }
     else { o = { ...d }; if (d.type === 'mark') this.marks[d.id] = o; else this.zones.push(o); }
@@ -130,33 +134,37 @@ class Sim {
   // ---- minds ----
   hosts() { return this.humans.filter((h) => h.host); }
   maxThreads() { return this.has('allhands') ? 99 : this.has('chorus') ? 3 : 1; }
-  isDriven(h) { return this.control.mode === 'all' || (this.control.mode === 'host' && this.control.id === h.id); }
+  isDriven(h) { return !this.control.rov && (this.control.mode === 'all' || (this.control.mode === 'host' && this.control.id === h.id)); }
   takeHost(h) {
     h.host = true; h.threaded = true; h.state = 'host'; h.path = null; h.stun = 0; h.pose = 'stand'; h.known = 0; h.job = 'idle'; h.climbing = 0;
-    setMass(this, this.creature, this.creature.mass - 1); this.creature.spent++; this.stats.threaded++;
-    this.control = { mode: 'host', id: h.id, ids: this.hosts().map((o) => o.id) };
+    h.lent = this.crowd ? 0 : 1; this.stats.threaded++;
+    if (h.lent) { setMass(this, this.creature, this.creature.mass - 1); this.creature.spent++; }
+    this.control = { mode: this.crowd ? 'body' : 'host', id: this.crowd ? null : h.id, ids: this.hosts().map((o) => o.id) };
+    if (this.crowd) this.crowd.took(h);
     this.emit('thread_in', h.x, h.y - 1.5, { id: h.id, who: h.name, kind: h.kind, voice: h.voice });
   }
   releaseHost(h, died = false) {
     if (!h.host) return;
-    h.host = false; this.creature.spent = Math.max(0, this.creature.spent - 1);
-    if (!died) { h.state = 'dazed'; h.stun = 2.2; h.fear = 0.6; gainLight(this, 1, null); this.stats.spared++; setTimeout0(h); }
+    h.host = false; this.creature.spent = Math.max(0, this.creature.spent - h.lent);
+    if (!died) { h.state = 'dazed'; h.stun = 2.2; h.fear = 0.6; if (h.lent) gainLight(this, 1, null); this.stats.spared++; setTimeout0(h); }
     const ids = this.hosts().map((o) => o.id);
     this.control = this.control.id === h.id || !ids.length ? { mode: 'body', id: null, ids } : { ...this.control, ids };
     this.emit('thread_out', h.x, h.y - 1.5, { id: h.id });
+    if (this.crowd) this.crowd.gave(h, died);
   }
   releaseAll() { for (const h of this.hosts()) this.releaseHost(h); }
   hostDied(h) {
-    this.pickups.push({ id: 'w' + this.tick, kind: 'wisp', x: h.x, y: h.y - 1, vx: 0, vy: -2, ttl: 14, value: 1, who: null });
+    if (h.lent) this.pickups.push({ id: 'w' + this.tick, kind: 'wisp', x: h.x, y: h.y - 1, vx: 0, vy: -2, ttl: 14, value: 1, who: null });
     this.emit('host_die', h.x, h.y - 1, { id: h.id }); this.releaseHost(h, true);
   }
   stepMinds(input, pressed) {
     const ctl = this.control, ids = this.hosts().map((h) => h.id);
     if (pressed.cycle && ids.length) { const order = [null, ...ids], next = order[(order.indexOf(ctl.mode === 'body' ? null : ctl.id) + 1) % order.length]; this.control = { mode: next ? 'host' : 'body', id: next, ids }; }
     if (pressed.all && ids.length > 1) this.control = { ...this.control, mode: ctl.mode === 'all' ? 'host' : 'all', id: ctl.id || ids[0], ids };
-    if (pressed.release && ctl.mode !== 'body') { if (ctl.mode === 'all') this.releaseAll(); else this.releaseHost(this.byId(ctl.id)); }
+    if (pressed.release && ctl.rov) ctl.rov = null; // from the ROV back to its operator
+    else if (pressed.release && ctl.mode !== 'body') { if (ctl.mode === 'all') this.releaseAll(); else this.releaseHost(this.byId(ctl.id)); }
     for (const h of this.hosts()) {
-      if (Math.hypot(h.x - this.creature.x, h.y - this.creature.y) > C.threadLeash) { this.releaseHost(h); continue; }
+      if (!this.crowd && Math.hypot(h.x - this.creature.x, h.y - this.creature.y) > C.threadLeash) { this.releaseHost(h); continue; }
       if (pressed.use && this.isDriven(h)) this.hostUse(h);
     }
   }
@@ -201,14 +209,14 @@ class Sim {
   }
   save() {
     const { x, y, mass, spent, lights } = this.creature, plain = (list) => structuredClone(list.map((o) => ({ ...o, do: undefined, undo: undefined })));
-    return { t: this.t, creature: { x, y, mass: mass + spent, lights: structuredClone(lights) }, humans: plain(this.humans), props: plain(this.props), doors: plain(this.doors), devices: plain(this.devices), lamps: plain(this.lamps), hazards: plain(this.hazards), movers: plain(this.movers), nests: plain(this.nests), waters: plain(this.waters), pickups: plain(this.pickups.filter((p) => p.kind !== 'wisp')), flags: { ...this.flags }, rules: this.rules.map((r) => [r.done, r.was]), waiting: structuredClone(this.waiting), powers: [...this.powers], objective: this.objective, stats: structuredClone(this.stats), alarm: this.alarm, engine: this.engine, map: this.map.slice(), lastNest: this.lastNest, rng: this.rng.state() };
+    return { t: this.t, creature: { x, y, mass: mass + spent, lights: structuredClone(lights) }, humans: plain(this.humans), props: plain(this.props), doors: plain(this.doors), devices: plain(this.devices), lamps: plain(this.lamps), hazards: plain(this.hazards), movers: plain(this.movers), nests: plain(this.nests), rovs: plain(this.rovs), waters: plain(this.waters), pickups: plain(this.pickups.filter((p) => p.kind !== 'wisp')), flags: { ...this.flags }, rules: this.rules.map((r) => [r.done, r.was]), waiting: structuredClone(this.waiting), powers: [...this.powers], objective: this.objective, stats: structuredClone(this.stats), alarm: this.alarm, engine: this.engine, map: this.map.slice(), lastNest: this.lastNest, rng: this.rng.state() };
   }
   load(s) {
     s = structuredClone(s);
     const actions = new Map(this.devices.map((d) => [d.id, [d.do, d.undo]]));
-    for (const k of ['humans', 'props', 'doors', 'devices', 'lamps', 'hazards', 'movers', 'nests', 'waters', 'pickups']) { this[k] = s[k]; for (const o of s[k]) this.index.set(o.id, o); }
+    for (const k of ['humans', 'props', 'doors', 'devices', 'lamps', 'hazards', 'movers', 'nests', 'rovs', 'waters', 'pickups']) { this[k] = s[k]; for (const o of s[k]) this.index.set(o.id, o); }
     for (const d of this.devices) [d.do, d.undo] = actions.get(d.id) || [[], null];
-    for (const h of this.humans) { h.host = false; h.held = false; if (h.state === 'host') h.state = 'idle'; }
+    for (const h of this.humans) { h.held = false; if (this.crowd && h.host) continue; h.host = false; if (h.state === 'host') h.state = 'idle'; }
     for (const p of this.props) p.held = false;
     this.flags = s.flags; s.rules.forEach(([d, w], i) => { if (this.rules[i]) { this.rules[i].done = d; this.rules[i].was = w; } });
     const deaths = this.stats.deaths;
@@ -232,6 +240,7 @@ class Sim {
     if (this.status === 'dead') { this.deadFor += DT; stepThings(this); if (this.deadFor > 1.6) this.respawn(); return; }
     this.creature.seen = Math.max(0, this.creature.seen - DT * 0.5);
     this.flash = Math.max(0, (this.flash || 0) - DT * 1.4); // lightning, see the `thunder` action
+    if (this.crowd) input = this.crowd.step(input, pressed);
     if (this.playAs) stepDiver(this, input, pressed);
     else { this.stepMinds(input, pressed); stepReach(this, input, pressed); stepCreature(this, input); }
     stepHumans(this, input);
@@ -243,7 +252,7 @@ class Sim {
     this.aimCamera(input);
   }
   aimCamera(input) {
-    const cam = this.camera, who = this.control.mode === 'host' ? this.byId(this.control.id) : null;
+    const cam = this.camera, rov = this.control.rov && this.byId(this.control.rov), who = rov ? { x: rov.x, y: rov.y + 1.2 } : this.control.mode === 'host' ? this.byId(this.control.id) : null;
     let x = who ? who.x : this.creature.x + this.creature.vx * 0.16, y = who ? who.y - 1.2 : this.creature.y + this.creature.vy * 0.1, zoom = 1 - Math.max(0, this.creature.mass - 4) * 0.018;
     if (this.control.mode === 'all') { const hs = this.hosts(); x = hs.reduce((a, h) => a + h.x, 0) / hs.length; y = hs.reduce((a, h) => a + h.y - 1, 0) / hs.length; zoom = 0.85; }
     if (input.ax !== undefined && !cam.override) { x += clamp((input.ax - x) * 0.12, -2, 2); y += clamp((input.ay - y) * 0.12, -1.2, 1.2); }

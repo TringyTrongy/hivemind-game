@@ -123,9 +123,7 @@ export function makeRov(sim, d) {
 }
 
 export function stepRovs(sim, input) {
-  if (!sim.rovs) sim.rovs = [];
-  for (let i = sim.zones.length - 1; i >= 0; i--) if (sim.zones[i].type === 'rov') { const r = makeRov(sim, sim.zones.splice(i, 1)[0]); sim.rovs.push(r); sim.index.set(r.id, r); }
-  for (const r of sim.rovs) stepRov(sim, r, input);
+  for (const r of sim.rovs || []) stepRov(sim, r, input);
 }
 
 // Where someone has to sit to fly it.
