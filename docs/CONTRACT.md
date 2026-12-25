@@ -212,3 +212,13 @@ Files: `humans.js` bodies, weapons, damage. `mind.js` senses, decisions, speech.
 **Events** new: `body_attacked(kind)` the empty body is being hurt (at most once a second), `switch(id)` another mind or the body (id null) has the stick, `thread_snap(id)` the leash broke, `shock(id)`. More fields: `grip.power`, `thread_fail.why` = `none|full|small|gone|far|blocked`, `use.why` = `clearance|hands|dead` when not ok, `slam.kind` = `human|prop|body`, `smash.kind` `strain` = pulled at but too strong. `hurt` comes at most four times a second for lamps, steam and fire, with the summed `amount`.
 
 **Assist** `profile.assist`: `noDamage`, `soft` (half), `extraLights` (+2 at the start and at nests), `slowCrew` (for humans.js to read).
+
+## Additions: interface
+
+**Files.** `input.js` all devices into one input struct (`ACTIONS` is the table of bindings), `save.js` storage, `ui/ui.js` layers, screens and events, `ui/flow.js` which deck comes next and what is carried, `ui/screens.js` every screen, `ui/menu.js` its parts, `ui/hud.js` marks over the picture, `ui/teach.js` button hints, `ui/captions.js` speech, `ui/scene.js` text on black, `ui/map.js` and `ui/ship.js` the plans, `ui/touch.js` thumbs, `ui/pad.js`, `ui/aim.js` aim help, `ui/stencil.js` the lettering. Test: `node tools/ui.mjs input saves desktop land port` (flat drawing and no sound; add `real` for the whole game).
+
+- `game.mode` is `title` (nobody steers, the game runs behind the menu) or `play`. `game.flow` starts, continues and ends decks. `game.settings` is live; `renderer.opts` gets `shake` and `flash`, `sim.assist` gets the assist options.
+- `?level=id` goes straight into a deck, `?manual` lets a tool step the time: no title, no hit-stop, no blocking scenes, no saves.
+- `['scene', key]`: `title.*` is a card over the picture, anything else stops the clock and is typed on black. When the last deck exits, the interface adds the tally (it reads the flags `ending.take` and `ending.release`) and the credits.
+- What crosses from deck to deck: mass (lent lights included), powers, stats, and flags whose name contains `:` or starts with `story.`. Other flags stay on their deck.
+- A checkpoint is kept only as long as the level's map, legend, rules and entities are unchanged; otherwise the deck starts from its beginning.
