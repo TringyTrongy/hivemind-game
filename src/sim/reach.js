@@ -68,7 +68,7 @@ function offerThings(sim, ax, ay, best) {
   for (const d of sim.doors) if (!d.broken && d.open < 0.6 && TEARABLE.has(d.kind)) give('door', d, box(d) + 0.1, clamp(ax, d.x - d.w / 2, d.x + d.w / 2), clamp(ay, d.y - d.h / 2, d.y + d.h / 2));
 }
 
-export const canLift = (cr, p) => p.weight <= 1 + cr.mass * 1.6;
+const canLift = (cr, p) => p.weight <= 1 + cr.mass * 1.6;
 
 // Tendrils go through vent covers, so those do not hide anything. A door never hides itself.
 function reaches(sim, x, y, door = null) {

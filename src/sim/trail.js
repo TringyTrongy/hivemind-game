@@ -6,7 +6,7 @@ import { canUseNarrow } from './creature.js';
 const OPEN_AIR = 3, WALL = 255, BUCKETS = 256, TOO_SMALL = 150;
 const DOOR_COST = { grate: 2, plank: 60, glass: 60, heavy: 60, slide: 10, clear: 12, bulk: 60 };
 
-export function goalCells(sim) {
+function goalCells(sim) {
   const g = sim.grid, cells = [], add = (o) => {
     for (let r = Math.floor(o.y - (o.h || 1) / 2 + 0.01); r < o.y + (o.h || 1) / 2; r++) for (let c = Math.floor(o.x - (o.w || 1) / 2 + 0.01); c < o.x + (o.w || 1) / 2; c++) if (c >= 0 && r >= 0 && c < g.w && r < g.h) cells.push(r * g.w + c);
   };

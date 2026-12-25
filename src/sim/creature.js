@@ -38,7 +38,7 @@ function fitNodes(sim, cr) {
   cr.nodes.length = want;
   cr.nodes.forEach((n, i) => {
     n.r = i < HEART_LOBES ? 0.42 : 0.24 + 0.16 * ((i * 7) % 5) / 4;
-    n.behind = (i / want) * (0.8 + cr.mass * 0.3);
+    n.behind = (i / want) * (0.9 + cr.mass * 0.23);
   });
 }
 
@@ -279,7 +279,7 @@ function restShape(cr) {
 function pullLobes(sim, cr) {
   const nodes = cr.nodes, shape = restShape(cr), last = nodes.length;
   nodes.forEach((n, i) => {
-    const back = trailPoint(cr, n.behind * cr.run), a = n.a + Math.sin(sim.t * 0.7 + n.wob) * 0.35, out = Math.sqrt((i + 0.4) / last), slim = 1 - (0.35 + 0.4 * (i / last)) * cr.run; // a comet: wide at the heart, thin at the tail
+    const back = trailPoint(cr, n.behind * cr.run), a = n.a + Math.sin(sim.t * 0.7 + n.wob) * 0.35, out = Math.sqrt((i + 0.4) / last), slim = 1 - (0.15 + (0.5 * i) / last) * cr.run; // a comet: wide at the heart, thin at the tail
     const goal = clip(sim.creatureSolid, back, back.x + shape.x * (1 - cr.run) + Math.cos(a) * shape.rx * out * slim, back.y + shape.y * (1 - cr.run) + Math.sin(a) * shape.ry * out * slim);
     const cut = Math.hypot(goal.x - n.x, goal.y - n.y) > 0.5 && raycast(sim.creatureSolid, n.x, n.y, goal.x, goal.y);
     if (cut) return crawl(cr, n);
@@ -382,7 +382,7 @@ function loseLight(sim, cr) {
   sim.emit('light_lose', cr.x, cr.y, { mass: cr.mass });
 }
 
-export function killCreature(sim) {
+function killCreature(sim) {
   const cr = sim.creature;
   if (!cr.alive) return;
   cr.alive = false; cr.thread = null;
