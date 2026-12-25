@@ -20,7 +20,8 @@ d.box(12, 25, 60, 46, '#').box(17, 17, 63, 26, '#').box(8, 5, 64, 18, '#').box(3
 // Cabins, with the linen passage over them and the stairwell at the end.
 d.box(3, 90, 16, 99).box(17, 92, 30, 99).box(31, 92, 44, 99).box(45, 92, 50, 99);
 d.box(16, 96, 17, 99).box(30, 96, 31, 99).box(44, 96, 45, 99);
-d.box(4, 86, 50, 89).box(8, 89, 11, 90).box(50, 74, 58, 99).box(58, 96, 59, 99).box(59, 93, 68, 99);
+// Every room behind a door that only people open has a vent as well, so that a body can always get out again.
+d.box(4, 86, 50, 89).box(8, 89, 11, 90).box(18, 89, 20, 92, ',').box(33, 89, 35, 92, ',').box(46, 89, 48, 92, ',').walk(18, 20, 89).walk(33, 35, 89).walk(46, 48, 89).box(50, 74, 58, 99).box(58, 96, 59, 99).box(59, 93, 68, 99);
 d.walk(50, 58, 84).ladder(54, 84, 99).walk(50, 54, 91).walk(55, 58, 79);
 
 // Chart room: a duct in the ceiling, a gallery, the flag locker with the next ladder.
@@ -29,7 +30,7 @@ d.box(21, 74, 50, 76, ',').box(35, 76, 37, 77, ',').box(22, 77, 25, 79, '#').wal
 d.box(12, 72, 17, 73).walk(12, 17, 71).ladder(14, 71, 84);
 
 // Radio room, the landing before it, the stair after it, and the walkways outside.
-d.box(11, 61, 20, 71).box(20, 68, 21, 71).box(21, 61, 46, 71).box(41, 61, 46, 63, '#').box(46, 67, 47, 71).box(47, 61, 61, 71);
+d.box(11, 61, 20, 71).box(20, 68, 21, 71).box(20, 62, 21, 65, ',').box(21, 61, 46, 71).box(41, 61, 46, 63, '#').box(46, 67, 47, 71).box(47, 61, 61, 71);
 d.walk(22, 31, 65).ladder(31, 65, 71).box(10, 66, 11, 69).box(54, 60, 59, 61).walk(54, 59, 59).ladder(56, 59, 71);
 d.walk(2, 10, 71).walk(1, 10, 59).ladder(5, 59, 71);
 
@@ -62,25 +63,25 @@ export default {
     // Where the hum leads, where cameras look, where people walk
     mark('g.stair', 54, 88), mark('g.locker', 14, 82), mark('g.radio', 25, 69), mark('g.stair2', 56, 60), mark('g.boat', 16, 49), mark('g.arena', 40, 43), mark('g.trunk', 49, 34), mark('g.red', 34, 23), mark('g.wheel', 48, 15), mark('g.out', 58, 22),
     mark('v.tower', 36, 12), mark('v.sea', 66, 13), mark('v.hoist', 40, 38), mark('v.keys', 34, 67),
-    mark('cab1', 13, 98), mark('cab2', 27, 98), mark('c1', 24, 83), mark('c2', 46, 83), mark('r1', 33, 70), mark('r2', 44, 70), mark('b1', 13, 58), mark('b2', 42, 58), mark('b3', 40, 58), mark('low1', 49, 70), mark('low2', 52, 70), mark('low3', 53, 70), mark('w1', 1, 58), mark('w2', 8, 58), mark('up1', 28, 36), mark('up2', 34, 36), mark('fly1', 47, 36), mark('fly2', 53, 36), mark('su1', 33, 45), mark('su2', 49, 45),
+    mark('cab1', 13, 98), mark('lin1', 18, 88), mark('lin2', 45, 88), mark('cl1', 32.5, 79), mark('cl2', 39.5, 79), mark('run1', 24, 64), mark('run2', 41, 70), mark('cab2', 27, 98), mark('c1', 24, 83), mark('c2', 46, 83), mark('r1', 33, 70), mark('r2', 44, 70), mark('b1', 13, 58), mark('b2', 42, 58), mark('b3', 40, 58), mark('low1', 49, 70), mark('low2', 52, 70), mark('low3', 53, 70), mark('w1', 1, 58), mark('w2', 8, 58), mark('up1', 28, 36), mark('up2', 34, 36), mark('fly1', 47, 36), mark('fly2', 53, 36), mark('su1', 33, 45), mark('su2', 49, 45),
     zone('z.linen', 5, 86, 48, 89), zone('z.stair', 50, 74, 58, 90), zone('z.locker', 10, 73, 21, 84), zone('z.landing', 11, 61, 20, 71), zone('z.listen', 14, 61, 21, 71), zone('z.radio', 21, 61, 46, 71), zone('keyA', 22, 62, 25, 65), zone('keyB', 42, 67, 46, 71),
     zone('z.outside', 0, 48, 10, 71), zone('z.after', 47, 59, 61, 71), zone('z.front', 45, 51, 61, 59), zone('z.back', 11, 51, 26, 59), zone('z.ante', 13, 39, 22, 46), zone('z.arena', 26, 31, 55, 46), 
     zone('z.passage', 40, 19, 54, 25), zone('z.hanneke', 34, 19, 40, 25), zone('z.red', 20, 19, 33, 25), zone('z.bridge', 9, 7, 30, 17), zone('z.near', 29, 7, 46, 17), zone('z.trunk', 56, 17, 60, 25),
 
     // Doors
-    door('h1', 'heavy', 8, 89, 11, 90), door('s1', 'slide', 16, 96, 17, 99), door('s2', 'slide', 30, 96, 31, 99), door('navy1', 'clear', 44, 96, 45, 99, { color: 'navy' }), door('g1', 'grate', 49, 86, 50, 89), door('store', 'heavy', 58, 96, 59, 99),
+    door('h1', 'heavy', 8, 89, 11, 90), door('s1', 'slide', 16, 96, 17, 99), door('s2', 'slide', 30, 96, 31, 99), door('navy1', 'clear', 44, 96, 45, 99, { color: 'navy' }), door('g1', 'grate', 49, 86, 50, 89), door('gc1', 'grate', 18, 91, 20, 92), door('gc2', 'grate', 33, 91, 35, 92), door('gc3', 'grate', 46, 91, 48, 92), door('store', 'heavy', 58, 96, 59, 99),
     door('s3', 'slide', 49, 81, 50, 84), door('g2', 'grate', 49, 74, 50, 76), door('g3', 'grate', 35, 76, 37, 77), door('g4', 'grate', 21, 74, 22, 76), door('or1', 'clear', 21, 81, 22, 84, { color: 'orange' }),
-    door('s4', 'slide', 20, 68, 21, 71), door('win1', 'glass', 10, 66, 11, 69), door('shutter', 'bulk', 46, 67, 47, 71), door('win2', 'glass', 10, 54, 11, 58),
+    door('s4', 'slide', 20, 68, 21, 71), door('g12', 'grate', 20, 62, 21, 65), door('win1', 'glass', 10, 66, 11, 69), door('shutter', 'bulk', 46, 67, 47, 71), door('win2', 'glass', 10, 54, 11, 58),
     door('planks', 'plank', 44, 55, 45, 59), door('g5', 'grate', 22, 50, 24, 51), door('g6', 'grate', 51, 50, 53, 51), door('h2', 'heavy', 14, 47, 19, 48),
     door('cage', 'grate', 22, 41, 23, 46), door('g7', 'grate', 25, 32, 26, 35), door('g11', 'grate', 17, 38, 19, 39), door('g8', 'grate', 55, 32, 56, 35), door('g9', 'grate', 55, 41, 56, 44), door('clamp', 'grate', 38, 30, 42, 31), door('trunk', 'bulk', 47, 26, 51, 28),
     door('red', 'clear', 33, 22, 34, 25, { color: 'red' }), door('g10', 'grate', 33, 19, 34, 21), door('win3', 'glass', 8, 11, 9, 15), door('win4', 'glass', 63, 11, 64, 15), door('lift', 'bulk', 56, 17, 60, 18),
 
     // Cabins: one steward awake, one officer asleep
-    human('steward', 'hand', 24.5, 99, { job: 'work', patrol: ['cab1', 'cab2'], face: -1 }), human('mate3', 'officer', 39, 99, { job: 'sleep' }), human('laundry', 'hand', 41, 89, { job: 'work', face: 1 }),
+    human('steward', 'hand', 24.5, 99, { job: 'work', patrol: ['cab1', 'cab2'], face: -1 }), human('mate3', 'officer', 39, 99, { job: 'sleep' }), human('laundry', 'hand', 41, 89, { job: 'carry', carries: 'bag', patrol: ['lin1', 'lin2'], face: 1 }),
     // Chart room
-    human('plotter', 'officer', 34, 84, { job: 'work', face: 1 }), human('chartg', 'guard', 45, 84, { job: 'patrol', patrol: ['c1', 'c2'] }), human('clerk', 'tech', 38, 80, { job: 'work', face: -1 }),
+    human('plotter', 'officer', 34, 84, { job: 'work', face: 1 }), human('chartg', 'guard', 45, 84, { job: 'patrol', patrol: ['c1', 'c2'] }), human('clerk', 'tech', 38, 80, { job: 'work', patrol: ['cl1', 'cl2'], face: -1 }),
     // Radio room
-    cast('win', 37.5, 71, { job: 'sit', face: 1 }), human('runner', 'hand', 27, 65, { job: 'work', face: 1 }), human('radiog', 'guard', 34, 71, { job: 'patrol', patrol: ['r1', 'r2'], face: 1 }), human('lookout', 'guard', 6.5, 59, { job: 'patrol', patrol: ['w2', 'w1'] }),
+    cast('win', 37.5, 71, { job: 'sit', face: 1 }), human('runner', 'hand', 27, 65, { job: 'work', patrol: ['run1', 'run2'], face: 1 }), human('radiog', 'guard', 34, 71, { job: 'patrol', patrol: ['r1', 'r2'], face: 1 }), human('lookout', 'guard', 6.5, 59, { job: 'patrol', patrol: ['w2', 'w1'] }),
     // The barricade
     cast('cosmin', 31, 59, { job: 'guard', face: 1 }), human('bar1', 'guard', 38, 59, { job: 'guard', face: 1 }), human('bar2', 'guard', 41, 59, { job: 'guard', face: 1 }), human('bar3', 'guard', 30, 55, { job: 'guard', face: 1 }), human('barb', 'burner', 25, 59, { job: 'idle', face: 1 }),
     // The winch house
@@ -122,9 +123,9 @@ export default {
     deco('chart', 33, 84, 3, 1), deco('map', 27, 80, 4, 2), deco('map', 45, 80.5, 3, 2), deco('bookshelf', 39.5, 80, 3, 2), deco('desk', 25, 84, 2, 1), deco('binnacle', 19.5, 84), deco('flag', 12, 78), deco('flag', 18, 79), deco('rack', 11, 84, 1, 3),
     deco('radio', 40, 71), deco('desk', 39, 71, 4, 1), deco('rack', 43.5, 71, 2, 3), deco('rack', 33.5, 71, 2, 3), deco('sign', 34, 65, 5, 1, { text: 'TWO KEYS TWO MEN' }), deco('console', 23.5, 65), deco('console', 44.6, 71), deco('cables', 38, 63, 8, 1), deco('clock', 36, 66.6), deco('window', 15, 65, 2, 2), deco('lifering', 9, 69), deco('cowl', 2, 71), deco('rail', 4, 59, 7, 1),
     deco('sacks', 39.5, 59, 2, 1), deco('crib', 22, 59), deco('sign', 48, 54, 3, 1, { text: 'HOLD HERE' }), deco('stripes', 45.6, 59, 1, 1), deco('bench', 14, 59, 2, 1), deco('axe', 20.5, 54), deco('lifeboat', 6, 45, 8, 3), deco('davit', 2, 45), deco('lifeboat', 65, 45, 8, 3), deco('davit', 70, 45),
-    deco('suitrack', 18, 46, 2, 2), deco('bench', 14.5, 46, 2, 1), deco('chain', 40, 31, 1, 4), deco('chain', 36, 31, 1, 6), deco('chain', 44, 31, 1, 3), deco('winch', 32, 37, 2, 1), deco('capstan', 45.6, 46), deco('cable', 50, 33, 6, 1), deco('stripes', 40, 46, 6, 1), deco('number', 31, 43, 2, 2, { text: '4T' }), deco('bell', 53, 46, 2, 3),
-    deco('photos', 47, 22, 3, 1), deco('plant', 41, 25), deco('bookshelf', 51.5, 25, 2, 3), deco('porthole', 44, 21.5), deco('sign', 35, 20.8, 2, 1, { text: 'MASTER' }), deco('bunk', 27, 25, 3, 1), deco('desk', 30.5, 25, 2, 1), deco('portrait', 25.6, 22), deco('mirror', 21.5, 22),
-    deco('wheel', 50, 16), deco('telegraph', 48.2, 16), deco('binnacle', 53.6, 16), deco('console', 30, 17, 3, 1), deco('console', 37, 17, 3, 1), deco('console', 44.4, 16, 2, 1), deco('periscope', 33, 7, 1, 4), deco('window', 20, 11, 8, 3), deco('window', 33, 11, 8, 3), deco('window', 46, 11, 8, 3), deco('window', 57, 11, 6, 3), deco('chart', 20, 17, 3, 1), deco('shipbell', 41, 8), deco('rail', 4, 16, 7, 1), deco('rail', 68, 16, 7, 1), deco('clock', 28, 9),
+    deco('suitrack', 18, 46, 2, 2), deco('bench', 14.5, 46, 2, 1), deco('chain', 39, 30, 1, 2), deco('chain', 41, 30, 1, 2), deco('chain', 36, 37, 1, 6), deco('chain', 44, 34, 1, 3), deco('winch', 32, 37, 2, 1), deco('capstan', 45.6, 46), deco('cables', 50, 33, 6, 1), deco('stripes', 40, 46, 6, 1), deco('number', 31, 43, 2, 2, { text: '4T' }), deco('bell', 53, 46, 2, 3),
+    deco('photos', 47, 22, 3, 1), deco('plant', 41, 25), deco('bookshelf', 51.5, 25, 2, 3), deco('porthole', 44, 21.5), deco('sign', 35, 20.8, 2, 1, { text: 'MASTER' }), deco('bunk', 27, 25, 3, 1), deco('desk', 30.5, 25, 2, 1), deco('photo', 26.6, 22), deco('mirror', 21.5, 22),
+    deco('wheel', 50, 16), deco('telegraph', 48.2, 16), deco('binnacle', 53.6, 16), deco('console', 30, 17, 3, 1), deco('console', 37, 17, 3, 1), deco('console', 44.4, 16, 2, 1), deco('periscope', 33, 11, 1, 4), deco('window', 20, 11, 8, 3), deco('window', 33, 11, 8, 3), deco('window', 46, 11, 8, 3), deco('window', 57, 11, 6, 3), deco('chart', 20, 17, 3, 1), deco('shipbell', 41, 8), deco('rail', 4, 16, 7, 1), deco('rail', 68, 16, 7, 1), deco('clock', 28, 9),
   ],
   start: [['scene', 'title.bridge'], ['say', 'bridge.arrive'], ['objective', 'obj.bridge.radio'], ['music', 'bridge'], ['goal', 'g.stair'], ['wait', 7], ['intercom', 'pa.bridge.1'], ['flag', 'storm']],
   rules: [

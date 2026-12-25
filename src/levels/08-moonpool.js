@@ -37,7 +37,7 @@ const crew = (id, x, y, more) => cast(id, x, y, { job: 'idle', calm: true, ...mo
 const late = (id, kind, at) => ({ type: 'human', id, kind, at, calm: true });
 const post = (id, group, x, floor) => ({ ...zone(id, x - 0.8, floor - 2.5, x + 0.8, floor), station: group });
 const plate = (id, group, x, floor) => [post(id, group, x, floor), lamp(id + '.lamp', 'screen', x, floor - 3.2, { r: 3, on: false, color: 'cold' }), deco('stripes', x, floor, 2, 1)];
-const chain = (id, x, floor) => [post(id, 'chains', x, floor), device('lever', id + '.chain', x, floor - 3, 'CHAIN', [['shake', 0.2]], { once: true }), lamp(id + '.lamp', 'screen', x, floor - 4.4, { r: 3.4, on: false, color: 'cold' }), deco('chain', x + 0.5, floor - 8, 1, 6), deco('winch', x, floor)];
+const chain = (id, x, floor, ceil) => [post(id, 'chains', x, floor), device('lever', id + '.chain', x, floor - 3, 'CHAIN', [['shake', 0.2]], { once: true }), lamp(id + '.lamp', 'screen', x, floor - 4.4, { r: 3.4, on: false, color: 'cold' }), deco('chain', x + 0.5, floor - 3.5, 1, floor - 3.5 - ceil), deco('winch', x, floor)];
 
 export default {
   id: 'moonpool', deck: 7, name: 'All Hands', theme: 'moonpool',
@@ -47,7 +47,7 @@ export default {
   waters: [{ id: 'bilge', x0: 49, y0: 15, x1: 76, y1: 25, level: 19 }, { id: 'sea', x0: 0, y0: 28, x1: W, y1: H, level: SEA }],
   entities: [
     { type: 'spawn', x: 6, y: 3 }, { type: 'nest', id: 'n1', x: 5, y: 13.4, r: 8 }, { type: 'nest', id: 'n2', x: 74.5, y: 23.4, r: 9 }, { type: 'nest', id: 'n3', x: 86.5, y: 26.6, r: 7 }, { type: 'nest', id: 'n4', x: 107.6, y: 26.6, r: 6 },
-    mark('g.store', 17, 13), mark('g.prep', 36, 13), mark('g.gallery', 51, 13), mark('g.stairs', 80, 13), mark('g.lamps', 95, 25), mark('g.hall', 113, 25), mark('g.pool', 126, 29), mark('g.home', 126, 98), mark('v.pool', 126, 25), mark('hide1', 108.6, 27.5), mark('hide2', 145.5, 27.5), mark('w1', 111, 27), mark('w2', 141, 27),
+    mark('g.store', 17, 13), mark('g.prep', 36, 13), mark('g.gallery', 51, 13), mark('g.stairs', 80, 13), mark('g.lamps', 95, 25), mark('g.hall', 113, 25), mark('g.pool', 126, 29), mark('g.home', 126, 98), mark('v.pool', 126, 25), mark('g.bilge', 63, 23), mark('hide1', 108.6, 27.5), mark('hide2', 145.5, 27.5), mark('w1', 111, 27), mark('w2', 141, 27),
     zone('z.store', 11, 8, 25, 15), zone('z.prep', 27, 7, 46, 15), zone('z.gallery', 47, 8, 56, 15), zone('z.bilge', 49, 18, 76, 25), zone('z.stairs', 76, 8, 84, 28), zone('z.lamps', 84, 17, 105, 28), zone('z.hall', 106, 5, 147, 28), zone('z.deep', 60, 60, 150, 70), zone('z.home', 90, 95, 150, 105),
     { ...zone('z.pool', 119, 28, 133, 30), pool: true, under: 8 },
 
@@ -57,7 +57,7 @@ export default {
     device('valve', 'val1', 58, 20, 'GALLERY DOOR 1', [['open', 'v1']]), device('valve', 'val2', 65, 23, 'GALLERY DOOR 2', [['open', 'v2']]), device('lever', 'back3', 49, 12.5, 'DIVE PREP DOOR', [['open', 'gate3']]), device('lever', 'back5', 108, 24, 'POOL DOOR', [['open', 'gate5']]),
     ...plate('p1', 'three', 30, 15), ...plate('p2', 'three', 36.5, 15), ...plate('p3', 'three', 43.5, 15),
     ...plate('q1', 'five', 88, 28), ...plate('q2', 'five', 91.5, 28), ...plate('q3', 'five', 95, 28), ...plate('q4', 'five', 98.5, 28), ...plate('q5', 'five', 102, 28),
-    ...chain('c1', 109.5, 28), ...chain('c2', 112.2, 28), ...chain('c3', 115, 28), ...chain('c4', 138, 28), ...chain('c5', 141, 28), ...chain('c6', 144, 28),
+    ...chain('c1', 109.5, 28, 13), ...chain('c2', 112.2, 28, 13), ...chain('c3', 115, 28, 5), ...chain('c4', 138, 28, 11), ...chain('c5', 141, 28, 11), ...chain('c6', 144, 28, 11),
 
     // Whoever is still alive. Those without a name are always here.
     calm('store1', 'hand', 14, 15, { job: 'sit' }), calm('store2', 'cook', 15.6, 15, { job: 'sit', face: -1 }), crew('dragan', 20, 15, { job: 'sit' }), crew('marisol', 21.4, 15, { job: 'sit', face: -1 }), crew('nilo', 22.8, 15, { face: -1 }),
@@ -77,17 +77,17 @@ export default {
     { type: 'memory', id: 'mem1', key: 'mem.crewlist', x: 24, y: 9.4 }, { type: 'memory', id: 'mem2', key: 'mem.ping', x: 63, y: 23.6 }, { type: 'memory', id: 'mem3', key: 'mem.stool', x: 111.5, y: 16.6 },
 
     // Dressing
-    deco('shelf', 11.5, 15, 3, 3), deco('sacks', 24, 15, 2, 1), deco('crib', 18, 15), deco('laundry', 20, 8, 5, 1), deco('photos', 13, 11, 2, 1), deco('suitrack', 28, 15, 3, 3), deco('suitrack', 32, 15, 2, 3), deco('sign', 44, 10.4, 3, 1, { text: 'THREE TO OPEN' }), deco('lifering', 40, 10), deco('bench', 34.5, 15, 3, 1), deco('hose', 37, 6), deco('cylinders', 40, 15, 2, 2),
+    deco('shelf', 11.5, 15, 3, 3), deco('sacks', 24, 15, 2, 1), deco('crib', 18, 15), deco('laundry', 20, 9, 5, 1), deco('photos', 13, 11, 2, 1), deco('suitrack', 28, 15, 3, 3), deco('suitrack', 32, 15, 2, 3), deco('sign', 44, 10.4, 3, 1, { text: 'THREE TO OPEN' }), deco('lifering', 40, 10), deco('bench', 34.5, 15, 3, 1), deco('hose', 37, 6), deco('cylinders', 40, 15, 2, 2),
     deco('rail', 61, 15, 8, 1), deco('pipes', 63, 9, 14, 1), deco('valves', 58, 20), deco('growth', 53, 23, 4, 2), deco('growth', 66, 20, 4, 2), deco('growth', 74, 19, 2, 3), deco('vpipes', 83, 18, 1, 14), deco('number', 78, 18, 2, 2, { text: '7' }), deco('sign', 100, 21, 4, 1, { text: 'FIVE TO OPEN' }), deco('rack', 90, 28, 3, 3), deco('cot', 87.4, 28), deco('gauges', 98, 22, 2, 1),
-    deco('bell', 126, 14, 3, 4), deco('crane', 126, 28, 12, 20, { z: -2 }), deco('stool', 116.4, 28), deco('console', 107.4, 28), deco('net', 141, 11, 5, 3), deco('banner', 126, 6, 8, 1, { text: 'PERPETUA' }), deco('chain', 121, 6, 1, 9), deco('chain', 131, 6, 1, 7), deco('buoy', 146, 28), deco('stripes', 126, 28, 14, 1),
-    deco('colony', 126, 88, 30, 16), deco('colony', 100, 60, 26, 12, { z: -2.5 }), deco('wreck', 136, 62, 8, 4), deco('vents', 131, 62, 3, 5), deco('kelp', 144, 62, 3, 6), deco('bones', 100, 84, 8, 3), deco('growth', 114, 90, 6, 4), deco('growth', 137, 78, 4, 6), deco('rocks', 141, 62, 4, 2),
+    deco('bell', 130, 21, 3, 4), deco('hook', 126, 9, 1, 4), deco('stool', 116.4, 28), deco('console', 107.4, 28), deco('net', 142, 14, 5, 3), deco('banner', 126, 6, 8, 1, { text: 'PERPETUA' }), deco('chain', 120.5, 14, 1, 9), deco('chain', 132, 12, 1, 7), deco('buoy', 146, 28), deco('stripes', 126, 28, 14, 1),
+    deco('colony', 126, 88, 30, 16), deco('colony', 100, 60, 26, 12, { z: -2.5 }), deco('wreck', 136, 62, 8, 4), deco('vents', 131, 62, 3, 5), deco('kelp', 144, 62, 3, 6), deco('bones', 146, 62, 6, 2), deco('growth', 114, 90, 6, 4), deco('growth', 133, 80, 3, 5), deco('rocks', 141, 62, 4, 2),
   ],
   start: [['scene', 'title.hands'], ['give', 'allhands'], ['say', 'hands.arrive'], ['music', 'hands'], ['objective', 'obj.hands.gather'], ['goal', 'g.store'], ['wait', 6], ['intercom', 'pa.hands.1']],
   rules: [
     { when: 'zone:z.store', do: [['say', 'hands.gather']] },
     { when: 'zone:z.prep', do: [['goal', 'g.prep']] },
     { when: 'flag:three', do: [['open', 'gate3'], ['shake', 0.2], ['goal', 'g.gallery']] },
-    { when: 'zone:z.gallery', do: [['goal', 'mem2']] },
+    { when: 'zone:z.gallery', do: [['goal', 'g.bilge']] },
     { when: ['used:val1', 'used:val2'], do: [['goal', 'g.stairs']] },
     { when: 'zone:z.stairs', do: [['goal', 'g.lamps'], ['intercom', 'pa.hands.2']] },
     { when: 'flag:five', do: [['open', 'gate5'], ['off', 'lamps'], ['goal', 'g.hall']] },

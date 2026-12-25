@@ -29,7 +29,10 @@ export const alternative = [
 // Two people on the two keys, then the stair, the breaker and the ceiling over the barricade.
 export const chorus = [
   ...cabins,
-  ['cycle'], ['hostGoto', 15, 70], ['hostGoto', 21, 70], ['cycle'], ['goto', 24, 67], ['eat', 'radiog'], ['thread', 'win'], ['hostGoto', 23, 64], ['cycle'], ['when', (sim) => sim.control.mode === 'body', ['cycle']], ['hostGoto', 44, 70], ['wait', 'open:shutter', 5], ['release'], ['release'],
-  ['when', (sim) => sim.control.mode !== 'body', ['release']], ['goto', 'n4'], ['goto', 56, 57], ['use', 'brk4'], ['grab', 'g6'], ['goto', 23, 49], ['grab', 'g5'], ['eat', 'barb'], ['grab', 'h2'], ['goto', 'n6'],
+  ['maybe', ['cycle'], ['hostGoto', 15, 70], ['hostGoto', 21, 70], ['cycle'], ['goto', 24, 67], ['eat', 'radiog'], ['thread', 'win'], ['hostGoto', 23, 64], ['cycle'], ['when', (sim) => sim.control.mode === 'body', ['cycle']], ['hostGoto', 44, 70], ['wait', 'open:shutter', 5]],
+  ['release'], ['when', (sim) => sim.control.mode !== 'body', ['release']],
+  ['when', 'open:shutter', ['goto', 'n4'], ['goto', 56, 57], ['use', 'brk4'], ['grab', 'g6'], ['goto', 23, 49], ['grab', 'g5'], ['eat', 'barb']],
+  ['when', '!open:shutter', ['maybe', ['grab', 'g12']], ['surge', 'win1'], ['goto', 'n5'], ['surge', 'win2'], ['goto', 14, 55]], // somebody was shot on the way
+  ['grab', 'h2'], ['goto', 'n6'],
   ['grab', 'g11'], ['goto', 57, 33], ['grab', 'g8'], ['eat', 'flyg'], ['hose', 'carys'], ['thread', 'carys'], ['wait', 'open:trunk', 20], ['release'], ['goto', 'n7'], ...top,
 ];
