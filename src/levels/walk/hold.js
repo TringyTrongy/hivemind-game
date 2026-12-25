@@ -11,7 +11,7 @@ export const walkthrough = [
 ];
 export const alternative = [
   ['goto', 'shaft'], ['goto', 22, 30], ['goto', 30, 35], ['pick', 'piece'], ['goto', 45, 32], ['goto', 53, 34, { dim: true }], ['grab', 'a0'], ['goto', 'n2'],
-  ['grab', 'g1'], ['goto', 63, 44], ['goto', 82, 46], ['use', 'wheel'], ['goto', 'n3'], ['goto', 125, 38, { dim: true }], ['goto', 'n5'],
+  ['grab', 'g1'], ['goto', 63, 44], ['goto', 84, 44], ['use', 'wheel'], ['goto', 'n3'], ['goto', 125, 38, { dim: true }], ['goto', 'n5'],
   ['use', 'sv1'], ['goto', 142, 28], ['use', 'brk.sump'], ['grab', 'g3'], ['eat', 'hider'], ['use', 'sv2'],
   ['goto', 125, 38], ['goto', 'n3'], ['goto', 'n6'], ['wait', 'open:cover'], ['goto', 94, 12], ['use', 'brk.top'], ['grab', 'gate'], ['eat', 'emrys'], ['wait', 6],
 ];

@@ -14,9 +14,10 @@ const d = drawMap(W, H);
 // Arrival: a dry pump gallery and a shaft down to black water.
 d.box(1, 5, 4, 7, ',').box(4, 4, 21, 11).box(16, 11, 20, 22).box(4, 21, 27, 39);
 d.box(9, 33, 13, 39, '#').box(18, 21, 27, 24, '#').box(20, 34, 23, 39, '#');
+d.box(4, 21, 6, 23, '#').box(4, 36, 5, 39, '#').box(23, 24, 27, 26, '#').box(24, 26, 27, 27, '#'); // the turn of the hull
 d.box(5, 39, 7, 41).box(1, 41, 8, 45); // drowned locker with a keepsake
 // The safe place to learn Dim, then a corridor with a lamp looking down it.
-d.box(27, 34, 32, 37).box(31, 29, 38, 40).box(38, 33, 57, 36).box(44, 30, 47, 33);
+d.box(27, 34, 32, 37).box(31, 29, 38, 40).box(38, 33, 57, 36).box(44, 30, 47, 33).box(36, 29, 38, 31, '#').box(31, 38, 33, 40, '#');
 // Tally shelf: a pool between two dry ledges.
 d.box(42, 17, 60, 29).box(42, 24, 46, 29, '#').box(53, 24, 60, 29, '#').box(48, 29, 52, 33);
 d.box(56, 33, 61, 36);
@@ -24,6 +25,7 @@ d.box(56, 33, 61, 36);
 d.box(61, 15, 105, 48).box(61, 15, 75, 18, '#').box(57, 16, 75, 17, ',');
 d.box(74, 15, 86, 21, '#').box(75, 16, 85, 20).box(74, 16, 75, 17, ',');
 d.box(65, 24, 70, 48, '#').box(65, 43, 70, 46).box(74, 30, 80, 48, '#').box(74, 41, 80, 44).box(85, 36, 89, 48, '#').box(93, 31, 98, 48, '#').box(94, 43, 98, 46);
+d.box(86, 34, 89, 36, '#').box(96, 29, 98, 31, '#').box(98, 46, 101, 48, '#').box(80, 46, 83, 48, '#').box(91, 15, 94, 17, '#').box(102, 15, 105, 19, '#'); // odd heights, frames
 d.walk(61, 65, 24).walk(70, 105, 24).walk(86, 91, 20).ladder(88, 20, 24);
 d.box(85, 17, 86, 20).box(74, 18, 75, 20).box(60, 21, 61, 24);
 d.box(105, 21, 128, 24).box(105, 42, 108, 46);
@@ -32,10 +34,12 @@ d.box(108, 42, 127, 46).box(108, 39, 111, 42).box(113, 38, 116, 42).box(118, 46,
 // Pump room: a dry deck over a sump.
 d.box(128, 16, 159, 24).box(128, 27, 159, 48).box(141, 24, 147, 27);
 d.box(151, 16, 152, 24, '#').box(151, 17, 152, 19, ',').box(151, 21, 152, 24);
+d.box(140, 16, 143, 18, '#').box(156, 16, 159, 17, '#').box(152, 44, 154, 48, '#').box(155, 27, 159, 28, '#');
 d.box(133, 36, 139, 48, '#').box(144, 34, 150, 48, '#').box(144, 46, 150, 47, 'n').box(134, 41, 138, 44).box(133, 42, 134, 43, 'n');
 // Tween deck, its hatch, the recompression chamber at the end, and a lift shaft with the night at the top of it.
 d.box(62, 3, 128, 13).box(66, 3, 67, 13, '#').box(66, 10, 67, 13).walk(90, 98, 13).box(90, 14, 98, 15);
-d.walk(72, 126, 8).ladder(76, 8, 13).ladder(114, 8, 13);
+for (const x of [70, 86, 102, 118]) d.box(x, 3, x + 2, 5, '#'); // deck beams
+d.box(62, 3, 64, 5, '#').walk(72, 126, 8).ladder(76, 8, 13).ladder(114, 8, 13);
 d.box(130, 4, 139, 13).box(132, 1, 137, 4, '~').box(130, 9, 139, 13, '#').box(128, 5, 130, 8);
 
 const text = (t, more) => ({ text: t, ...more });
@@ -72,7 +76,7 @@ export default {
   entities: [
     ...dress,
     { type: 'spawn', x: 2.5, y: 6 }, { type: 'exit', id: 'out', to: 'dive', x: 134.5, y: 1.8, w: 5, h: 1 },
-    { type: 'nest', id: 'n1', x: 8, y: 9.6 }, { type: 'nest', id: 'n2', x: 44, y: 22.6 }, { type: 'nest', id: 'nb', x: 77, y: 42.6 }, { type: 'nest', id: 'n3', x: 109.5, y: 40.4 }, { type: 'nest', id: 'n5', x: 129.5, y: 46.6 }, { type: 'nest', id: 'n6', x: 95.5, y: 29.6 }, { type: 'nest', id: 'n4', x: 131.2, y: 7.4 },
+    { type: 'nest', id: 'n1', x: 8, y: 9.6 }, { type: 'nest', id: 'n2', x: 44, y: 22.6 }, { type: 'nest', id: 'nb', x: 77, y: 42.6 }, { type: 'nest', id: 'n3', x: 109.5, y: 40.4 }, { type: 'nest', id: 'n5', x: 129.5, y: 46.6 }, { type: 'nest', id: 'n6', x: 94.8, y: 29.4 }, { type: 'nest', id: 'n4', x: 131.2, y: 7.4 },
     mark('shaft', 18, 16), mark('dimroom', 34.5, 36), mark('shelf', 49.5, 27), mark('holdview', 83, 28), mark('atwheel', 103.4, 40), mark('trunk', 125, 36), mark('sump', 142, 32), mark('floodview', 94, 14), mark('chamber', 135.5, 8),
     mark('r1', 72, 36), mark('r2', 82, 32), mark('r3', 91, 34), mark('r4', 100, 40), mark('c1', 64, 24), mark('c2', 86, 24), mark('c3', 92, 24), mark('c4', 103, 24), mark('c5', 96, 24), mark('p1', 130, 24), mark('p2', 139, 24), mark('t1', 80, 8), mark('t2', 104, 8), mark('t3', 122, 8),
     zone('z.pool', 14, 24, 22, 30), zone('z.dim', 32, 33, 38, 40), zone('z.lit', 38, 33, 43, 36), zone('z.past', 56, 33, 60, 36), zone('z.shelf', 47, 20, 53, 29), zone('z.hold', 61, 26, 65, 48), zone('z.booth', 75, 16, 85, 20), zone('z.switch', 84, 18, 98, 28), zone('z.trunk', 108, 38, 113, 46), zone('z.pump', 128, 28, 133, 48), zone('z.deck', 128, 16, 151, 24), zone('z.tween', 68, 3, 128, 13), zone('z.lift', 130, 3, 139, 9), zone('z.hull', 1, 40, 8, 45), zone('z.bet', 61, 15, 74, 26),
@@ -93,8 +97,8 @@ export default {
     lamp('a0', 'arc', 56.4, 33.6, { aim: Math.PI - 0.06, cone: 0.17, r: 16 }),
     lamp('l3', 'bulb', 56.5, 18, { r: 7 }), lamp('l4', 'cage', 80, 16.5, { r: 5 }), lamp('scr', 'screen', 80.6, 18.4, {}),
     lamp('a1', 'arc', 70.6, 23.4, { aim: 1.35, sweep: 0.3, period: 9, cone: 0.24, r: 22, circuit: 'arcs' }), lamp('a2', 'arc', 84, 25.3, { aim: 1.57, sweep: 0.6, period: 11, cone: 0.24, r: 22, circuit: 'arcs' }), lamp('a3', 'arc', 101.5, 25.3, { aim: 1.57, sweep: 0.3, period: 8, cone: 0.26, r: 23, circuit: 'arcs' }),
-    lamp('l5', 'cage', 66, 20, { r: 6 }), lamp('l6', 'cage', 100, 19, { r: 6 }),
-    lamp('l11', 'cage', 113, 21.5, { r: 5 }), lamp('b1', 'arc', 126.4, 43.2, { aim: Math.PI + 0.02, cone: 0.17, r: 19, circuit: 'trunklamp' }), lamp('l7', 'flood', 129, 16.6, { aim: 0.6, r: 14 }), lamp('l8', 'bulb', 155.5, 16.8, { r: 6 }), lamp('a4', 'arc', 158, 28, { aim: 2.45, sweep: 0.35, period: 8, cone: 0.25, r: 20, circuit: 'sumplamp' }),
+    lamp('l5', 'cage', 66, 18.5, { r: 7 }), lamp('l6', 'cage', 100, 16, { r: 6 }),
+    lamp('l11', 'cage', 113, 21.5, { r: 5 }), lamp('b1', 'arc', 126.4, 43.2, { aim: Math.PI + 0.02, cone: 0.17, r: 19, circuit: 'trunklamp' }), lamp('l7', 'flood', 129, 16.6, { aim: 0.6, r: 14 }), lamp('l8', 'bulb', 154.5, 16.8, { r: 6 }), lamp('a4', 'arc', 158, 28.6, { aim: 2.45, sweep: 0.35, period: 8, cone: 0.25, r: 20, circuit: 'sumplamp' }),
     lamp('a5', 'arc', 86, 12.3, { aim: 0, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a6', 'arc', 102, 12.3, { aim: Math.PI, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a7', 'arc', 108, 3.6, { aim: 2.2, sweep: 0.6, period: 7, cone: 0.24, r: 14, circuit: 'tier3' }), lamp('l9', 'flood', 126, 3.6, { aim: 2.6, r: 15 }), lamp('l10', 'red', 80, 3.6, { r: 7 }),
     // Hands-on things
     device('panel', 'booth.lamps', 77.4, 18.8, 'ARC LAMPS', [['toggle', 'arcs'], ['flag', 'lampsout']]), device('panel', 'booth.rov', 80, 18.8, 'BISCUIT', []), device('panel', 'booth.door', 82.8, 18.8, 'PUMP ROOM DOORS', [['flag', 'pumpopen'], ['open', 'bk'], ['open', 'pd']]),
@@ -104,7 +108,7 @@ export default {
     // Keepsakes
     { type: 'memory', id: 'k1', key: 'mem.present', x: 2.5, y: 44 }, { type: 'memory', id: 'k2', key: 'mem.bet', x: 136, y: 43 }, { type: 'memory', id: 'k3', key: 'mem.biscuit', x: 95, y: 45 }, { type: 'egg', id: 'spare', x: 63.5, y: 12 }, { type: 'egg', id: 'piece', x: 35, y: 38 },
     // Loose cargo
-    prop('barrel', 22, 27), prop('fuel', 7, 27), prop('crate', 11, 33), prop('crate', 25, 27), prop('fuel', 24, 38), prop('crate', 66, 24), prop('crate', 76, 30), prop('fuel', 78, 30), prop('crate', 87, 36), prop('barrel', 95, 31), prop('crate', 96, 24), prop('toolbox', 63, 24), prop('fuel', 135, 36), prop('crate', 110, 24), prop('toolbox', 119, 24), prop('chair', 57, 24), prop('crate', 146, 34), prop('extinguisher', 84, 20), prop('crate', 74, 13), prop('fuel', 99, 13), prop('crate', 106, 13), prop('barrel', 120, 13),
+    prop('barrel', 22, 27), prop('fuel', 7, 27), prop('crate', 11, 33), prop('crate', 22, 29), prop('fuel', 24, 38), prop('crate', 66, 24), prop('crate', 76, 30), prop('fuel', 78, 30), prop('crate', 87, 34), prop('barrel', 94.4, 31), prop('crate', 96, 24), prop('toolbox', 63, 24), prop('fuel', 135, 36), prop('crate', 110, 24), prop('toolbox', 119, 24), prop('chair', 57, 24), prop('crate', 146, 34), prop('extinguisher', 84, 20), prop('crate', 74, 13), prop('fuel', 99, 13), prop('crate', 106, 13), prop('barrel', 120, 13),
   ],
   rules: [
     { when: 'zone:z.pool', do: [['say', 'hold.swim'], ['goal', 'dimroom']] },
