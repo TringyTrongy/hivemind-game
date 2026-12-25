@@ -134,7 +134,7 @@ function sense(sim, h) {
     }
     for (const o of sim.humans) {
       if (o === h || o.gone) continue;
-      if (o.host) { const v = watchHost(sim, h, o); if (v > best) { best = v; tx = o.x; ty = chest(o); who = o.id; why = 'host'; } } else if (o.held && o.alive && !h.noticed.includes('held' + o.id)) seeTaken(sim, h, o);
+      if (o.host) { const v = watchHost(sim, h, o); if (v > best) { best = v; tx = o.x; ty = chest(o); who = o.id; why = 'host'; } } else if (o.held && o.alive) seeTaken(sim, h, o);
     }
     if (best) {
       const still = !who && cr.speed < 0.6 && best < 1 ? 0.6 : 1;
@@ -175,9 +175,14 @@ export function blowCover(sim, o, by, why) {
 
 // A friend is being lifted off the floor. The thing holding them may be hidden, but this is not.
 function seeTaken(sim, h, o) {
+  if (h.saw === o.id && sim.t - h.sawT < 8) { h.sawT = sim.t; return; }
   if (!clarity(sim, h, o.x, chest(o), Math.max(0.4, sim.lightAt(o.x, chest(o))))) return;
-  h.noticed.push('held' + o.id); h.lastSeen = { x: o.x, y: chest(o) }; h.target = null; h.alert = 1; h.seenT = 0; frighten(h, 0.35);
+  h.saw = o.id; h.sawT = sim.t; h.lastSeen = { x: o.x, y: chest(o) }; h.target = null; h.alert = 1; h.seenT = 0; frighten(h, 0.35);
   if (!FRIGHT.has(h.state)) react(sim, h, 'taken_friend');
+}
+
+export function witnessed(sim, victim) {
+  for (const h of sim.humans) if (h !== victim && h.alive && !h.host && !h.gone && !h.held && !h.calm && h.stun <= 0) seeTaken(sim, h, victim);
 }
 
 // Slow look at the surroundings: strands, bodies, dark lamps, open vents, friends who are not there any more.
@@ -288,13 +293,9 @@ function dropLoad(sim, h) {
 export function adopt(sim, h) {
   const state = h.state;
   if (h.was === null) { h.was = state; return; }
-  if (state === 'flee' || state === 'attack') { // sim.witness
-    const calmBefore = h.was, far = Math.hypot(h.x - sim.creature.x, h.y - sim.creature.y) > 5;
-    if (h.job === 'sleep' && calmBefore === 'idle' && far) { h.state = h.was; h.fear = 0; h.alert = 0; return; }
-    if (h.kind === 'suit' || h.kind === 'captain') h.fear = 0.1; else if (armed(h)) h.fear = Math.min(h.fear, 0.6);
-    if (FRIGHT.has(calmBefore)) { h.state = calmBefore; return; }
-    h.target = null; h.seenT = 0;
-    return react(sim, h, 'taken_friend');
+  if (state === 'flee' || state === 'attack') { // told to from outside: they still need their moment to gasp
+    if (FRIGHT.has(h.was)) { h.state = h.was; return; }
+    return react(sim, h, h.why || 'told');
   }
   if (state === 'host') { h.reload = 0; h.burst = 0; h.wind = 0; h.suspect = 0; h.violent = 0; h.alert = 0; h.fear = 0; h.carry = null; h.was = state; if (sim.t - h.threadSeen < 1.2) blowCover(sim, h, null, 'thread'); return; }
   if (state === 'dazed') { h.known = 0; h.suspect = 0; h.target = null; h.lastSeen = null; h.alert = 0; h.path = null; }
@@ -465,6 +466,7 @@ const STATES = {
   flee(sim, h) {
     if (h.wait > 0) { h.wait -= DT; h.pose = 'cower'; return; }
     const p = threatOf(sim, h);
+    if (h.plan && !h.path) h.plan = null; // something wiped the way out: think again
     if (!h.plan) { if (!spend(sim)) { h.pose = 'scream'; return; } planEscape(sim, h, p); }
     h.run = true;
     if (h.balked < 3 && follow(sim, h)) {
@@ -554,7 +556,7 @@ const STATES = {
 const nearPlayer = (sim, h) => { const p = sim.control.id ? sim.byId(sim.control.id) || sim.creature : sim.creature; return Math.hypot(p.x - h.x, p.y - h.y) < 18; };
 function chatter(sim, h, key) {
   const c = crewOf(sim);
-  if (sim.t < c.talk || h.hush > 0) return;
+  if (sim.t < c.talk || h.hush > 0 || h.fear > 0.45 || sim.alarm) return;
   if (say(sim, h, key, 9)) c.talk = sim.t + 8 + sim.rng() * 9;
 }
 
@@ -612,7 +614,7 @@ function planEscape(sim, h, p) {
   const threat = p || sim.creature, f = flood(sim, h, 700, threat), far = (x, y) => Math.hypot(x - threat.x, y - 1 - threat.y);
   let best = null, score = -Infinity;
   const offer = (kind, k, s, id) => { if (k >= 0 && s > score && f.cost(k) < 70) { score = s; best = { kind, k, id }; } };
-  if (!sim.alarm && !h.usedAlarm) for (const d of sim.devices) if (d.type === 'alarm' && d.enabled && !d.state && far(d.x, d.y + 1) > 3 && (!d.clear || h.clear.includes(d.clear))) offer('alarm', f.at(d.x, d.y), 26 - f.cost(f.at(d.x, d.y)) * 0.45, d.id);
+  if (!sim.alarm && !h.usedAlarm) for (const d of sim.devices) if (d.type === 'alarm' && d.enabled && !d.state && far(d.x, d.y + 1) > 3 && (!d.clear || h.clear.includes(d.clear))) offer('alarm', f.at(d.x, d.y), 28 - f.cost(f.at(d.x, d.y)) * 0.42, d.id);
   for (const o of sim.humans) if (o !== h && o.alive && !o.host && !o.gone && armed(o) && !FRIGHT.has(o.state) && far(o.x, o.y) > 4) offer('help', f.at(o.x + Math.sign(o.x - threat.x), o.y), 24 - f.cost(f.at(o.x, o.y)) * 0.45, o.id);
   let n = 0;
   for (const k of f.cells) {

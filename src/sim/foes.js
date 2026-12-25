@@ -252,7 +252,7 @@ export function hurtRov(sim, r, amount) {
   r.hp -= amount; r.hit = 1;
   sim.emit('hit', r.x, r.y, { what: 'rov', id: r.id });
   if (r.hp > 0) return;
-  r.broken = true; r.lampOn = false; r.host = false; r.state = 'broken'; r.cutting = 0;
+  r.broken = true; r.lampOn = false; r.host = false; r.state = 'down'; r.cutting = 0;
   if (sim.control.rov === r.id) sim.control.rov = null;
   sim.emit('rov_down', r.x, r.y, { id: r.id });
 }

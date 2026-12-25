@@ -8,6 +8,7 @@ import { stepReach } from './reach.js';
 import { stepRules, runActions } from './rules.js';
 import { startDive, stepDiver } from './diver.js';
 import { makeRov } from './foes.js';
+import { witnessed } from './mind.js';
 import { Crowd } from './finale.js';
 import { hurtCreature } from './creature.js';
 import { damageHuman } from './humans.js';
@@ -127,9 +128,7 @@ class Sim {
     return !this.blocked(ex, ey, x, y);
   }
   // Something violent happened to `victim`: anyone who can see it knows.
-  witness(victim) {
-    for (const h of this.humans) if (h !== victim && h.alive && !h.host && !h.gone && this.canSee(h, victim.x, victim.y - 1, 0.9)) { h.alert = 1; h.fear = 1; h.lastSeen = { x: this.creature.x, y: this.creature.y }; if (!h.weapon) { h.state = 'flee'; h.path = null; h.timer = 6; } else { h.state = 'attack'; h.path = null; h.timer = 3; } }
-  }
+  witness(victim) { witnessed(this, victim); }
 
   // ---- minds ----
   hosts() { return this.humans.filter((h) => h.host); }
@@ -139,7 +138,7 @@ class Sim {
     h.host = true; h.threaded = true; h.state = 'host'; h.path = null; h.stun = 0; h.pose = 'stand'; h.known = 0; h.job = 'idle'; h.climbing = 0;
     h.lent = this.crowd ? 0 : 1; this.stats.threaded++;
     if (h.lent) { setMass(this, this.creature, this.creature.mass - 1); this.creature.spent++; }
-    this.control = { mode: this.crowd ? 'body' : 'host', id: this.crowd ? null : h.id, ids: this.hosts().map((o) => o.id) };
+    this.control = { ...(this.crowd ? this.control : { mode: 'host', id: h.id }), ids: this.hosts().map((o) => o.id) };
     if (this.crowd) this.crowd.took(h);
     this.emit('thread_in', h.x, h.y - 1.5, { id: h.id, who: h.name, kind: h.kind, voice: h.voice });
   }
