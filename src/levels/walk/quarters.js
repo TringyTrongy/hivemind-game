@@ -21,12 +21,27 @@ export const walkthrough = [
   ['use', 'hatchLever'], ['wait', 'open:hatch'], ['goto', 'down'],
 ];
 
-// Nobody is worn except the first; the pipe instead of the panel, claws instead of cards.
+// From the vent over the officers to the exit, without asking anybody.
+const byForce = [
+  ['goto', 111, 3], ['grab', 'tableVent'], ['grab', 'chandelier'], ['maybe', ['eat', 'mate']], ['maybe', ['eat', 'escort']], ['use', 'doorBreaker'], ['wait', 'open:navyDoor'],
+  ['goto', 'nest5'], ['grab', 'postVentHigh'], ['goto', 132, 25], ['grab', 'postVentB'], ['maybe', ['eat', 'postB']], ['maybe', ['eat', 'postC']], ['maybe', ['eat', 'postA']], ['use', 'hatchLever'], ['wait', 'open:hatch'], ['goto', 'down'],
+];
+
+// Nobody is worn; the pipe instead of the panel, claws instead of cards.
 export const claws = [
   ['grab', 'laundryVent'], ['goto', 'nest1'], ['grab', 'linenIn'], ['grab', 'linenVent'], ['eat', 'linen'],
   ['shed'], ['goto', 46, 29], ['grab', 'passageVent'], ['goto', 'nest2'], ['maybe', ['eat', 'relief']],
   ['goto', 57, 26], ['ambush', 'hollis', turned('hollis', -1, 30, 50)], ['maybe', ['eat', 'farida']], ['grab', 'corrVentB'], ['goto', 'nest3'],
   ['grab', 'messVent'], ['grab', 'messA'], ['grab', 'messB'], ['grab', 'messC'], ['maybe', ['eat', 'guestB']], ['grab', 'hoodVent'], ['grab', 'hood'], ['eat', 'steward'], ['maybe', ['eat', 'potwash']], ['use', 'damperLever'], ['wait', 'open:damper'], ['grab', 'nookVent'], ['grab', 'nookTop'], ['goto', 'nest4'],
-  ['goto', 111, 3], ['grab', 'tableVent'], ['grab', 'chandelier'], ['maybe', ['eat', 'mate']], ['maybe', ['eat', 'escort']], ['use', 'doorBreaker'], ['wait', 'open:navyDoor'],
-  ['goto', 'nest5'], ['grab', 'postVentHigh'], ['goto', 132, 25], ['grab', 'postVentB'], ['maybe', ['eat', 'postB']], ['maybe', ['eat', 'postC']], ['maybe', ['eat', 'postA']], ['use', 'hatchLever'], ['wait', 'open:hatch'], ['goto', 'down'],
+  ...byForce,
+];
+
+// Round the party by the low rooms: hosts hold doors open for the body.
+export const below = [
+  ['grab', 'laundryVent'], ['goto', 'nest1'], ['grab', 'linenIn'], ['grab', 'linenVent'], ['thread', 'linen'], ['hostGoto', 'mPanel'], ['use', 'shutterPanel'], ['release'], ['grab', 'passageVent'], ['goto', 'nest2'],
+  ['eat', 'linen'], ['goto', 57, 31], ['ambush', 'hollis', turned('hollis', -1, 30, 50)], ['goto', 46, 30],
+  ['maybe', ['wait', (s) => s.byId('farida').y > 33 && s.byId('farida').x < 54, 45], ['thread', 'farida'], ['hostGoto', 61.5, 35], ['cycle'], ['goto', 67, 34], ['cycle']], ['release'], ['grab', 'sickIn'],
+  ['maybe', ['thread', 'patient'], ['hostGoto', 87.5, 35], ['cycle'], ['goto', 92, 33], ['cycle']], ['release'], ['grab', 'sickVent'], ['grab', 'pantryVent'], ['pick', 'pantryEgg'],
+  ['grab', 'pantryLift'], ['grab', 'plateLift'], ['eat', 'potwash'], ['use', 'damperLever'], ['wait', 'open:damper'], ['grab', 'hood'], ['grab', 'nookVent'], ['grab', 'nookTop'], ['goto', 'nest4'],
+  ...byForce,
 ];

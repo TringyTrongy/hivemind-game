@@ -29,8 +29,8 @@ d.box(60, 21, 64, 24).box(63, 15, 64, 17, ',').box(64, 14, 94, 24).box(70, 17, 7
 d.box(94, 21, 96, 24).box(96, 18, 114, 24).box(94, 15, 105, 17, ',').box(97, 17, 99, 18, ',').box(104, 18, 109, 19, '#').box(106, 24, 108, 28, ',').walk(106, 108, 24);
 d.box(100, 15, 101, 17, ',');
 // Low rooms on the way round: sick bay and pantry.
-d.box(60, 33, 64, 36).box(64, 28, 86, 36).box(64, 28, 70, 30, '#').box(78, 32, 79, 36, '#').box(86, 33, 90, 36).box(90, 28, 112, 36).box(96, 31, 99, 36, '#').box(103, 33, 105, 36, '#');
-d.box(74, 24, 76, 27, ',').box(74, 25, 82, 27, ',').box(80, 27, 82, 28, ',').walk(74, 76, 24);
+d.box(60, 33, 64, 36).box(64, 28, 86, 36).box(64, 28, 70, 30, '#').box(78, 28, 79, 32, '#').box(86, 33, 90, 36).box(90, 28, 112, 36).box(96, 31, 99, 36, '#').box(103, 33, 105, 36, '#');
+d.box(74, 24, 76, 27, ',').box(74, 25, 82, 27, ',').box(80, 27, 82, 28, ',').walk(74, 76, 24).box(82, 25, 94, 27, ',').box(92, 27, 94, 28, ',').box(58, 30, 64, 31, ',');
 // Officers' mess, a serving nook at one end, the officers' door at the other.
 d.box(100, 5, 134, 13).box(100, 5, 108, 7, '#').box(108, 5, 109, 9, '#').box(126, 5, 134, 7, '#').box(101, 13, 103, 15, ',').walk(101, 103, 13).ladder(112, 13, 24);
 d.box(109, 2, 128, 4, ',').box(110, 4, 112, 5, ',').box(104, 2, 109, 4, ',').box(104, 4, 106, 7, ',');
@@ -74,11 +74,11 @@ export default {
     deco('table', 79, 24, 4, 1), deco('cake', 79, 23), deco('bunting', 75, 18, 6, 1), deco('bunting', 83, 18, 6, 1), deco('banner', 79, 19.4, 6, 1, { text: 'NILO 19' }), deco('table', 70, 24, 4, 1), deco('bench', 88, 24, 4, 1), deco('photos', 67.4, 21, 2, 1), deco('map', 91.5, 20.6, 3, 2), deco('window', 74, 21, 2, 1), deco('bottles', 70.4, 23), deco('dartboard', 85, 21),
     prop('chair', 74.6, 24), prop('chair', 84.6, 24), prop('pot', 71, 24), prop('bottle', 86, 24), prop('bottle', 72, 24), prop('tray', 90, 24), prop('chair', 90.8, 24),
     // ---- galley ----
-    door('galleyDoor', 'slide', 95, 21, 96, 24), door('hoodVent', 'grate', 94, 15, 95, 17), door('hood', 'grate', 97, 17, 99, 18), zone('zGalley', 96, 18, 114, 24), zone('zHood', 95, 15, 100, 17), mark('mHood', 98, 16), door('damper', 'bulk', 100, 15, 101, 17), device('lever', 'damperLever', 112.6, 21.4, 'fire damper', [['open', 'damper']]), mark('mDamper', 111.5, 22), lamp('galleyLamp', 'tube', 110.5, 18.3, { r: 7 }), lamp('stoveGlow', 'candle', 102, 22.6, { r: 3.4 }),
+    door('galleyDoor', 'slide', 95, 21, 96, 24), door('hoodVent', 'grate', 94, 15, 95, 17), door('hood', 'grate', 97, 17, 99, 18), zone('zGalley', 96, 18, 114, 24), zone('zHood', 95, 15, 100, 17), mark('mHood', 98, 16), { type: 'nest', id: 'nest6', x: 96, y: 16 }, door('damper', 'bulk', 100, 15, 101, 17), device('lever', 'damperLever', 112.6, 21.4, 'fire damper', [['open', 'damper']]), mark('mDamper', 111.5, 22), lamp('galleyLamp', 'tube', 110.5, 18.3, { r: 7 }), lamp('stoveGlow', 'candle', 102, 22.6, { r: 3.4 }),
     human('steward', 'hand', 100.4, 24, { job: 'work', face: 1 }), human('potwash', 'cook', 113, 24, { job: 'work', face: 1 }), door('plateLift', 'grate', 106, 24, 108, 25),
     deco('stove', 102, 24, 3, 1), deco('counter', 105, 24, 2, 1), deco('sink', 110.6, 24, 3, 1), deco('meat', 105, 20.4, 3, 1), deco('sign', 98.4, 21, 2, 1, { text: 'HANDS' }), deco('shelf', 98.4, 24, 2, 2), prop('pot', 100, 24), prop('pot', 104, 24), prop('tray', 108.8, 24), prop('crate', 109.6, 24),
     // ---- sick bay and pantry ----
-    door('sickDoor', 'clear', 61, 33, 62, 36, { color: 'orange' }), door('sickVent', 'grate', 80, 27, 82, 28), door('messFloor', 'grate', 74, 24, 76, 25), lamp('sickLamp', 'tube', 74, 28.3, { r: 7 }), lamp('sickScreen', 'screen', 84.6, 33.6), human('patient', 'hand', 71.6, 36, { job: 'sleep' }), zone('zSick', 64, 28, 86, 36),
+    door('sickDoor', 'clear', 61, 33, 62, 36, { color: 'orange' }), door('sickVent', 'grate', 80, 27, 82, 28), door('sickIn', 'grate', 63, 30, 64, 31), door('pantryVent', 'grate', 92, 27, 94, 28), door('messFloor', 'grate', 74, 24, 76, 25), lamp('sickLamp', 'tube', 74, 28.3, { r: 7 }), lamp('sickScreen', 'screen', 84.6, 33.6), human('patient', 'hand', 71.6, 36, { job: 'sleep' }), zone('zSick', 64, 28, 86, 36),
     deco('cot', 71.6, 36, 3, 1), deco('cot', 75.6, 36, 2, 1), deco('cross', 68, 33), deco('cabinet', 66, 36, 2, 2), deco('trolley', 73.8, 36), deco('sink', 81.5, 36, 2, 1), deco('desk', 84.4, 36, 2, 1), deco('whiteboard', 82, 32, 3, 2), prop('chair', 83, 36), prop('bottle', 66.4, 36),
     door('pantryDoor', 'slide', 87, 33, 88, 36), lamp('pantryLamp', 'cage', 101, 28.4, { r: 6 }), door('pantryLift', 'grate', 106, 27, 108, 28), { type: 'egg', id: 'pantryEgg', x: 111, y: 35 },
     deco('sacks', 92, 36, 3, 2), deco('shelf', 94.6, 36, 2, 4), deco('fridge', 101, 36, 2, 2), deco('barrels', 110, 36, 3, 2), deco('meat', 107, 31, 0, 0), deco('crates', 97.5, 31, 3, 2), prop('crate', 93.4, 36), prop('barrel', 102, 36), prop('crate', 109, 36),
