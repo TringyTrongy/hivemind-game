@@ -172,8 +172,9 @@ const TESTS = {
     damageHuman(sim, s, 1.2, 'bullet', -1); assert(s.hose < 1, 'bullets in the back count');
     sim = mk(); s = sim.byId('s'); let log = run(sim, 5, (q, i) => { place(q, 14, 4.8); return { grab: i > 5, ax: 16, ay: 4.6 }; }); assert(!s.open, 'front is armour'); const w = when(log, 'claw_wind'); assert(when(log, 'claw') - w > 0.6, 'a clear wind-up');
     sim = mk(); s = sim.byId('s'); log = run(sim, 4, (q, i) => { place(q, 18.2, 4.6); return { grab: i > 5, ax: 16, ay: 4.6 }; }, () => s.open); assert(s.open, 'hose ' + s.hose); assert(log.met > 1.1 && log.met < 1.8, 'took ' + log.met); assert(s.stun > 3);
-    sim.creature.grab = null; run(sim, 0.2); log = run(sim, 2.5, (q, i) => { if (q.creature.eating) return {}; return { grab: i > 5, ax: q.creature.x, ay: q.creature.y }; }); // reachable now
-    sim = mk(); s = sim.byId('s'); const drop = arena(CORRIDOR(34), [man('s', 'suit', 16, 6), { type: 'prop', kind: 'crate', heavy: true, id: 'c', x: 16, y: 2.1 }]); run(drop, 2, hold(2, 5)); assert(drop.byId('s').open || drop.byId('s').hp < 14, 'a heavy crate from above');
+    run(sim, 0.2); log = run(sim, 2.5, (q, i) => ({ grab: i > 2, ax: i < 5 ? s.x : q.creature.x, ay: i < 5 ? s.y - 1 : q.creature.y }), () => s.gone); assert(s.gone, 'the pilot can be eaten now');
+    sim = mk(); s = sim.byId('s'); s.hose = 0.01; damageHuman(sim, s, 1, 'bullet', -1); assert(s.open); log = run(sim, 2, (q) => { if (!s.host) place(q, 19, 4.6); return { thread: true, ax: s.x, ay: s.y - 1.5 }; }, () => s.host); assert(s.host, 'or worn');
+    const drop = arena(CORRIDOR(34), [man('s', 'suit', 16, 6), { type: 'prop', kind: 'crate', heavy: true, id: 'c', x: 16, y: 2.1 }]); run(drop, 2, hold(2, 5)); assert(drop.byId('s').open || drop.byId('s').hp < 14, 'a heavy crate from above');
   },
   'claws hurt: two lights'() { const sim = arena(CORRIDOR(34), [man('s', 'suit', 16, 6, { face: -1 })]), log = run(sim, 4, hold(14, 4.8), () => sim.creature.mass < 5); assert(has(log, 'hurt', (e) => e.kind === 'claw')); assert.equal(sim.creature.mass, 3); },
 
