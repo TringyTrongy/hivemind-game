@@ -166,7 +166,7 @@ export class Bot {
   }
   *press(name, more = {}, sec = 0.12) { for (let t = 0; t < sec; t += DT) yield this.base({ ...more, [name]: true }); for (let t = 0; t < 0.07; t += DT) yield this.base({ ...more, [name]: name === 'grab' && !!this.hold }); }
 
-  *grab(id) {
+  *grab(id, hungry = false) {
     const o = this.point(id).o, isMan = 'face' in o, isDoor = 'pull' in o, isLamp = 'cone' in o;
     const face = (x, y) => ({ x: clamp(x, o.x - o.w / 2 + 0.4, o.x + o.w / 2 - 0.4), y: clamp(y, o.y - o.h / 2 + 0.4, o.y + o.h / 2 - 0.4) });
     const near = (x, y, d) => { const p = face(x, y); return Math.hypot(p.x - x, p.y - y) < d && !raycast((c, r) => this.sim.grid.solid(c, r), x, y, p.x, p.y); };
@@ -187,6 +187,8 @@ export class Bot {
         if (isLamp || isDoor) { for (let t = 0; t < 2 && !o.broken; t += DT) { const p = at(); yield this.base({ grab: true, ax: p.x, ay: p.y }); } if (o.broken) { yield this.base({}); return; } }
         else { this.hold = id; return; }
       }
+      // Somebody else stood in the way, and is in hand now: a hungry player does not put them down again.
+      if (hungry && got?.kind === 'human' && got.id !== id) { this.hold = got.id; yield* this.eat(got.id); }
       for (let t = 0; t < 0.1; t += DT) yield this.base({ grab: false });
       if (o.gone || o.broken) return;
     }
@@ -195,7 +197,7 @@ export class Bot {
   *eat(id) {
     const o = this.point(id).o;
     for (let tries = 0; tries < 12 && !o.gone; tries++) {
-      if (this.hold !== id) { this.hold = null; yield* this.grab(id); }
+      if (this.hold !== id) { this.hold = null; yield* this.grab(id, true); if (o.gone) break; }
       for (let t = 0; t < 4 && !o.gone && (this.cr.eating || this.cr.grab || t < 0.3); t += DT) {
         // Pulled against a corner: go to them instead.
         const far = t > 0.7 && !this.cr.eating, d = Math.hypot(o.x - this.cr.x, o.y - 0.9 - this.cr.y) || 1;

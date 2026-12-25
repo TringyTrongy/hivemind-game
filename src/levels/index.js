@@ -1,9 +1,12 @@
+import tank from './01-tank.js';
+import quarters from './02-quarters.js';
+import engine from './03-engine.js';
+import hold from './04-hold.js';
+import dive from './05-dive.js';
+import weather from './06-weather.js';
+import bridge from './07-bridge.js';
+import moonpool from './08-moonpool.js';
 import test from './test.js';
 
-// The decks in the order they are played. While they are being built a missing or broken file is skipped.
-const FILES = ['01-tank', '02-quarters', '03-engine', '04-hold', '05-dive', '06-weather', '07-bridge', '08-moonpool'];
-const found = await Promise.allSettled(FILES.map((f) => import(`./${f}.js`)));
-found.forEach((f, i) => { if (f.reason && !/not found|Cannot find|fetch/i.test(f.reason.message)) console.warn(`level ${FILES[i]}: ${f.reason.message}`); });
-
-// The test room comes last and is only opened with ?level=test.
-export const LEVELS = [...found.filter((f) => f.value?.default).map((f) => f.value.default), test];
+// The decks in the order they are played. The test room comes last and is only opened with ?level=test.
+export const LEVELS = [tank, quarters, engine, hold, dive, weather, bridge, moonpool, test];
