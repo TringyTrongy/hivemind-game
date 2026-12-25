@@ -9,7 +9,7 @@ const WALK = 1.75, SINK = 1.25, FAST = 2.1, HOVER = 0.3, HOP = 3.9;
 export function startDive(sim, id) {
   const h = sim.byId(id);
   if (!h) return;
-  h.diver = h.host = true; h.state = 'host'; h.job = 'idle'; h.pose = 'stand';
+  h.diver = h.host = h.lampOn = true; h.state = 'host'; h.job = 'idle'; h.pose = 'stand';
   sim.playAs = id; sim.creature.hidden = true;
   sim.control = { mode: 'host', id, ids: [id] };
 }

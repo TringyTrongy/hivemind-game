@@ -54,7 +54,7 @@ export default {
   waters: [{ id: 'ocean', x0: 0, y0: 2, x1: W, y1: H, level: 2.6 }],
   entities: [
     { type: 'spawn', x: 14, y: 8 },
-    human('emrys', 'suit', 14, 9, { name: emrys.name, named: true, weapon: null, clear: [] }),
+    human('emrys', 'diver', 14, 9, { name: emrys.name, named: true, weapon: null, clear: [] }),
     { type: 'mover', id: 'stage', kind: 'stage', x: 14, y: 9.5, w: 4, h: 1, to: 'stagedown', speed: 0.95 },
     mark('stagedown', 14, 32.4), mark('v.wreck', 34, 51), mark('v.vents', 24, 74), mark('v.fall', 50, 92), mark('v.frame', 22, 98), mark('v.wall', 14, 101),
     zone('d100', 0, 20, W, 24), zone('d250', 20, 28, 30, 36), zone('d400', 1, 45, 60, 47), zone('wreckin', 30, 48, 41, 56), zone('d550', 24, 68, 32, 80), zone('strays', 33, 68, 42, 80),
