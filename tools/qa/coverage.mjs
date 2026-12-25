@@ -11,7 +11,8 @@ for (const def of LEVELS) {
   if (!runs.length) continue;
   const v = validate(def), g = v.sim.grid, seen = new Set(runs.flatMap((r) => r.seen)), doors = new Set(runs.flatMap((r) => r.doors)), used = new Set(runs.flatMap((r) => r.used)), rules = new Set(runs.flatMap((r) => r.rules));
   let can = 0, got = 0; const lost = [];
-  for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) if (!g.solid(c, r) && v.run.at(c + 0.5, r + 0.5)) { can++; if (seen.has(r * g.w + c)) got++; else lost.push([c, r]); }
+  for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) if (!g.solid(c, r) && g.backAt(c, r) !== 1 && v.run.at(c + 0.5, r + 0.5)) { // open sky does not count
+can++; if (seen.has(r * g.w + c)) got++; else lost.push([c, r]); }
   const D = v.sim.doors.map((d) => d.id), U = v.sim.devices.map((d) => d.id), full = runs.filter((r) => !/out of time/.test(r.fail || ''));
   const never = [...D.filter((d) => !doors.has(d)), ...U.filter((d) => !used.has(d))];
   console.log(`${def.id.padEnd(10)} ${String(full.length).padStart(3)} ${String(full.filter((r) => r.out).length).padStart(3)} ${String(runs.reduce((a, r) => a + r.loads, 0)).padStart(4)} ${String(Math.round(runs.reduce((a, r) => a + r.t, 0) / 60)).padStart(4)} min ${String(runs.reduce((a, r) => a + r.deaths.length, 0)).padStart(4)}  ${got}/${can} ${(100 * got / can).toFixed(0)}%  ${D.filter((d) => doors.has(d)).length}/${D.length}  ${U.filter((d) => used.has(d)).length}/${U.length}  ${rules.size}/${def.rules.length}  ${never.join(' ') || '-'}`);

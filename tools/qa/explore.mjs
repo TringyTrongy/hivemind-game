@@ -143,6 +143,7 @@ export class Explorer {
     while (this.sim.status === 'play' && (this.p.steps - start) * DT < limit) {
       const { sim } = this, w = sim.grid.w;
       if (sim.control.mode !== 'body') { if (this.usePanels()) { idle = 0; continue; } this.run(['release']); this.run(['wait', 0.5]); continue; }
+      if (sim.flags.under) { this.run(['goto', 126, 50], 30); this.run(['goto', 116, 72], 40); this.run(['goto', 122, 98], 40); this.run(['wait', 5]); if (this.sim.status === 'exit') return null; }
       const done = this.area(), exit = this.exitCell(done);
       if (exit) { this.run(['goto', exit[0], exit[1]], 40); if (this.sim.status === 'exit') return null; }
       const all = this.options(done).filter((o) => o.kind !== 'again'), score = { door: 5, device: 6, eat: 2, pick: 1, thread: 1.5, hose: 3, throw: 3 };

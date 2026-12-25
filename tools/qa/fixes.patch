@@ -1,0 +1,185 @@
+--- a/src/levels/05-dive.js
++++ b/src/levels/05-dive.js
+@@ -56,7 +56,7 @@
+     { type: 'spawn', x: 14, y: 8 },
+     human('emrys', 'diver', 14, 9, { name: emrys.name, named: true, weapon: null, clear: [] }),
+     { type: 'mover', id: 'stage', kind: 'stage', x: 14, y: 9.5, w: 4, h: 1, to: 'stagedown', speed: 0.95 },
+-    mark('stagedown', 14, 32.4), mark('v.wreck', 34, 51), mark('v.vents', 24, 74), mark('v.fall', 50, 92), mark('v.frame', 22, 98), mark('v.wall', 14, 101),
++    mark('stagedown', 14, 33.4), mark('v.wreck', 34, 51), mark('v.vents', 24, 74), mark('v.fall', 50, 92), mark('v.frame', 22, 98), mark('v.wall', 14, 101),
+     zone('d100', 0, 20, W, 24), zone('d250', 20, 28, 30, 36), zone('d400', 1, 45, 60, 47), zone('wreckin', 30, 48, 41, 56), zone('d550', 24, 68, 32, 80), zone('strays', 33, 68, 42, 80),
+     zone('dark', 42, 83, 60, 85), zone('fall2', 42, 87, 60, 89), zone('fall3', 42, 92, 60, 94), zone('fall4', 42, 97, 60, 99), zone('ledge', 40, 100, 60, 107), zone('near', 33, 98, 39, 107), zone('frame', 19, 98, 29, 107),
+     // Human light: the ship above, his lamp, and nothing else.
+--- a/src/levels/06-weather.js
++++ b/src/levels/06-weather.js
+@@ -110,10 +110,10 @@
+     { when: ['zone:z.count', '!dead:brid'], do: [['wait', 6], ['say', 'weather.count']] },
+     { when: 'zone:z.well', do: [['camera', 'wellview', 0.72, 3], ['say', 'weather.lightning'], ['goal', 'holdtwo']] },
+     { when: 'zone:z.sea0', once: false, do: [['wash', 'net0']] }, { when: 'zone:z.sea1', once: false, do: [['wash', 'net1']] }, { when: 'zone:z.sea2', once: false, do: [['wash', 'net2']] },
+-    { when: 'zone:z.hold2', do: [['objective', 'obj.weather.crane'], ['say', 'weather.halvard'], ['intercom', 'pa.weather.3'], ['goal', 'behind']] },
++    { when: ['zone:z.hold2', '!flag:swing'], do: [['objective', 'obj.weather.crane'], ['say', 'weather.halvard'], ['intercom', 'pa.weather.3'], ['goal', 'behind']] },
+     { when: 'eaten:ibrahim', do: [['wait', 3], ['say', 'weather.burner']] },
+     { when: 'zone:z.camp', once: false, do: [['checkpoint']] }, { when: 'flag:swing', do: [['wait', 4], ['checkpoint']] }, { when: 'dead:hawk', do: [['checkpoint']] },
+-    { when: 'zone:z.fore', do: [['say', 'weather.crane'], ['goal', 'cab']] },
++    { when: ['zone:z.fore', '!flag:swing'], do: [['say', 'weather.crane'], ['goal', 'cab']] },
+     { when: ['flag:slew', 'zoneany:z.plate'], do: [['flag', 'swing']] },
+     { when: 'flag:swing', do: [['music', 'fight'], ['camera', 'bigdoor', 0.75, 4], ['thunder'], ['wait', 0.5], ['toggle', 'load'], ['wait', 1.75], ['break', 'big'], ['shake', 1], ['thunder'], ['wait', 0.4], ['toggle', 'load'], ['intercom', 'pa.weather.4'], ['goal', 'mStorm'], ['objective', 'obj.weather.up']] },
+     // Muster A is shut from the inside by two handles that have to go down together: two people, or one very long arm.
+--- a/src/levels/08-moonpool.js
++++ b/src/levels/08-moonpool.js
+@@ -98,7 +98,7 @@
+     { when: 'flag:five', do: [['open', 'gate5'], ['off', 'lamps'], ['goal', 'g.hall']] },
+     { when: 'zone:z.hall', do: [['say', 'hands.anselm'], ['objective', 'obj.hands.doors'], ['goal', 'g.hall'], ['music', 'pool'], ['wait', 5], ['say', 'hands.chains']] },
+     { when: ['zone:z.hall', 'threads<=3'], do: [['wait', 3], ['spawn', late('late1', 'hand', 'hide1')], ['spawn', late('late2', 'tech', 'hide2')], ['wait', 0.5], ['goto', 'late1', 'w1'], ['goto', 'late2', 'w2']] },
+-    { when: 'flag:chains', do: [['camera', 'v.pool', 0.62, 7], ['wait', 1.2], ['off', 'hall'], ['shake', 0.6], ['wait', 1], ['open', 'floor'], ['music', 'choir'], ['water', 'sea', 29.6, 0.5], ['say', 'hands.open'], ['flag', 'open'], ['checkpoint'], ['wait', 6], ['say', 'hands.choice'], ['objective', 'obj.hands.choose'], ['goal', 'g.pool'], ['intercom', 'pa.hands.3']] },
++    { when: 'flag:chains', do: [['camera', 'v.pool', 0.62, 7], ['wait', 1.2], ['off', 'hall'], ['shake', 0.6], ['wait', 1], ['open', 'floor'], ['music', 'choir'], ['water', 'sea', 29.6, 0.5], ['say', 'hands.open'], ['flag', 'open'], ['objective', 'obj.hands.choose'], ['goal', 'g.pool'], ['checkpoint'], ['wait', 6], ['say', 'hands.choice'], ['intercom', 'pa.hands.3']] },
+     { when: ['flag:open', 'alldead:all'], do: [['say', 'hands.nobody']] },
+     { when: 'flag:let1', do: [['say', 'hands.let']] }, { when: 'flag:let2', do: [['say', 'hands.let2']] }, { when: 'flag:let3', do: [['say', 'hands.let3']] }, { when: 'flag:letall', do: [['wait', 1.5], ['say', 'hands.letlast']] },
+     { when: 'flag:under', do: [['goal', 'g.home']] },
+--- a/src/sim/finale.js
++++ b/src/sim/finale.js
+@@ -86,7 +86,7 @@
+     h.freed = true; h.calm = true;
+     if (!sim.flags.open) return;
+     const n = this.freed().length;
+-    sim.run([['flag', 'let' + n]]);
++    sim.run(Array.from({ length: n }, (_, i) => ['flag', 'let' + (i + 1)]));
+     if (!sim.hosts().length) sim.run([['flag', 'letall']]);
+   }
+   freed() { return this.sim.humans.filter((h) => h.freed && h.alive && !h.gone); }
+@@ -196,11 +196,12 @@
+   descend(h) {
+     const { sim } = this, cr = sim.creature, p = this.pool, i = this.followers().indexOf(h), side = h.x < p.x ? -1 : 1, edge = p.x + side * (p.w / 2 + 0.4);
+     if (h.swim || h.y > p.y + 1.2) {
+-      const tx = cr.x + Math.sin(i * 2.4) * (1.6 + i * 0.12), ty = cr.y - 1.8 - i * 0.7, inWell = h.y < p.y + p.under + 1;
++      const up = cr.y < p.y + p.under + 4, cx = up ? p.x : cr.x, tx = cx + Math.sin(i * 2.4) * (1.6 + i * 0.12), ty = up ? p.y + p.under + 4 + i * 0.5 : Math.max(cr.y - 1.8 - i * 0.7, p.y + p.under + 2), inWell = h.y < p.y + p.under + 1;
+       const x = inWell ? clamp(tx, p.x - p.w / 2 + 1, p.x + p.w / 2 - 1) : tx;
+       h.want = clamp((x - h.x) * 0.8, -1, 1); h.lift = clamp((ty - h.y) * 0.6, inWell ? 0.6 : -0.4, 1); h.run = true;
+       return true;
+     }
++    if (Math.abs(h.y - (p.y - p.h / 2)) > 1.5) return this.walkTo(h, { x: edge, y: p.y - p.h / 2 - 0.1 }); // still up on a catwalk
+     h.wade = (h.wade ?? 0.4 + i * 0.45) - DT;
+     if (Math.abs(h.x - edge) < 0.6 || (h.x - edge) * side < 0) { if (h.wade <= 0) h.want = -side; else h.pose = 'stand'; h.path = null; return true; }
+     return this.walkTo(h, { x: edge, y: p.y - p.h / 2 - 0.1 });
+--- a/src/sim/humans.js
++++ b/src/sim/humans.js
+@@ -250,7 +250,7 @@
+   }
+   // Off a ladder with the feet a hair above or below the floor: level them, or the edge would stop the boots.
+   const line = Math.round(h.y);
+-  if (Math.abs(mx) > 0.15 && Math.abs(h.y - line) < 0.15 && !h.swim && (sim.grid.ladder(c, line - 1) || sim.grid.ladder(c, line)) && sim.grid.stands(c + Math.sign(mx), line)) h.y = line;
++  if (Math.abs(mx) > 0.15 && Math.abs(h.y - line) < 0.15 && h.vy >= 0 && !h.swim && (sim.grid.ladder(c, line - 1) || sim.grid.ladder(c, line)) && sim.grid.stands(c + Math.sign(mx), line)) h.y = line;
+   if (input.fire && (h.weapon || h.cool <= 0)) { h.face = Math.sign(input.ax - h.x) || h.face; h.pose = 'aim'; h.keep = true; if (h.cool <= 0) shoot(sim, h, h.aim); }
+   else if (h.pose !== 'stand' && h.pose !== 'walk' && h.pose !== 'run' && !(h.weapon === 'claw' && h.wind > 0)) h.pose = 'stand';
+   h.run = Math.abs(mx) > 0.6;
+--- a/src/sim/mind.js
++++ b/src/sim/mind.js
+@@ -339,7 +339,8 @@
+   (STATES[h.state] || STATES.idle)(sim, h);
+   if (h.want || h.climbing) return;
+   const jet = jetAt(sim, Math.floor(h.x), Math.floor(h.y - 0.05));
+-  if (jet) { h.want = jet.dir === 'left' || jet.dir === 'right' ? (jet.dir === 'left' ? -1 : 1) : Math.sign(h.x - jet.x) || 1; h.run = true; } else if (h.onGround && h.state !== 'idle' && h.state !== 'called' && h.state !== 'patrol') makeRoom(sim, h);
++  if (!jet) h.dodge = 0;
++  if (jet) { h.want = h.dodge = h.dodge || (jet.dir === 'left' || jet.dir === 'right' ? (jet.dir === 'left' ? -1 : 1) : Math.sign(h.x - jet.x) || 1); h.run = true; } else if (h.onGround && h.state !== 'idle' && h.state !== 'called' && h.state !== 'patrol') makeRoom(sim, h);
+ }
+ 
+ // Two people do not stand in the same boots.
+--- a/src/sim/reach.js
++++ b/src/sim/reach.js
+@@ -95,7 +95,7 @@
+ }
+ 
+ function seize(sim, h) {
+-  sim.releaseHost(h);
++  sim.releaseHost(h, 'seized');
+   h.held = true; h.thrown = false; h.climbing = 0; h.path = null; h.stun = 0;
+   if (h.job === 'sleep' || h.job === 'sit') h.job = 'idle';
+   if (h.alive) sim.emit('scream', h.x, h.y - 1.5, { id: h.id, kind: h.kind, held: true });
+--- a/src/sim/sim.js
++++ b/src/sim/sim.js
+@@ -69,7 +69,7 @@
+     this.marks = {}; this.index = new Map(); this.spawnAt = { x: 2, y: 2 };
+     this.waters = (def.waters || []).map((w) => ({ ...w, shock: 0 }));
+     this.solidAt = (c, r) => grid.at(c, r) === TILE.SOLID || this.doorAt(c, r);
+-    this.holdable = (c, r) => { const t = grid.at(c, r); return t === TILE.SOLID || t === TILE.PLATFORM || this.doorAt(c, r); };
++    this.holdable = (c, r) => { if (c < 0 || r < 0 || c >= grid.w || r >= grid.h) return false; const t = grid.at(c, r); return t === TILE.SOLID || t === TILE.PLATFORM || this.doorAt(c, r); };
+     this.propSolid = (c, r) => { const t = grid.at(c, r); return t === TILE.SOLID || t === TILE.NARROW || this.doorAt(c, r); };
+     this.wallSolid = (c, r) => this.propSolid(c, r);
+     this.crewSolid = (c, r) => this.propSolid(c, r);
+@@ -194,11 +194,11 @@
+   maxThreads() { return this.has('allhands') ? 99 : this.has('chorus') ? 3 : 1; }
+   isDriven(h) { return h.host && !this.control.rov && (this.control.mode === 'all' || (this.control.mode === 'host' && this.control.id === h.id)); }
+   takeHost(h) { takeHost(this, h); }
+-  releaseHost(h) { releaseHost(this, h); }
++  releaseHost(h, how) { releaseHost(this, h, how); }
+   releaseAll() { releaseAll(this); }
+   hostDied(h) { hostDied(this, h); }
+   // The body is dying: open every hand.
+-  letGoOfAll() { dropGrab(this); this.creature.eating = null; releaseAll(this, 'lost'); }
++  letGoOfAll() { dropGrab(this); const meal = this.byId(this.creature.eating?.id); this.creature.eating = null; if (meal && !meal.gone) { meal.held = meal.thrown = true; meal.flight = 0; } releaseAll(this, 'lost'); }
+ 
+   // ---- fire, called by the crew ----
+ 
+@@ -219,12 +219,14 @@
+   }
+   // A nest heals to the floor of the deck every time, and remembers each visit as long as nobody is hunting.
+   stepNests() {
+-    const cr = this.creature, at = this.atNest;
++    const cr = this.creature, at = this.atNest, fed = this.nests.find((o) => o.id === this.fedBy);
++    if (!fed || Math.hypot(cr.x - fed.x, cr.y - fed.y) > NEST_LEAVE) this.fedBy = null;
+     if (at && Math.hypot(cr.x - at.x, cr.y - at.y) > NEST_LEAVE) this.atNest = null;
+     if (!cr.alive || this.control.mode !== 'body') return;
+     const n = this.nests.find((o) => Math.hypot(cr.x - o.x, cr.y - o.y) < NEST_REACH);
+     if (!n) return;
+-    if (cr.mass + cr.spent < this.floorMass) gainLight(this, this.floorMass - cr.mass - cr.spent, null);
++    const hungry = this.fedBy !== n.id; this.fedBy = n.id; // once a visit, and shed lights come home first
++    if (hungry) for (let k = this.floorMass - cr.mass - cr.spent; k > 0; k--) { const i = this.pickups.findIndex((p) => p.kind === 'egg' && p.light); if (i >= 0) this.pickups.splice(i, 1); gainLight(this, 1, null); }
+     if (!n.on) { n.on = true; this.emit('nest_wake', n.x, n.y, { id: n.id }); }
+     if (this.atNest?.id === n.id || (this.lastNest === n.id && cr.seen > 0.2)) return;
+     this.atNest = { id: n.id, x: n.x, y: n.y }; this.lastNest = n.id;
+--- a/src/sim/snapshot.js
++++ b/src/sim/snapshot.js
+@@ -17,7 +17,7 @@
+ }
+ 
+ export function loadSim(sim, data) {
+-  const s = structuredClone(data), scripts = new Map(sim.devices.map((d) => [d.id, d])), deaths = sim.stats.deaths;
++  const s = structuredClone(data), scripts = new Map(sim.devices.map((d) => [d.id, d])), deaths = Math.max(sim.stats.deaths, s.stats.deaths);
+   for (const k of LISTS) sim[k] = s[k];
+   for (const k of PLAIN) sim[k] = s[k];
+   sim.flags = s.flags; sim.powers = s.powers; sim.waiting = s.waiting; sim.stats = { ...s.stats, deaths };
+--- a/src/sim/threads.js
++++ b/src/sim/threads.js
+@@ -106,11 +106,11 @@
+ export function releaseHost(sim, h, how = 'free') {
+   if (!h || !h.host) return;
+   h.host = false;
+-  if (h.lent) { sim.creature.spent--; h.lent = 0; if (how === 'free') gainLight(sim, 1, h.light?.who ?? null, h.light); }
++  if (h.lent) { sim.creature.spent--; h.lent = 0; if (how === 'free' || how === 'seized') gainLight(sim, 1, h.light?.who ?? null, h.light); }
+   if (how !== 'died') {
+     h.state = 'dazed'; h.stun = 2.2; h.fear = 0.6; h.path = null; h.timer = 3; h.climbing = 0;
+     if (h.job === 'sleep') h.job = 'idle';
+-    sim.stats.spared++;
++    if (how === 'free' && !h.spared) { h.spared = true; sim.stats.spared++; }
+   }
+   const left = sim.hosts();
+   if (sim.control.mode === 'all' && left.length > 1) sim.control = { ...sim.control, id: left[0].id, ids: left.map((o) => o.id) }; // the others carry on together
+@@ -118,7 +118,7 @@
+   else if (sim.control.id === h.id) enter(sim, null);
+   else refresh(sim);
+   sim.emit('thread_out', h.x, h.y - 1.5, { id: h.id });
+-  if (sim.crowd) sim.crowd.gave(h, how === 'died');
++  if (sim.crowd) sim.crowd.gave(h, how !== 'free');
+ }
+ 
+ export function releaseAll(sim, how) { for (const h of sim.hosts()) releaseHost(sim, h, how); }
+--- a/tools/bot.mjs
++++ b/tools/bot.mjs
+@@ -24,7 +24,7 @@
+     if (seen !== undefined) return seen;
+     let ok = g.backAt(c, r) >= BACK.GRATING || g.at(c, r) === TILE.PLATFORM || !!sim.waterAt(c + 0.5, r + 0.5) || toCargo(sim, c + 0.5, r + 0.5) < range;
+     for (let y = r - k; y <= r + k && !ok; y++) for (let x = c - k; x <= c + k && !ok; x++) {
+-      if (!sim.solidAt(x, y) && g.at(x, y) !== TILE.PLATFORM) continue;
++      if (!sim.holdable(x, y)) continue;
+       ok = Math.hypot(clamp(c + 0.5, x, x + 1) - c - 0.5, clamp(r + 0.5, y, y + 1) - r - 0.5) < range;
+     }
+     cache.set(key, ok);

@@ -175,3 +175,14 @@ export async function moonpool_shaking_on_catwalk(log) {
   for (const h of left) log(`${h.id} at (${h.x.toFixed(2)}, ${h.y.toFixed(1)}), ${(turns.get(h) / 10).toFixed(0)} turns a second`);
   return left.some((h) => turns.get(h) > 100 && h.y < 22) ? 'they shake in the middle of the bridge and never come down' : null;
 }
+
+// A worn person at the foot or the head of a ladder cannot hop: the feet are put back on the floor line in every step.
+export async function no_hop_beside_ladder(log) {
+  const sim = createSim(level('engine'), { profile: { powers: ['thread'] } }), h = sim.byId('boilerGuard');
+  sim.assist.noDamage = true; for (const o of sim.humans) if (o !== h) o.gone = true;
+  sim.takeHost(h); Object.assign(h, { x: 120, y: 15, vx: 0, vy: 0, stun: 0 });
+  let up = 15; const at = [];
+  for (let i = 0; i < 600; i++) { Object.assign(sim.creature, { x: h.x, y: h.y - 0.9 }); sim.step({ mx: 1, my: 0, ax: h.x + 5, ay: h.y - 1 }); up = Math.min(up, h.y); if (i % 120 === 119) at.push(h.x.toFixed(1)); }
+  log(`the boiler guard on the gantry, stick held to the right for 10 s: x ${at.join(', ')}; two fuel drums and the ladder at x 123. Highest the feet got: ${(15 - up).toFixed(2)} tiles (a drum is 0.94)`);
+  return h.x < 124 ? 'stuck for good in front of a crate that should be climbed' : null;
+}
