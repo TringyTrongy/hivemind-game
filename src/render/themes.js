@@ -6,15 +6,15 @@ const BASE = {
   low: { wall: WALL.FRAMES, color: [0.13, 0.17, 0.19] }, high: { wall: WALL.CORR, color: [0.17, 0.21, 0.23] }, dado: 0, cap: [0.3, 0.2, 0.08],
   rust: 0.6, floor: [0.16, 0.17, 0.18], floorKind: 'tread', side: [0.14, 0.17, 0.19], rib: [0.12, 0.15, 0.17], ribEvery: 4, beam: true,
   pipes: [[0.28, 0.3, 0.3], [0.25, 0.1, 0.05], [0.08, 0.16, 0.2]], trim: [0.45, 0.3, 0.05], haze: 1, wet: 0.5, sway: 0.5, outside: 'storm', wood: [0.2, 0.11, 0.05],
-  grade: { lift: [0, 0.002, 0.005], gain: [1, 1, 1], sat: 1.0 },
+  grade: { lift: [0, 0, 0], gain: [1, 1, 1], sat: 1.0 },
   dress: ['crates', 'barrels', 'cylinders', 'locker', 'vpipes', 'valves'], hang: ['chain', 'hook', 'wires'], wall: ['gauges', 'fusebox', 'hose', 'sign', 'stain', 'louver'], signs: ['04', 'B2', 'MIND YOUR HEAD', 'KEEP CLEAR'],
 };
 const theme = (more) => ({ ...BASE, ...more });
 
 export const THEMES = {
   lab: theme({
-    low: { wall: WALL.TILES, color: [0.42, 0.55, 0.5] }, high: { wall: WALL.PLATES, color: [0.4, 0.45, 0.41] }, dado: 2.05, cap: [0.05, 0.13, 0.12], rust: 0.35,
-    floor: [0.2, 0.23, 0.22], floorKind: 'smooth', side: [0.32, 0.38, 0.35], rib: [0.27, 0.31, 0.29], pipes: [[0.5, 0.52, 0.48], [0.1, 0.28, 0.25], [0.45, 0.4, 0.12]], trim: [0.55, 0.42, 0.05], wet: 0.75, haze: 0.8,
+    low: { wall: WALL.TILES, color: [0.24, 0.36, 0.32] }, high: { wall: WALL.PLATES, color: [0.27, 0.32, 0.29] }, dado: 2.05, cap: [0.05, 0.13, 0.12], rust: 0.35,
+    floor: [0.2, 0.23, 0.22], floorKind: 'smooth', side: [0.22, 0.27, 0.25], rib: [0.17, 0.21, 0.2], pipes: [[0.4, 0.42, 0.39], [0.1, 0.28, 0.25], [0.45, 0.4, 0.12]], trim: [0.55, 0.42, 0.05], wet: 0.75, haze: 0.8,
     dress: ['tank', 'locker', 'cylinders', 'counter', 'shelf', 'trolley', 'rack', 'sink', 'autopsy'], hang: ['wires', 'hook'], wall: ['gauges', 'cross', 'fusebox', 'sign', 'louver', 'clock', 'whiteboard'], signs: ['WET LAB', 'BAY 3', 'NO ENTRY', 'SAMPLES', '01', 'WASH HANDS'],
   }),
   quarters: theme({
@@ -37,7 +37,7 @@ export const THEMES = {
     dress: ['crates', 'locker', 'barrels', 'vpipes', 'winch'], hang: ['chain', 'hook', 'wires'], wall: ['porthole', 'lifering', 'hose', 'sign', 'louver', 'axe', 'stain'], signs: ['DECK 5', 'LIFE JACKETS', 'DANGER', 'PERPETUA'],
   }),
   bridge: theme({
-    low: { wall: WALL.BOARDS, color: [0.2, 0.085, 0.04] }, high: { wall: WALL.PADDED, color: [0.09, 0.14, 0.13] }, dado: 1.3, cap: [0.5, 0.34, 0.12], rust: 0.2,
+    low: { wall: WALL.BOARDS, color: [0.2, 0.085, 0.04] }, high: { wall: WALL.PADDED, color: [0.075, 0.12, 0.115] }, dado: 1.3, cap: [0.5, 0.34, 0.12], rust: 0.2,
     floor: [0.13, 0.07, 0.04], floorKind: 'wood', side: [0.13, 0.11, 0.08], rib: [0.22, 0.12, 0.06], ribEvery: 5, pipes: [[0.45, 0.3, 0.12], [0.14, 0.15, 0.14], [0.4, 0.28, 0.12]], trim: [0.5, 0.34, 0.12], wet: 0.35, haze: 0.9, sway: 1,
     dress: ['console', 'rack', 'chart', 'bookshelf', 'cabinet', 'telegraph', 'console'], hang: ['wires', 'shipbell'], wall: ['window', 'gauges', 'clock', 'map', 'screen', 'photo', 'sign'], signs: ['BRIDGE', 'CHART ROOM', 'RADIO', 'MASTER'],
   }),

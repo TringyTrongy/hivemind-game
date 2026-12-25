@@ -13,23 +13,23 @@ vec3 storm(vec2 p, vec2 s) {
   if (up > 0.0) {
     vec2 q = vec2((p.x + uView.x * 0.012) * 1.7, up * 3.2); float wind = uTime * 0.035;
     float a = fbm(q + vec2(wind, 0.0)), b = fbm(q * 2.1 + vec2(wind * 2.6, a * 1.4)), cloud = smoothstep(0.25, 0.85, a * 0.6 + b * 0.55);
-    c = mix(vec3(0.030, 0.046, 0.066), vec3(0.008, 0.012, 0.020), smoothstep(0.0, 0.75, up)); c *= 0.55 + 1.0 * cloud; c += vec3(0.05, 0.07, 0.085) * exp(-up * 9.0) * 0.6;
-    vec2 m = p - vec2(0.42 - uView.x * 0.0015, hy - 0.62); c += vec3(0.10, 0.13, 0.15) * exp(-dot(m, m) * 16.0) * (0.25 + 0.9 * (1.0 - cloud));
+    c = mix(vec3(0.016, 0.026, 0.039), vec3(0.004, 0.006, 0.011), smoothstep(0.0, 0.7, up)); c *= 0.3 + 1.5 * cloud; c += vec3(0.028, 0.042, 0.052) * exp(-up * 9.0) * 0.6;
+    vec2 m = p - vec2(0.42 - uView.x * 0.0015, hy - 0.62); c += vec3(0.075, 0.10, 0.115) * exp(-dot(m, m) * 26.0) * (0.1 + 1.1 * (1.0 - cloud));
     float near = exp(-pow(abs(p.x - uBolt.x) * 1.7, 1.5)); c += uFlash * vec3(0.5, 0.62, 0.85) * (0.10 + near * (0.2 + 1.1 * b * b)) * (0.5 + cloud);
     float line = bolt(vec2(p.x - uBolt.x, up), uBolt.y); c += uFlash * uFlash * vec3(2.2, 2.6, 3.4) * (smoothstep(0.006, 0.0, line) + 0.12 * smoothstep(0.06, 0.0, line)) * smoothstep(0.75, 0.6, up);
-    float curtain = vnoise(vec2(p.x * 7.0 - up * 2.2 + uTime * 0.2, 1.0)); c = mix(c, vec3(0.030, 0.042, 0.055) + uFlash * 0.12, smoothstep(0.5, 0.9, curtain) * 0.35 * smoothstep(0.7, 0.0, up));
+    float curtain = vnoise(vec2(p.x * 7.0 - up * 2.2 + uTime * 0.2, 1.0)); c = mix(c, vec3(0.015, 0.022, 0.030) + uFlash * 0.12, smoothstep(0.5, 0.9, curtain) * 0.35 * smoothstep(0.7, 0.0, up));
   } else {
     float d = -up + 0.004, z = 0.11 / d; vec2 q = vec2((p.x) * z + uView.x * 0.02, z * 1.5 + uTime * 0.35); q.x += uTime * 0.12;
     float swell = sin(q.y * 1.6 + vnoise(q * 0.7) * 4.0 + uTime * 0.5), a = fbm(q * vec2(1.0, 2.0)), b = vnoise(q * vec2(6.0, 13.0)), crest = smoothstep(0.62, 0.85, a + swell * 0.14 + b * 0.10);
     c = mix(vec3(0.006, 0.013, 0.019), vec3(0.028, 0.045, 0.056), smoothstep(0.3, 0.8, a + swell * 0.15)); c += vec3(0.09, 0.12, 0.13) * crest * smoothstep(0.0, 0.06, d) * 0.8;
-    c = mix(vec3(0.045, 0.062, 0.076), c, smoothstep(0.0, 0.07, d)); c += uFlash * vec3(0.22, 0.28, 0.36) * (0.25 + b * a) * exp(-abs(p.x - uBolt.x) * 1.2);
+    c = mix(vec3(0.028, 0.040, 0.050), c, smoothstep(0.0, 0.07, d)); c += uFlash * vec3(0.22, 0.28, 0.36) * (0.25 + b * a) * exp(-abs(p.x - uBolt.x) * 1.2);
   }
   return c;
 }
 vec3 deep(vec2 p) {
   float y = p.y - uHorizon; vec2 w = p + uView.xy * 0.01;
   float rays = 0.0; for (int i = 0; i < 3; i++) { float k = float(i); rays += pow(vnoise(vec2((p.x + 0.35 * sin(k * 2.0)) / (1.7 - y) * (5.0 + k * 5.0) + uTime * 0.05 * (k - 1.0), k * 7.0 + uTime * 0.07)), 3.0); }
-  float low = smoothstep(-0.9, 0.7, y); vec3 c = mix(vec3(0.002, 0.004, 0.008), vec3(0.010, 0.075, 0.105), low * low); c += vec3(0.02, 0.22, 0.30) * rays * low * low * 0.55; c += vec3(0.10, 0.05, 0.22) * smoothstep(0.2, 0.9, y) * fbm(w * 3.0 + uTime * 0.03) * 0.8;
+  float low = smoothstep(-0.9, 0.7, y); vec3 c = mix(vec3(0.004, 0.008, 0.014), vec3(0.012, 0.085, 0.12), low * low); c += vec3(0.02, 0.22, 0.30) * rays * low * low * 0.55; c += vec3(0.10, 0.05, 0.22) * smoothstep(0.2, 0.9, y) * fbm(w * 3.0 + uTime * 0.03) * 0.8;
   for (int i = 0; i < 3; i++) { float s = 7.0 + float(i) * 6.0; vec2 q = (p + uView.xy * 0.008 * (3.0 - float(i))) * s + vec2(uTime * 0.03, -uTime * 0.05 * float(i + 1)), id = floor(q); float h = hash2(id + float(i) * 17.0), k = smoothstep(0.10, 0.0, length(fract(q) - 0.5 - 0.3 * vec2(h - 0.5, hash2(id) - 0.5))); c += vec3(0.25, 0.75, 0.95) * k * step(0.84, h) * (0.35 + 0.65 * sin(uTime * (0.6 + h) + h * 40.0)) * (0.10 + low * 0.5); }
   return c;
 }
@@ -47,7 +47,7 @@ void main() {
   float k = layer(vW, 1.0, 5.5, 1.0) * 0.8 + layer(vW + 3.0, 1.7, 8.0, 7.0) * 0.5 + layer(vW + 9.0, 2.6, 11.0, 13.0) * 0.35;
   float under = infoAt(vW + vec2(0.0, 0.16)).r, crown = step(under, 0.0) * step(0.0, info.r) * step(0.82, hash2(floor(vec2(vW.x * 9.0, uTime * 13.0)))) * smoothstep(0.5, 0.1, length(fract(vec2(vW.x * 9.0, vW.y * 9.0)) - 0.5));
   vec3 l = lightAt(vW) + vec3(0.03, 0.04, 0.05) + uFlash * vec3(0.5, 0.6, 0.8);
-  gl_FragColor = vec4(l * (k * 0.42 + crown * 1.0) * smoothstep(0.0, 0.6, info.a), 1.0);
+  gl_FragColor = vec4(l * (k * 0.75 + crown * 1.4) * smoothstep(0.0, 0.6, info.a), 1.0);
 }`;
 
 export class Sky {
@@ -60,7 +60,7 @@ export class Sky {
     this.back.frustumCulled = false; this.back.renderOrder = 4; this.back.visible = has;
     this.front = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: { ...mats.uniforms, ...this.u }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'uniform vec4 uView; varying vec2 vW; void main() { vec2 p = uView.xy + position.xy * uView.zw * 1.06; vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p.x, -p.y, 0.75, 1.0); }', fragmentShader: RAIN_FRAG }));
     this.front.frustumCulled = false; this.front.renderOrder = 7; this.front.visible = this.open && this.u.uRain.value > 0;
-    if (this.open) { const cells = rainCells(sim.grid); this.columns = []; for (let c = 0; c < sim.grid.w; c++) if (cells[c]) this.columns.push(c + 0.5); }
+    if (this.open) { const cells = rainCells(sim.grid); this.columns = []; for (let c = 0; c < sim.grid.w; c++) if (cells[c] || cells[sim.grid.w + c] || cells[2 * sim.grid.w + c]) this.columns.push(c + 0.5); }
   }
   frame(sim, events, dt, view, shared) {
     if (!this.back.visible) return;
@@ -72,7 +72,7 @@ export class Sky {
     if (!this.columns?.length) return;
     // The night sky itself: a faint cold light from above, and the lightning, with real shadows.
     let x = this.columns[0]; for (const c of this.columns) if (Math.abs(c - view.x) < Math.abs(x - view.x)) x = c;
-    shared.addLight({ x: x + 0.01, y: 0.5, z: 5, color: [0.42, 0.6, 0.85], r: 26 + view.y * 1.6, intensity: 0.32, soft: 2.2, key: 'sky' + x, bodies: false });
-    if (k > 0.02) shared.addLight({ x: x + 0.01, y: 0.5, z: 6, color: [0.7, 0.82, 1], r: 60 + view.y, intensity: 5 * k, soft: 0.4, key: 'bolt' + x });
+    shared.addLight({ x: x + 0.01, y: 3.5, z: 5, color: [0.42, 0.6, 0.85], r: 26 + view.y * 1.6, intensity: 0.32, soft: 2.2, key: 'sky' + x, bodies: false });
+    if (k > 0.02) shared.addLight({ x: x + 0.01, y: 3.5, z: 6, color: [0.7, 0.82, 1], r: 60 + view.y, intensity: 5 * k, soft: 0.4, key: 'bolt' + x });
   }
 }

@@ -47,7 +47,10 @@ function nestDistance(sim, solid, w, h) {
 // Which open-sky cells the rain falls through.
 export function rainCells(grid) {
   const out = new Uint8Array(grid.w * grid.h);
-  for (let c = 0; c < grid.w; c++) for (let r = 0; r < grid.h; r++) { if (grid.solid(c, r) || grid.backAt(c, r) !== BACK.SKY) { if (r > 0 || grid.solid(c, r)) break; } out[r * grid.w + c] = 1; if (grid.at(c, r) === TILE.PLATFORM) break; }
+  for (let c = 0; c < grid.w; c++) {
+    let r = 0; while (r < 3 && grid.solid(c, r)) r++; // the frame of the map is not a roof
+    for (; r < grid.h && !grid.solid(c, r) && grid.backAt(c, r) === BACK.SKY; r++) { out[r * grid.w + c] = 1; if (grid.at(c, r) === TILE.PLATFORM) break; }
+  }
   return out;
 }
 

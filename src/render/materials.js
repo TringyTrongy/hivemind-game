@@ -7,21 +7,23 @@ uniform sampler2D uInfo; uniform vec2 uLevelSize; uniform vec4 uNests[8];
 vec4 infoAt(vec2 w) { return texture2D(uInfo, vec2(w.x / uLevelSize.x, w.y / uLevelSize.y)); }
 `;
 
-// Living growth around awake nests: returns the cover (0..1) and adds its own light to \`glow\`.
+// Living growth around awake nests: roots that thin out with distance, a dark skin between them, small lights under it.
+// Returns the cover (0..1) and its own light in `glow`.
 const GROWTH_GLSL = /* glsl */ `
+float gnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(12.99, 78.23)), dot(i + vec2(1, 0), vec2(12.99, 78.23)), dot(i + vec2(0, 1), vec2(12.99, 78.23)), dot(i + 1.0, vec2(12.99, 78.23)))) * 4375.85); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
 float growth(vec2 w, vec2 uv, float dist, out vec3 glow) {
-  float reach = 0.0; vec2 from = vec2(0.0);
-  for (int i = 0; i < 8; i++) { if (uNests[i].z <= 0.0) continue; float k = uNests[i].z * 10.0 - min(dist, 40.0); vec2 d = w - uNests[i].xy; if (dot(d, d) < 210.0 && k > reach) { reach = k; from = d; } }
-  glow = vec3(0.0);
+  float reach = 0.0; glow = vec3(0.0);
+  for (int i = 0; i < 8; i++) { if (uNests[i].z <= 0.0) continue; vec2 d = w - uNests[i].xy; float k = uNests[i].z * 10.5 - dist; if (dot(d, d) < 230.0) reach = max(reach, k); }
   if (reach <= 0.0) return 0.0;
-  vec4 a = texture2D(uGrunge, uv * 0.11), b = texture2D(uGrunge, uv * 0.31 + a.r * 0.06), c = texture2D(uGrunge, uv * 0.83);
-  float near = clamp(reach / 10.0, 0.0, 1.0), body = smoothstep(0.62 - near * 0.42, 0.7 - near * 0.36, b.r * 0.6 + a.r * 0.4 + c.r * 0.08);
-  float vein = smoothstep(0.045, 0.0, abs(a.r - 0.5)) + 0.7 * smoothstep(0.035, 0.0, abs(b.r - 0.5)) + 0.35 * smoothstep(0.04, 0.0, abs(c.r - 0.52));
-  vein *= smoothstep(0.0, 0.25, near) * (0.35 + 0.65 * body);
-  float pulse = 0.55 + 0.45 * sin(dist * 1.3 - uTime * 1.9 + a.r * 6.0), dots = smoothstep(0.80, 0.9, c.g) * body;
-  vec3 hue = mix(vec3(0.42, 0.3, 1.0), vec3(0.12, 0.78, 1.0), smoothstep(0.15, 0.7, near + b.g * 0.2));
-  glow = hue * (vein * (0.22 + 0.75 * pulse) * (0.35 + near) + dots * 0.5 * pulse + body * 0.018);
-  return max(body * 0.85, min(vein, 1.0) * 0.6);
+  float near = clamp(reach / 10.0, 0.0, 1.0); vec2 q = uv * 0.9 + 0.55 * vec2(gnoise(uv * 1.3 + 3.0), gnoise(uv * 1.3 + 9.0)); float grain = texture2D(uGrunge, uv * 0.5).r;
+  float a = abs(gnoise(q) - 0.5), b = abs(gnoise(q * 2.3 + 5.0) - 0.5), c = abs(gnoise(q * 5.1 + 11.0) - 0.5);
+  float width = 0.02 + 0.09 * near * near, root = smoothstep(width, width * 0.35, a), twig = smoothstep(width * 0.8, width * 0.2, b) * smoothstep(0.1, 0.5, near), hair = smoothstep(0.05, 0.0, c) * smoothstep(0.3, 0.8, near);
+  float skin = smoothstep(0.75 - near * 0.65, 0.95 - near * 0.65, gnoise(uv * 0.8 + 20.0) * 0.7 + grain * 0.3), core = smoothstep(width * 0.35, 0.0, a) + 0.5 * smoothstep(width * 0.3, 0.0, b) * twig;
+  float pulse = 0.5 + 0.5 * sin(dist * 1.1 - uTime * 1.7 + grain * 2.0); vec2 cell = floor(uv * 5.0), f = fract(uv * 5.0) - 0.5; float h = fract(sin(dot(cell, vec2(41.3, 289.1))) * 4583.3), bud = step(0.8, h) * smoothstep(0.17, 0.05, length(f - 0.5 * vec2(h - 0.9, fract(h * 37.0) - 0.5))) * smoothstep(0.1, 0.4, near) * max(skin, root);
+  float cover = max(max(root, twig * 0.9), max(skin * 0.85, hair * 0.5)) * smoothstep(0.0, 0.12, near);
+  vec3 hue = mix(vec3(0.34, 0.22, 0.95), vec3(0.08, 0.62, 0.95), smoothstep(0.1, 0.65, near));
+  glow = cover * hue * (core * (0.10 + 0.42 * pulse) * (0.3 + near) + (root + twig * 0.6) * 0.035 + skin * 0.012 + bud * (0.35 + 0.75 * pulse)) + hue * bud * 0.1;
+  return cover;
 }
 `;
 
@@ -37,7 +39,7 @@ vec3 lit(vec2 w, vec3 n, vec3 v, vec3 alb, float gloss, float metal, float lift)
   vec3 l = normalize(d + vec3(0.0, 0.0, lum * lift * 0.7 + 1e-4));
   float wrap = mix(0.55, max(dot(n, l) * 0.88 + 0.12, 0.0), focus);
   vec3 h = normalize(l + v); float p = mix(5.0, 120.0, gloss * gloss), nh = max(dot(n, h), 0.0);
-  float spec = pow(nh, p) * (p + 6.0) * 0.045 * gloss * focus, rim = pow(1.0 - max(dot(n, v), 0.0), 4.0) * gloss * 0.35;
+  float spec = min(pow(nh, p) * (p + 6.0) * 0.03 * gloss * focus, 1.4), rim = pow(1.0 - max(dot(n, v), 0.0), 4.0) * gloss * 0.35;
   vec3 tint = mix(vec3(0.9), alb * 2.2, metal);
   return alb * (1.0 - metal * 0.55) * (c * wrap + uAmbient * (0.8 + 0.3 * n.y)) + tint * c * (spec + rim);
 }
@@ -79,11 +81,11 @@ void main() {
   float gloss = vMat.x, metal = 0.0, seed = vMat.z, h = 0.0;
   vec4 a = texture2D(uGrunge, uv * 0.17 + seed), b = texture2D(uGrunge, uv * 0.73 + seed * 3.0);
   float edge = min(min(vFace.x, vFace.z - vFace.x), min(vFace.y, vFace.w - vFace.y)), worn = smoothstep(0.05, 0.0, edge + (b.r - 0.5) * 0.09);
-  if (vKind == 6) { gl_FragColor = vec4(vC * (vMat.y * 8.0)
-    #ifdef LAMP
-      * vLampGlow
-    #endif
-    * uGlow + lit(w, n, v, vC * 0.2, 0.5, 0.0, 0.3), 1.0); return; }
+  vec3 glowing = uGlow;
+  #ifdef LAMP
+    glowing *= vLampGlow;
+  #endif
+  if (vKind == 6) { gl_FragColor = vec4(vC * (vMat.y * 8.0) * glowing + lit(w, n, v, vC * 0.2, 0.5, 0.0, 0.3), 1.0); return; }
   if (vKind == 0 || vKind == 13 || vKind == 14) {            // paint over steel
     float pattern = 0.0;
     if (vKind == 13) { vec2 q = uv * 5.0; vec2 f = fract(q) - 0.5; float o = mod(floor(q.x) + floor(q.y), 2.0) * 2.0 - 1.0; vec2 r = vec2(f.x + f.y * o, f.y - f.x * o) * 0.707; pattern = smoothstep(0.13, 0.06, abs(r.y)) * smoothstep(0.42, 0.34, abs(r.x)); h += pattern * 0.012; }
@@ -102,11 +104,11 @@ void main() {
   else if (vKind == 8) { alb *= 0.8 + 0.4 * b.r; gloss = 0.3; }
   else if (vKind == 9) { float k = texture2D(uGrunge, uv * 0.4).r; h += (a.r * 0.5 + k * 0.25 + b.r * 0.06); alb *= 0.35 + 1.1 * a.r * (0.5 + k); gloss = 0.3; }
   else if (vKind == 10) { float y = vFace.y / vFace.w, bub = 0.0; for (int i = 0; i < 3; i++) { float k = float(i); vec2 q = vec2(uv.x * (5.0 + k * 3.0) + k * 1.7, uv.y * (3.0 + k) - uTime * (0.5 + k * 0.25)); vec2 id = floor(q); vec2 f = fract(q) - 0.5; float r = fract(sin(dot(id, vec2(12.98, 78.2))) * 43758.5); bub += step(0.8, r) * smoothstep(0.12, 0.05, abs(length(f - (r - 0.9) * 2.0) - 0.12)); }
-    float caustic = texture2D(uGrunge, uv * 0.35 + vec2(uTime * 0.02, -uTime * 0.03)).r; emit = vC * (vMat.y * 3.0) * (0.35 + 0.9 * pow(y, 1.6) + (caustic - 0.5) * 0.9 + bub * 0.5) * uGlow; alb *= 0.3; gloss = 0.9; }
+    float caustic = texture2D(uGrunge, uv * 0.35 + vec2(uTime * 0.02, -uTime * 0.03)).r; emit = vC * (vMat.y * 3.0) * (0.35 + 0.9 * pow(y, 1.6) + (caustic - 0.5) * 0.9 + bub * 0.5) * glowing; alb *= 0.3; gloss = 0.9; }
   else if (vKind == 11) { vec2 q = vFace.xy / vFace.zw; float row = floor(q.y * 9.0), len = fract(sin(row * 12.7 + seed * 91.0 + floor(uTime * 0.7 + row * 0.37)) * 4375.5), wave = smoothstep(0.05, 0.0, abs(q.y - 0.5 - 0.25 * sin(q.x * 9.0 + uTime * 2.5) * sin(q.x * 31.0 + seed * 7.0 - uTime)));
-    float pic = seed > 0.5 ? step(q.x, len * 0.9) * step(0.35, fract(q.y * 9.0)) * step(0.05, q.x) : wave; emit = vC * vMat.y * (0.12 + pic * 2.6) * (0.85 + 0.15 * sin(q.y * 160.0)) * uGlow; alb = vec3(0.02); gloss = 0.9; }
+    float pic = seed > 0.5 ? step(q.x, len * 0.9) * step(0.35, fract(q.y * 9.0)) * step(0.05, q.x) : wave; emit = vC * vMat.y * (0.12 + pic * 2.6) * (0.85 + 0.15 * sin(q.y * 160.0)) * glowing; alb = vec3(0.02); gloss = 0.9; }
   else if (vKind == 12) { alb *= 0.7 + 0.5 * a.r; alb = mix(alb, vec3(0.05, 0.09, 0.07), smoothstep(0.55, 0.8, b.b) * 0.6); metal = 0.9; gloss = 0.75 - 0.3 * b.r; }
-  else if (vKind == 15) { float r = 1.0 - max(dot(n, v), 0.0); emit = vC * vMat.y * (0.25 + 2.0 * r * r + smoothstep(0.05, 0.0, abs(a.r - 0.5)) * (1.0 + sin(uTime * 1.6 + vP.y * 2.0))) * uGlow; alb *= 0.15; gloss = 0.85; }
+  else if (vKind == 15) { float r = 1.0 - max(dot(n, v), 0.0); emit = vC * vMat.y * (0.25 + 2.0 * r * r + smoothstep(0.05, 0.0, abs(a.r - 0.5)) * (1.0 + sin(uTime * 1.6 + vP.y * 2.0))) * glowing; alb *= 0.15; gloss = 0.85; }
   if (h != 0.0) n = bump(n, vW, h);
   float back = clamp(-vW.z / 2.6, 0.0, 1.0);
   vec2 at = w + vec2(n.x, -n.y) * 0.22; vec4 info = infoAt(w);
@@ -168,7 +170,7 @@ varying vec3 vP;
 void main() {
   vec2 w = vec2(vP.x, -vP.y); vec4 info = infoAt(w); float d = max(0.0, -info.r);
   vec2 e = vec2(0.12, 0.0), g = vec2(infoAt(w + e).r - infoAt(w - e).r, infoAt(w + e.yx).r - infoAt(w - e.yx).r); g /= max(length(g), 1e-3);
-  vec3 v = normalize(cameraPosition - vP), n = vec3(0.0, 0.0, 1.0); vec4 a = texture2D(uGrunge, vP.xy * 0.13), b = texture2D(uGrunge, vP.xy * 0.6);
+  vec3 v = normalize(cameraPosition - vP), n = vec3(0.0, 0.0, 1.0); vec4 a = texture2D(uGrunge, vP.xy * 0.13), b = texture2D(uGrunge, vP.xy * 0.6), big = texture2D(uGrunge, vP.xy * vec2(0.021, 0.034));
   vec3 near = lightAt(w + g * (d + 0.3)) , col;
   if (uRock) {
     float k = texture2D(uGrunge, vP.xy * 0.07).r + 0.3 * b.r; n = bump(n, vP, a.r * 0.5 + b.r * 0.1); vec3 l = normalize(vec3(g.x, -g.y, 0.35));
@@ -176,14 +178,14 @@ void main() {
   } else {
     float wob = (b.g - 0.5) * 0.012, plate = smoothstep(0.125, 0.115, d + wob), lip = smoothstep(0.035, 0.0, d + wob), inner = smoothstep(0.155, 0.145, d) - plate;
     float along = abs(g.x) > abs(g.y) ? w.y : w.x, rib = smoothstep(0.045, 0.03, abs(fract(along) - 0.5)) * step(0.13, d) * smoothstep(0.62, 0.6, d), flange = smoothstep(0.03, 0.02, abs(d - 0.6)) ;
-    float frame = max(smoothstep(0.47, 0.485, abs(fract(w.x * 0.5) - 0.5)), smoothstep(0.47, 0.485, abs(fract(w.y * 0.5) - 0.5))), hatch = smoothstep(0.35, 0.5, abs(fract((w.x + w.y) * 5.0) - 0.5) * 1.0);
-    vec2 cell = floor(w), f = fract(w) - 0.5; float r = fract(sin(dot(cell, vec2(12.7, 311.7))) * 4358.5), pipe = r > 0.8 ? smoothstep(0.2, 0.185, length(f)) : 0.0, bore = r > 0.8 ? smoothstep(0.15, 0.14, length(f)) : 0.0, deep = smoothstep(0.55, 0.8, d);
+    float frame = max(smoothstep(0.482, 0.49, abs(fract(w.x * 0.25) - 0.5)), smoothstep(0.47, 0.485, abs(fract(w.y * 0.333) - 0.5))), hatch = smoothstep(0.35, 0.5, abs(fract((w.x + w.y) * 5.0) - 0.5) * 1.0);
+    vec2 cell = floor(w), f = fract(w) - 0.5; float r = fract(sin(dot(cell, vec2(12.7, 311.7))) * 4358.5), pipe = r > 0.9 ? smoothstep(0.2, 0.185, length(f)) : 0.0, bore = r > 0.9 ? smoothstep(0.15, 0.14, length(f)) : 0.0, deep = smoothstep(0.55, 0.8, d);
     vec3 steel = uCut * (0.6 + 0.8 * a.r) * (0.8 + 0.4 * b.g);
     vec3 glow = near * exp(-d * 2.6);
     col = steel * plate * (glow * 0.55 + uAmbient) + steel * lip * near * 1.5 + steel * inner * glow * 0.05;
     col += uCut * (rib * 0.35 + flange * 0.3 + (1.0 - plate) * 0.05 * (0.5 + hatch * 0.5)) * glow * (1.0 - plate);
-    col += vec3(0.0030, 0.0042, 0.0055) * (0.35 + frame * 1.1 + (pipe - bore) * 1.6 - bore * 0.35 + a.r * 0.35) * deep * mix(1.0, 0.25, smoothstep(1.5, 5.0, d)) * (1.0 - plate);
-    col += vec3(0.016, 0.026, 0.036) * lip * (0.6 + 0.6 * a.r);  // a faint cool line, so ledges read even in the dark
+    col += vec3(0.0020, 0.0025, 0.0031) * (0.2 + frame * 0.5 + (pipe - bore) * 0.7 - bore * 0.35 + smoothstep(0.45, 0.6, big.r) * 0.5 + a.r * 0.35) * deep * mix(1.0, 0.25, smoothstep(1.5, 5.0, d)) * (1.0 - plate);
+    col += vec3(0.014, 0.021, 0.028) * lip * (0.6 + 0.6 * a.r);  // a faint cool line, so ledges read even in the dark
   }
   if (info.g < 14.0) { vec3 q; float k = growth(w, vP.xy, info.g + d * 1.6, q); col = mix(col, col * 0.4, k) + q * exp(-d * 2.4) * 0.9; }
   gl_FragColor = vec4(col, 1.0);

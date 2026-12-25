@@ -61,7 +61,8 @@ export class Renderer {
   setLevel(sim) {
     this.sim = sim;
     const a = sim.level.ambient || [0.012, 0.018, 0.026];
-    this.shared.uniforms.uAmbient.value.set(...a);
+    // Levels give the light that is there with every lamp out; never less than what it takes to see a wall.
+    this.shared.uniforms.uAmbient.value.set(0.010 + a[0] * 1.6, 0.014 + a[1] * 1.6, 0.019 + a[2] * 1.6);
     this.light.setLevel(sim); this.world.setLevel(sim); this.actors?.setLevel(sim); this.post.setLevel(sim);
   }
 

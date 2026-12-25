@@ -77,7 +77,7 @@ vec4 treat(vec2 p) {
   }
   // quilted padding
   vec2 q = vec2(p.x + p.y, p.x - p.y) / 0.75, f = abs(fract(q) - 0.5), id = floor(q); float e = 0.5 - max(f.x, f.y), b = smoothstep(0.07, 0.03, length(fract(q + 0.5) - 0.5));
-  return vec4(sqrt(clamp(e * 2.0, 0.0, 1.0)) * 1.2 + b * 0.5, (1.0 - smoothstep(0.0, 0.07, e)) * 0.8, 0.5, b);
+  return vec4(sqrt(clamp(e * 2.0, 0.0, 1.0)) * 0.7 + b * 0.3, (1.0 - smoothstep(0.0, 0.09, e)) * 0.45, 0.5, b);
 }`;
 
 // Pass 1: normal xy, hollow, id.  Pass 2: tint, bare/rust hint, gloss, height.

@@ -4,7 +4,7 @@ import { NOISE_GLSL } from './glsl.js';
 
 const RAYS = 512, ROWS = 64, MARGIN = 3, FAR = 1e3, TAU = Math.PI * 2;
 const DENSITY = [6, 8, 11, 14];           // light-field texels per world unit, by quality
-const POWER = { tube: 1.5, bulb: 1.7, cage: 1.6, flood: 4.2, arc: 6, red: 1.9, sconce: 1.3, screen: 0.9, candle: 1.1 };
+const POWER = { tube: 1.25, bulb: 1.6, cage: 1.5, flood: 3.4, arc: 5, red: 1.8, sconce: 1.3, screen: 0.7, candle: 1.1 };
 const SOFT = { tube: 0.5, bulb: 0.18, cage: 0.18, flood: 0.14, arc: 0.1, red: 0.15, sconce: 0.2, screen: 0.4, candle: 0.12 };
 
 const FIELD_VERT = /* glsl */ `
@@ -80,7 +80,7 @@ void main() {
   if (here) {
     vec2 uv = (w - uLightRect.xy) / uLightRect.zw; uv.y = 1.0 - uv.y;
     vec3 direct = all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0))) ? texture(uLight, uv).rgb : vec3(0.0);
-    v = v * 0.972 + min(direct, vec3(3.0)) * 0.016;
+    v = v * 0.972 + min(direct, vec3(2.0)) * 0.012;
   }
   o = vec4(v, 1.0);
 }`;
@@ -108,9 +108,9 @@ ${NOISE_GLSL}
 float line(vec2 p, float t) { float a = vnoise(p + vec2(t * 0.6, t * 0.2)), b = vnoise(p * 1.3 + vec2(-t * 0.4, 7.0 + t * 0.3)); return pow(1.0 - abs(a - b), 9.0); }
 void main() {
   float d = 13.0 * (1.0 - exp(-max(0.0, vWorld.y - vBox.y) / 13.0)); // no deeper than this, or lamps at the bottom of the sea are lost
-  vec3 k = exp(-d * vec3(0.20, 0.075, 0.06));
+  vec3 k = exp(-d * vec3(0.26, 0.10, 0.085));
   float c = line(vec2(vWorld.x * 1.25, vWorld.y * 0.5), uTime) + 0.6 * line(vec2(vWorld.x * 2.3 + vWorld.y * 0.35, vWorld.y * 0.3 + 9.0), uTime * 1.3);
-  k *= mix(0.62 + 1.05 * c, 0.9, smoothstep(0.0, 9.0, d)) * vec3(0.86, 1.05, 1.08);
+  k *= mix(0.55 + 0.75 * c, 0.8, smoothstep(0.0, 10.0, d)) * vec3(0.8, 1.0, 1.04);
   oColor = vec4(k, 1.0); oDir = vec4(k, 1.0);
 }`;
 
