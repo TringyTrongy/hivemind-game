@@ -52,7 +52,8 @@ export function stepCrew(sim) {
 // ---- speech ----
 
 const CAPTAIN = { 'crew.see': 'captain.see', 'guard.attack': 'captain.attack', 'crew.lost': 'captain.lost', 'crew.hear': 'captain.hear', 'crew.idle': 'captain.idle', 'crew.host_seen': 'captain.host_seen', 'crew.host_suspect': 'captain.host_suspect', 'crew.friend_taken': 'captain.friend_taken', 'crew.body_found': 'captain.body_found', 'crew.lamp_out': 'captain.lamp_out', 'guard.search': 'captain.search', 'guard.reload': 'captain.reload' };
-const IDLE_TALK = new Set(['crew.idle', 'crew.chat', 'captain.idle']);
+const IDLE_TALK = new Set(['crew.idle', 'crew.chat', 'captain.idle', 'guard.idle', 'burner.idle']);
+const idleKey = (h) => (h.kind === 'guard' || h.kind === 'burner' ? h.kind + '.idle' : 'crew.idle');
 
 // `gap`: seconds before anybody may say this again. A person never talks over themselves unless it matters.
 export function say(sim, h, key, gap = 6, urgent = false) {
@@ -61,8 +62,9 @@ export function say(sim, h, key, gap = 6, urgent = false) {
   if (h.kind === 'suit' && !key.startsWith('suit.')) return false;
   if ((c.said[key] ?? -99) > sim.t - gap || (!urgent && h.hush > 0) || !h.alive || h.held) return false;
   c.said[key] = sim.t; h.hush = IDLE_TALK.has(key) ? 8 : 2.5; h.mood = moodOf(h);
-  h.bark = { key, text: null, t: 2.6 };
-  sim.emit('bark', h.x, h.y - h.h, { id: h.id, key, mood: h.mood });
+  const friend = h.friend ? sim.byId(h.friend)?.name || null : null;
+  h.bark = { key, text: null, t: 2.6, friend };
+  sim.emit('bark', h.x, h.y - h.h, { id: h.id, key, mood: h.mood, friend });
   return true;
 }
 
@@ -177,7 +179,7 @@ export function blowCover(sim, o, by, why) {
 function seeTaken(sim, h, o) {
   if (h.saw === o.id && sim.t - h.sawT < 8) { h.sawT = sim.t; return; }
   if (!clarity(sim, h, o.x, chest(o), Math.max(0.4, sim.lightAt(o.x, chest(o))))) return;
-  h.saw = o.id; h.sawT = sim.t; h.lastSeen = { x: o.x, y: chest(o) }; h.target = null; h.alert = 1; h.seenT = 0; frighten(h, 0.35);
+  h.saw = h.friend = o.id; h.sawT = sim.t; h.lastSeen = { x: o.x, y: chest(o) }; h.target = null; h.alert = 1; h.seenT = 0; frighten(h, 0.35);
   if (!FRIGHT.has(h.state)) react(sim, h, 'taken_friend');
 }
 
@@ -189,13 +191,13 @@ export function witnessed(sim, victim) {
 function lookRound(sim, h) {
   const th = sim.creature.thread, victim = th && th.k > 0.12 && th.id !== h.id ? sim.byId(th.id) : null;
   if (victim && clarity(sim, h, victim.x, victim.y - victim.h * 0.8, Math.max(0.5, sim.lightAt(victim.x, chest(victim))))) {
-    victim.threadSeen = sim.t; h.lastSeen = { x: victim.x, y: chest(victim) }; h.target = victim.id; h.alert = 1; h.seenT = 0; frighten(h, 0.3);
+    victim.threadSeen = sim.t; h.friend = victim.id; h.lastSeen = { x: victim.x, y: chest(victim) }; h.target = victim.id; h.alert = 1; h.seenT = 0; frighten(h, 0.3);
     return react(sim, h, 'thread');
   }
   for (const b of sim.humans) {
     if (b.alive || b.gone || b === h || h.noticed.includes(b.id)) continue;
     if (!clarity(sim, h, b.x, b.y - 0.3, Math.max(0.25, sim.lightAt(b.x, b.y - 0.4)))) continue;
-    h.noticed.push(b.id); frighten(h, 0.3); h.wary = 1; h.why = 'body'; h.alert = Math.max(h.alert, 0.5); h.lastSeen = { x: b.x, y: b.y - 0.4 };
+    h.noticed.push(b.id); h.friend = b.id; frighten(h, 0.3); h.wary = 1; h.why = 'body'; h.alert = Math.max(h.alert, 0.5); h.lastSeen = { x: b.x, y: b.y - 0.4 };
     heed(sim, h, b.x, b.y - 0.4, armed(h) ? 'investigate' : 'flee', 'crew.body_found', 0.9, true);
     h.tellAfter = true;
     return;
@@ -213,7 +215,7 @@ function lookRound(sim, h) {
   const pal = h.pal && !h.missed && (sim.byId(h.pal) || { gone: true });
   if (pal && h.state === 'idle' && (pal.gone || pal.host || Math.hypot(pal.x - h.x, pal.y - h.y) > 9)) {
     h.lonely = (h.lonely || 0) + SENSE * 2;
-    if (h.lonely > 12) { h.missed = true; h.wary = Math.max(h.wary, 0.4); say(sim, h, 'crew.missing', 10); if (pal.home) heed(sim, h, pal.home.x, pal.home.y - 1, 'look', null, 0.6); }
+    if (h.lonely > 12) { h.missed = true; h.friend = h.pal; h.wary = Math.max(h.wary, 0.4); say(sim, h, 'crew.missing', 10); if (pal.home) heed(sim, h, pal.home.x, pal.home.y - 1, 'look', null, 0.6); }
   } else h.lonely = 0;
   if (sim.creature.hum < 0.3 && Math.hypot(sim.creature.x - h.x, sim.creature.y - h.y) < 14 && (h.state === 'idle' || h.state === 'patrol')) { h.wary = Math.max(h.wary, 0.3); say(sim, h, 'crew.hum', 9); }
 }
@@ -313,7 +315,7 @@ export function callTo(sim, h, x, y) {
   if (waking) h.job = 'idle';
   enter(sim, h, 'called');
   h.caller = caller ? caller.id : null; h.stay = 5; h.wait = again ? 0 : (waking ? 1.1 : 0.4) + sim.rng() * 0.15; h.goal = callSpot(sim, h, caller, x, y);
-  say(sim, h, 'crew.called', 3, true);
+  if (caller) say(sim, caller, 'crew.called', 2, true);
 }
 
 // The first to come stands right in front of the caller; others line up behind them.
@@ -358,7 +360,9 @@ const STATES = {
       h.face = Math.sign(pal.x - h.x) || h.face; lookAhead(sim, h);
       const mine = (Math.floor(sim.t / 3.2) + (h.id < pal.id ? 0 : 1)) % 2 === 0;
       if (job !== 'sit' && mine) h.pose = 'talk';
-      if (mine && nearPlayer(sim, h)) chatter(sim, h, 'crew.chat');
+      const c = crewOf(sim);
+      if (c.reply && c.reply.id === h.id && sim.t > c.reply.t) { c.reply = null; if (h.fear < 0.45) say(sim, h, 'crew.chat', 0, true); } // the answer
+      else if (mine && nearPlayer(sim, h) && chatter(sim, h, 'crew.chat')) c.reply = { id: pal.id, t: sim.t + 2.8 };
       return;
     }
     h.mate = null;
@@ -368,7 +372,7 @@ const STATES = {
       return;
     }
     h.face = h.home.face || h.face; lookAhead(sim, h);
-    if (nearPlayer(sim, h)) chatter(sim, h, 'crew.idle');
+    if (nearPlayer(sim, h)) chatter(sim, h, idleKey(h));
   },
 
   patrol(sim, h) {
@@ -378,7 +382,7 @@ const STATES = {
       h.timer -= DT; h.pose = h.job === 'work' ? 'work' : 'stand';
       // At the mark: a look up or back before moving on, so the turn can be read in time.
       if (h.job !== 'work' && h.timer < 0.9 && h.timer > 0.45) aimTo(h, flat(h) - h.face * 0.7, 6); else lookAhead(sim, h);
-      if (nearPlayer(sim, h)) chatter(sim, h, 'crew.idle');
+      if (nearPlayer(sim, h)) chatter(sim, h, idleKey(h));
       return;
     }
     const m = sim.marks[h.patrol[h.leg % h.patrol.length]];
@@ -517,7 +521,7 @@ const STATES = {
   called(sim, h) {
     const caller = h.caller ? sim.byId(h.caller) : null;
     if (caller && caller.known) return react(sim, h, 'host');
-    if (h.wait > 0) { h.wait -= DT; h.pose = 'stand'; const p = caller || h.goal; lookAt(h, p.x, p.y - 1.2, 8); return; }
+    if (h.wait > 0) { h.wait -= DT; h.pose = 'stand'; const p = caller || h.goal; lookAt(h, p.x, p.y - 1.2, 8); if (h.wait <= 0) say(sim, h, 'crew.called_reply', 3, true); return; }
     if (h.stay >= 5) {
       if (!planTo(sim, h, h.goal.x, h.goal.y)) return;
       if (follow(sim, h)) { lookAhead(sim, h); return; }
@@ -556,8 +560,9 @@ const STATES = {
 const nearPlayer = (sim, h) => { const p = sim.control.id ? sim.byId(sim.control.id) || sim.creature : sim.creature; return Math.hypot(p.x - h.x, p.y - h.y) < 18; };
 function chatter(sim, h, key) {
   const c = crewOf(sim);
-  if (sim.t < c.talk || h.hush > 0 || h.fear > 0.45 || sim.alarm) return;
-  if (say(sim, h, key, 9)) c.talk = sim.t + 8 + sim.rng() * 9;
+  if (sim.t < c.talk || h.hush > 0 || h.fear > 0.45 || sim.alarm || !say(sim, h, key, 9)) return false;
+  c.talk = sim.t + 8 + sim.rng() * 9;
+  return true;
 }
 
 // Someone else standing about within a few steps, on the same floor.
@@ -654,6 +659,7 @@ function gunfight(sim, h) {
   if (Math.abs(p.x - h.x) > 0.3) h.face = Math.sign(p.x - h.x);
   aimTo(h, goal + shake, 7.5 - 3 * h.fear);
   h.pose = 'aim';
+  if (captain) say(sim, h, h.hp <= 2 && dist < 4 ? 'captain.plead' : 'captain.order', 11);
   if (h.reload > 0) reload(sim, h, g);
   else if (h.burst > 0) {
     if (h.cool <= 0) { if (friendInLine(sim, h, h.aim, dist + 0.5) && h.fear < 0.9) h.burst = 0; else { shoot(sim, h, h.aim, captain ? 0.7 : 1 + h.fear * 1.6); h.mag = (h.mag || 0) + 1; h.burst--; } if (!h.burst) startReload(sim, h); }
