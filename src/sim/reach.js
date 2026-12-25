@@ -14,6 +14,7 @@ const EAT_AFTER = 0.12;
 const SLAM_SPEED = 9, CLUB_SPEED = 6.5;
 const CREATURE_USES = new Set(['lever', 'valve', 'breaker']);
 const RICH = new Set(['burner', 'captain', 'suit']);   // two lights in one
+const FIGHTERS = new Set(['guard', 'burner', 'captain', 'suit']); // take longer to go down
 const TEARABLE = new Set(['grate', 'heavy', 'plank']);
 
 export const reachOf = (cr) => C.reach + C.reachPerMass * cr.mass;
@@ -141,7 +142,7 @@ function swing(sim, cr, g, o, input) {
   if (g.fx === undefined) Object.assign(g, { fx: 0, fy: 0, slam: 0, cut: 0, reel: !!g.reel }); // flick, time to the next slam, time out of sight, being eaten
   const mid = middle(cr, g, o), x = o.x, y = o.y - mid, goal = holdPoint(sim, cr, g, input, x, y);
   if (!goal) return letGo(sim, cr, null);
-  const weight = g.kind === 'human' ? (o.kind === 'suit' ? 6 : 2.2) : Math.max(0.5, o.weight), pull = (C.holdForce * (0.65 + cr.mass * 0.09)) / Math.sqrt(weight);
+  const weight = g.kind === 'human' ? (o.kind === 'suit' ? 6 : o.alive && o.weapon ? 4.5 : 2.2) : Math.max(0.5, o.weight), pull = (C.holdForce * (0.65 + cr.mass * 0.09)) / Math.sqrt(weight);
   o.vx += ((goal.x - x) * pull - o.vx * 11) * DT;
   o.vy += ((goal.y - y) * pull - o.vy * 11) * DT;
   const speed = Math.hypot(o.vx, o.vy);
@@ -252,7 +253,7 @@ function tryEating(sim, cr, g, h, input) {
 function stepEating(sim, cr) {
   const e = cr.eating, h = sim.byId(e.id);
   if (!h || h.gone) { cr.eating = null; return; }
-  e.k = Math.min(1, e.k + DT / C.eatTime);
+  e.k = Math.min(1, e.k + DT / (C.eatTime * (h.alive && FIGHTERS.has(h.kind) ? 1.4 : 1)));
   h.x += (cr.x - h.x) * 0.2; h.y += (cr.y + h.h * 0.4 - h.y) * 0.2; h.vx = h.vy = 0;
   if (e.k >= 1) swallow(sim, cr, h);
 }
@@ -263,7 +264,9 @@ function swallow(sim, cr, h) {
   sim.stats.eaten++;
   if (h.name) sim.stats.names.push(h.name);
   sim.flags['eaten:' + h.id] = true;
-  gainLight(sim, RICH.has(h.kind) ? 2 : 1, h.name || h.kind);
-  sim.emit('eat', cr.x, cr.y, { id: h.id, who: h.name, kind: h.kind, voice: h.voice, alive });
+  const full = cr.mass + cr.spent >= sim.maxMass;
+  if (full) cr.energy = 1; // no room for another light, but it is still a meal
+  gainLight(sim, RICH.has(h.kind) ? 2 : 1, h.name || h.kind); cr.wound = 0;
+  sim.emit('eat', cr.x, cr.y, { id: h.id, who: h.name, kind: h.kind, voice: h.voice, alive, full });
   sim.emit('say', cr.x, cr.y, { key: !alive && !h.voice ? 'taken.cold' : h.voice || 'taken.' + h.kind });
 }

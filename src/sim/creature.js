@@ -8,7 +8,7 @@ const TRAIL_STEP = 0.22, TRAIL_MAX = 60;
 const COMFORT = 0.62;      // the part of the grip range in which the hold is perfect
 const LOST_AFTER = 7;      // a lobe further away than this ignores walls on its way home
 const MAX_LOBE = 48;
-const GRACE = 0.3;         // seconds without damage after losing a light
+const GRACE = 0.1;         // seconds without damage after losing a light
 const WISP_FLIES = 10;     // a lost light goes some four tiles before it hangs still
 const HURT_EVERY = 0.25;   // burns and steam report themselves this often
 
@@ -53,7 +53,7 @@ export function setMass(sim, cr, mass) {
 // `back`: a light that was lent or lost comes home as the same light, with its colour and its voice.
 export function gainLight(sim, n, who, back = null) {
   const cr = sim.creature;
-  for (let i = 0; i < n && cr.mass < C.maxMass; i++) {
+  for (let i = 0; i < n && (back ? cr.mass < C.maxMass : cr.mass + cr.spent < sim.maxMass); i++) {
     cr.mass++; addLight(sim, cr, who);
     if (back) Object.assign(cr.lights[cr.lights.length - 1], { seed: back.seed, hue: back.hue, who: back.who });
     sim.emit('light_gain', cr.x, cr.y, { mass: cr.mass, who });

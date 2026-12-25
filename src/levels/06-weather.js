@@ -59,7 +59,7 @@ const dress = [
 
 export default {
   id: 'weather', deck: 5, name: 'The Weather Deck', theme: 'weather',
-  floorMass: 6, startMass: 6, unlock: ['reach', 'hum', 'thread', 'surge', 'dim'],
+  floorMass: 6, startMass: 6, maxMass: 10, unlock: ['reach', 'hum', 'thread', 'surge', 'dim'],
   ambient: [0.014, 0.02, 0.034], look: { rain: 1, sway: 1, haze: 1.8, horizon: 37, wet: 1 },
   map: d.rows(), legend: {},
   waters: [{ id: 'sea', x0: 56, y0: 36, x1: 84, y1: H, level: SEA }, { id: 'sea0', x0: 0, y0: 36, x1: 4, y1: H, level: SEA }],
@@ -70,7 +70,7 @@ export default {
     mark('up', 14, 29), mark('group', 44, 28), mark('hatchview', 45, 31), mark('well', 58, 35), mark('wellview', 70, 27), mark('holdtwo', 88, 35), mark('behind', 104, 31), mark('cab', 108, 18), mark('slam', 122.2, 27), mark('swinglow', 70.8, 34), mark('bigdoor', 124, 26), mark('tower', 148.5, 6),
     mark('net0', 2.6, 29), mark('net1', 57, 34.6), mark('net2', 83, 34.6), mark('w1', 39, 30), mark('w2', 50, 30), mark('g1', 88, 30), mark('g2', 95, 30), mark('g3', 107, 30), mark('g4', 119, 30),
     zone('z.deck', 8, 20, 22, 30), zone('z.rail', 1, 24, 12, 30), zone('z.chorus', 23, 12, 38, 30), zone('z.count', 34, 8, 51, 30), zone('z.hold1', 39, 33, 55, 44), zone('z.well', 56, 10, 62, 37), zone('z.sea0', 0, 39.4, 4, 46), zone('z.sea1', 56, 39.4, 70, 46), zone('z.sea2', 70, 39.4, 84, 46),
-    zone('z.hold2', 86, 32, 120, 44), zone('z.line', 84, 24, 97, 30), zone('z.fore', 102, 18, 126, 32), zone('z.plate', 116, 27, 119, 30), zone('z.lobby', 128, 21, 143, 30), zone('z.climb', 146, 22, 168, 30), zone('z.tower', 146, 3, 152, 10),
+    zone('z.hold2', 86, 32, 120, 44), zone('z.line', 84, 24, 97, 30), zone('z.fore', 102, 18, 126, 32), zone('z.camp', 99, 32, 109, 38), zone('z.plate', 116, 27, 119, 30), zone('z.lobby', 128, 21, 143, 30), zone('z.climb', 146, 22, 168, 30), zone('z.tower', 146, 3, 152, 10),
     door('store', 'plank', 27, 27, 28, 30), door('hatch', 'bulk', 42, 31, 48, 32), door('shell', 'grate', 55, 34, 56, 37), door('weld', 'plank', 102, 31, 106, 32), door('cabwin', 'glass', 105, 17, 106, 19), door('big', 'bulk', 126, 25, 128, 30), door('vent', 'grate', 145, 25, 146, 28),
     // Cargo deck: the count is wrong.
     human('lindiwe', 'hand', 8, 30, { ...who('lindiwe'), face: -1 }), human('brid', 'officer', 44, 30, { ...who('brid'), weapon: null, face: -1 }), human('deck1', 'hand', 37, 30, { job: 'work' }), human('deck2', 'tech', 49, 30, { job: 'carry', patrol: ['w2', 'w1'] }),
@@ -100,7 +100,7 @@ export default {
     { when: 'flag:bolt', once: false, do: [['flag', 'bolt', false], ['thunder'], ['wait', 10.5], ['flag', 'bolt', true]] },
     { when: 'zone:z.deck', do: [['say', 'weather.wind'], ['intercom', 'pa.weather.1'], ['goal', 'group']] },
     { when: 'zone:z.rail', do: [['say', 'weather.lights']] },
-    { when: 'zone:z.chorus', do: [['give', 'chorus'], ['say', 'weather.chorus'], ['objective', 'obj.weather.chorus']] },
+    { when: 'zone:z.chorus', do: [['give', 'chorus'], ['say', 'weather.chorus'], ['objective', 'obj.weather.chorus'], ['checkpoint']] },
     { when: 'threads>=2', do: [['say', 'weather.all'], ['objective', 'obj.weather.levers']] },
     { when: ['threads>=1', '!open:hatch', 'flag:ha'], do: [['say', 'weather.levers']] },
     { when: ['flag:ha', 'flag:hb'], do: [['shake', 0.5], ['open', 'hatch'], ['camera', 'hatchview', 0.9, 2.5], ['intercom', 'pa.weather.2'], ['goal', 'well']] },
@@ -112,6 +112,7 @@ export default {
     { when: 'zone:z.sea0', once: false, do: [['wash', 'net0']] }, { when: 'zone:z.sea1', once: false, do: [['wash', 'net1']] }, { when: 'zone:z.sea2', once: false, do: [['wash', 'net2']] },
     { when: 'zone:z.hold2', do: [['objective', 'obj.weather.crane'], ['say', 'weather.halvard'], ['intercom', 'pa.weather.3'], ['goal', 'behind']] },
     { when: 'eaten:ibrahim', do: [['wait', 3], ['say', 'weather.burner']] },
+    { when: 'zone:z.camp', once: false, do: [['checkpoint']] }, { when: 'flag:swing', do: [['wait', 4], ['checkpoint']] }, { when: 'dead:hawk', do: [['checkpoint']] },
     { when: 'zone:z.fore', do: [['say', 'weather.crane'], ['goal', 'cab']] },
     { when: ['flag:slew', 'zoneany:z.plate'], do: [['flag', 'swing']] },
     { when: 'flag:swing', do: [['music', 'fight'], ['camera', 'bigdoor', 0.75, 4], ['thunder'], ['wait', 0.5], ['toggle', 'load'], ['wait', 1.75], ['break', 'big'], ['shake', 1], ['thunder'], ['wait', 0.4], ['toggle', 'load'], ['intercom', 'pa.weather.4'], ['goal', 'tower'], ['objective', 'obj.weather.up']] },

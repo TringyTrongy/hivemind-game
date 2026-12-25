@@ -79,13 +79,13 @@ export default {
     // Cabins: one steward awake, one officer asleep
     human('steward', 'hand', 24.5, 99, { job: 'work', patrol: ['cab1', 'cab2'], face: -1 }), human('mate3', 'officer', 39, 99, { job: 'sleep' }), human('laundry', 'hand', 41, 89, { job: 'carry', carries: 'bag', patrol: ['lin1', 'lin2'], face: 1 }),
     // Chart room
-    human('plotter', 'officer', 34, 84, { job: 'work', face: 1 }), human('chartg', 'guard', 45, 84, { job: 'patrol', patrol: ['c1', 'c2'] }), human('clerk', 'tech', 38, 80, { job: 'work', patrol: ['cl1', 'cl2'], face: -1 }),
+    human('plotter', 'officer', 34, 84, { job: 'work', face: 1 }), human('chartg', 'guard', 45, 84, { job: 'patrol', patrol: ['c1', 'c2'] }), human('chartg2', 'guard', 27, 84, { job: 'guard', face: 1, pal: 'plotter' }), device('alarm', 'chartAlarm', 47.4, 81.8, 'ALARM', []), human('clerk', 'tech', 38, 80, { job: 'work', patrol: ['cl1', 'cl2'], face: -1 }),
     // Radio room
-    cast('win', 37.5, 71, { job: 'sit', face: 1 }), human('runner', 'hand', 27, 65, { job: 'work', patrol: ['run1', 'run2'], face: 1 }), human('radiog', 'guard', 34, 71, { job: 'patrol', patrol: ['r1', 'r2'], face: 1 }), human('lookout', 'guard', 6.5, 59, { job: 'patrol', patrol: ['w2', 'w1'] }),
+    cast('win', 37.5, 71, { job: 'sit', face: 1 }), human('runner', 'hand', 27, 65, { job: 'work', patrol: ['run1', 'run2'], face: 1 }), human('radiog', 'guard', 34, 71, { job: 'patrol', patrol: ['r1', 'r2'], face: 1 }), human('lookout', 'guard', 6.5, 59, { job: 'patrol', patrol: ['w2', 'w1'] }), human('lookout2', 'guard', 8.6, 71, { job: 'guard', face: -1, pal: 'lookout' }),
     // The barricade
     cast('cosmin', 31, 59, { job: 'guard', face: 1 }), human('bar1', 'guard', 38, 59, { job: 'guard', face: 1 }), human('bar2', 'guard', 41, 59, { job: 'guard', face: 1 }), human('bar3', 'guard', 30, 55, { job: 'guard', face: 1 }), human('barb', 'burner', 25, 59, { job: 'idle', face: 1 }),
     // The winch house
-    cast('carys', 46, 46, { job: 'patrol', patrol: ['su1', 'su2'], face: -1 }), human('winchman', 'tech', 30.6, 37, { job: 'work', face: 1 }), human('winchg', 'guard', 31, 46, { job: 'guard', face: -1 }), human('flyg', 'guard', 50, 37, { job: 'patrol', patrol: ['fly1', 'fly2'] }),
+    cast('carys', 46, 46, { job: 'patrol', patrol: ['su1', 'su2'], face: -1 }), human('winchman', 'tech', 30.6, 37, { job: 'work', face: 1 }), human('winchg', 'guard', 31, 46, { job: 'guard', face: -1 }), human('flyg', 'guard', 50, 37, { job: 'patrol', patrol: ['fly1', 'fly2'] }), human('floorg', 'guard', 53.6, 46, { job: 'guard', face: -1, pal: 'winchg' }),
     // The captain's passage and the wheelhouse
     cast('hanneke', 37, 25, { job: 'idle', face: 1, calm: true }),
     cast('nazim', 52, 16, { job: 'work', face: 1, calm: true }), cast('captain', 46.5, 16, { weapon: null, job: 'idle', face: 1, calm: true }),

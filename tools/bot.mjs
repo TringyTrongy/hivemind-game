@@ -377,7 +377,7 @@ export class Bot {
 // Plays a whole level. Returns a report; `record` collects the inputs for a replay.
 export function playLevel(def, walkthrough, { sloppy = 0, seed = 1, simSeed = 7, profile = {}, limit = 1500, maxDeaths = 6, record = null, log = null, make = Bot } = {}) {
   const sim = createSim(def, { seed: simSeed, profile }), bot = new make(sim, { sloppy, seed });
-  const rep = { id: def.id, ok: false, t: 0, damage: 0, byKind: {}, deaths: [], steps: [], fail: null, sim };
+  const rep = { id: def.id, ok: false, t: 0, damage: 0, scares: 0, byKind: {}, deaths: [], steps: [], fail: null, sim };
   let i = 0, saved = 0, savedAt = 0, pause = 0, time = 0;
   const tick = (raw) => {
     const inp = bot.blur(raw), clean = { mx: q(clamp(inp.mx, -1, 1)), my: q(clamp(inp.my, -1, 1)), ax: q(inp.ax), ay: q(inp.ay) };
@@ -385,6 +385,7 @@ export function playLevel(def, walkthrough, { sloppy = 0, seed = 1, simSeed = 7,
     if (record) record.push(clean);
     sim.step(clean); time += DT;
     for (const e of sim.events) {
+      if (e.type === 'light_lose') rep.scares += e.mass <= 2;
       if (e.type === 'hurt') { rep.damage += e.amount; rep.byKind[e.kind] = (rep.byKind[e.kind] || 0) + e.amount; }
       if (e.type === 'checkpoint') { saved = i; savedAt = time; }
       bot.feel?.(e);

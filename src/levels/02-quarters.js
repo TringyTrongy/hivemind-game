@@ -41,7 +41,7 @@ d.box(118, 24, 138, 26, ',').box(122, 26, 124, 28, ',').box(131, 26, 133, 28, ',
 d.walk(118, 121, 36).box(118, 37, 121, 43);
 
 export default {
-  id: 'quarters', deck: 2, name: 'Crew Quarters', theme: 'quarters', floorMass: 4, startMass: 4, unlock: ['reach', 'hum'],
+  id: 'quarters', deck: 2, name: 'Crew Quarters', theme: 'quarters', floorMass: 4, startMass: 4, maxMass: 8, unlock: ['reach', 'hum'],
   ambient: [0.022, 0.018, 0.02], look: { dress: 0.9, haze: 0.6 },
   map: d.rows(), legend: {},
   entities: [
@@ -61,7 +61,7 @@ export default {
     zone('zCorridor', 8, 19, 60, 24), lamp('corrA', 'sconce', 15, 20.4, { r: 6 }), lamp('corrB', 'sconce', 29, 19.4, { r: 6.5 }), lamp('corrC', 'sconce', 47, 20.4, { r: 6 }), lamp('corrD', 'sconce', 58.6, 20.4, { r: 5 }),
     cast('hollis', 38, 24, { patrol: ['h1', 'h2'] }), mark('h1', 12.5, 23.5), mark('h2', 46, 23.5), cast('farida', 52, 24, { job: 'patrol', patrol: ['f1', 'f2', 'f3'], face: -1 }), mark('f1', 30, 23.5), mark('f2', 55, 23.5), mark('f3', 50, 35.5),
     door('corrVentA', 'grate', 19, 19, 21, 20), door('corrVentB', 'grate', 41, 19, 43, 20), { type: 'nest', id: 'nest3', x: 53, y: 14.2 }, zone('zVents', 14, 13, 62, 17),
-    deco('locker', 26, 24, 3, 2), deco('photos', 33, 22, 2, 1), deco('lifering', 37, 22), deco('hose', 23, 22), deco('sign', 12.4, 21.4, 3, 1, { text: 'BUNKS' }), deco('clock', 44, 21.6), deco('poster', 49.5, 22), deco('boots', 36, 24), deco('sign', 58, 22.6, 3, 1, { text: 'MESS' }), prop('crate', 9.2, 24), prop('bag', 31, 24), prop('bottle', 34.4, 24),
+    device('alarm', 'corrAlarm', 24.6, 22, 'ALARM', []), deco('locker', 27.6, 24, 3, 2), deco('photos', 33, 22, 2, 1), deco('lifering', 37, 22), deco('hose', 23, 22), deco('sign', 12.4, 21.4, 3, 1, { text: 'BUNKS' }), deco('clock', 44, 21.6), deco('poster', 49.5, 22), deco('boots', 36, 24), deco('sign', 58, 22.6, 3, 1, { text: 'MESS' }), prop('crate', 9.2, 24), prop('bag', 31, 24), prop('bottle', 34.4, 24),
     // ---- bunks ----
     door('bunkVent', 'grate', 24, 13, 26, 14), zone('zBunks', 6, 6, 30, 13), lamp('nightLamp', 'red', 16, 6.4, { r: 6 }), cast('ewan', 21, 13, { face: 1 }), human('sleeper1', 'hand', 15, 13, { job: 'sleep' }), human('sleeper2', 'hand', 28, 13, { job: 'sleep', face: -1, pal: 'ewan' }), { type: 'memory', id: 'sock', key: 'mem.sock', x: 19.2, y: 12.2 },
     deco('bunk', 14, 13, 3, 4), deco('bunk', 20.5, 13, 3, 3), deco('bunk', 28, 13, 3, 4), deco('locker', 17.4, 13, 2, 2), deco('photos', 23.6, 10), deco('poster', 17.4, 9.6), deco('hammock', 25, 9, 3, 2), prop('chair', 18.4, 13), prop('toolbox', 12, 13),
@@ -70,7 +70,7 @@ export default {
     // ---- mess ----
     door('messDoor', 'clear', 61, 21, 62, 24, { color: 'orange' }), door('messVent', 'grate', 63, 15, 64, 17), zone('zRafters', 64, 14, 94, 18), zone('zMess', 64, 18, 94, 24), mark('mMess', 66, 16),
     device('panel', 'messLights', 66, 22.4, 'lights', [['toggle', 'mess']]), lamp('messA', 'bulb', 71, 18.4, { r: 8, circuit: 'mess' }), lamp('messB', 'bulb', 79, 18.4, { r: 8, circuit: 'mess' }), lamp('messC', 'bulb', 87, 18.4, { r: 8, circuit: 'mess' }), lamp('cakeLight', 'candle', 79, 22.4, { r: 5 }),
-    cast('nilo', 77.4, 24, { face: 1 }), cast('dragan', 80.8, 24, { face: -1, job: 'idle' }), cast('marisol', 83, 24, { face: -1, job: 'idle' }), human('guestA', 'hand', 73, 24, { face: 1 }), human('guestB', 'hand', 87, 24, { face: -1, job: 'sit' }), { type: 'memory', id: 'candles', key: 'mem.candles', x: 79, y: 20.6 },
+    cast('nilo', 77.4, 24, { face: 1 }), cast('dragan', 80.8, 24, { face: -1, job: 'idle' }), cast('marisol', 83, 24, { face: -1, job: 'idle' }), human('guestA', 'hand', 73, 24, { face: 1 }), human('guestB', 'hand', 87, 24, { face: -1, job: 'sit' }), human('guestC', 'guard', 91.4, 24, { face: -1, job: 'guard' }), device('alarm', 'messAlarm', 92.6, 21.8, 'ALARM', []), { type: 'memory', id: 'candles', key: 'mem.candles', x: 79, y: 20.6 },
     deco('table', 79, 24, 4, 1), deco('cake', 79, 23), deco('bunting', 75, 18, 6, 1), deco('bunting', 83, 18, 6, 1), deco('banner', 75, 20.6, 5, 1, { text: 'NILO 19' }), deco('table', 70, 24, 4, 1), deco('bench', 88, 24, 4, 1), deco('photos', 67.4, 21, 2, 1), deco('map', 91.5, 20.6, 3, 2), deco('window', 87.6, 21.4, 2, 1), deco('bottles', 70.4, 23), deco('dartboard', 85, 21),
     prop('chair', 74.6, 24), prop('chair', 84.6, 24), prop('pot', 71, 24), prop('bottle', 86, 24), prop('bottle', 72, 24), prop('tray', 90, 24), prop('chair', 90.8, 24),
     // ---- galley ----
@@ -85,7 +85,7 @@ export default {
     // ---- officers' mess ----
     door('nookVent', 'grate', 101, 13, 103, 14), { type: 'nest', id: 'nest4', x: 106.6, y: 3 }, door('nookTop', 'grate', 104, 6, 106, 7), door('tableVent', 'grate', 110, 4, 112, 5), zone('zNook', 100, 7, 108, 13), zone('zOfficers', 109, 5, 134, 13), mark('mNook', 104, 11),
     lamp('chandelier', 'bulb', 119, 5.2, { r: 9.5 }), lamp('radioScreen', 'screen', 131, 11), lamp('doorSconce', 'sconce', 133.4, 9, { r: 5 }),
-    human('mate', 'officer', 115.4, 13, { job: 'sit', face: 1, pal: 'escort' }), human('escort', 'guard', 124, 13, { job: 'patrol', patrol: ['e1', 'e2'], face: -1 }), mark('e1', 118, 12.5), mark('e2', 126.5, 12.5), human('sparky', 'tech', 130, 13, { job: 'work', face: 1 }),
+    human('mate', 'officer', 115.4, 13, { job: 'sit', face: 1, pal: 'escort' }), human('escort', 'guard', 124, 13, { job: 'patrol', patrol: ['e1', 'e2'], face: -1 }), human('escort2', 'guard', 110.6, 13, { job: 'guard', face: 1, pal: 'escort' }), mark('e1', 118, 12.5), mark('e2', 126.5, 12.5), human('sparky', 'tech', 130, 13, { job: 'work', face: 1 }),
     device('radio', 'shipRadio', 131.4, 11.6, 'radio', []), door('navyDoor', 'clear', 135, 10, 136, 13, { color: 'navy' }), device('breaker', 'doorBreaker', 133.4, 11.6, 'door power', [['open', 'navyDoor']]), mark('mNavy', 135.5, 12),
     deco('table', 117.5, 13, 5, 1), deco('bookshelf', 111, 13, 2, 3), deco('chart', 122, 13, 2, 1), deco('radio', 131, 13, 2, 2), deco('photos', 116, 8.4, 3, 1), deco('flag', 127.6, 9), deco('counter', 105.4, 13, 3, 1), deco('bottles', 105.4, 12), deco('clock', 121, 8), deco('window', 124.6, 9.4, 2, 1), deco('sign', 133.4, 9.8, 2, 1, { text: 'OFFICERS' }),
     prop('chair', 114.4, 13), prop('chair', 120.6, 13), prop('bottle', 119.6, 13), prop('tray', 107, 13), prop('crate', 100.8, 13),
@@ -115,7 +115,7 @@ export default {
     { when: 'zone:zVents', do: [['goal', 'mMess'], ['wait', 4], ['intercom', 'pa.quarters.2']] },
     { when: 'zone:zBunks', do: [['say', 'quarters.sleepers']] },
     // Her letter: in the cabin where it was hung up to dry, or in the head of whoever wrote it.
-    { when: 'zone:zCabin', do: [['wait', 1], ['say', 'quarters.letter']] }, { when: ['held:marisol', '!zone:zCabin'], do: [['wait', 3], ['say', 'quarters.letter']] },
+    { when: 'zone:zCabin', do: [['wait', 1], ['flag', 'letter']] }, { when: 'held:marisol', do: [['wait', 3], ['flag', 'letter']] }, { when: 'flag:letter', do: [['say', 'quarters.letter']] },
     { when: 'zone:zRafters', do: [['say', 'quarters.cake'], ['goal', 'mHood'], ['music', 'party']] },
     { when: ['zone:zHood', '!open:damper'], do: [['goal', 'mDamper']] },
     { when: 'open:damper', do: [['objective', 'obj.quarters.down'], ['goal', 'mNook']] },

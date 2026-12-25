@@ -3,9 +3,9 @@ import { turned, quiet } from './cues.js';
 // The bot's way through Crew Quarters: mostly as other people.
 export const walkthrough = [
   ['grab', 'laundryVent'], ['goto', 'nest1'], ['grab', 'linenIn'], ['grab', 'linenVent'], ['wait', 2], ['thread', 'linen'], ['hostGoto', 'mPanel'], ['use', 'shutterPanel'], ['release'],
-  ['grab', 'passageVent'], ['goto', 'nest2'], ['goto', 57, 26],
+  ['grab', 'passageVent'], ['goto', 'nest2'],
   // The corridor: the guard from behind while the medic is elsewhere, then up into the vent.
-  ['goto', 57, 31], ['maybe', ['wait', (s) => s.byId('farida').x < 44, 20]], ['ambush', 'hollis', turned('hollis', -1, 30, 50)], ['grab', 'corrVentB'], ['goto', 'nest3'],
+  ['goto', 40, 29], ['maybe', ['wait', (s) => s.byId('farida').x < 44 && s.byId('farida').y < 25, 20]], ['goto', 57, 27], ['ambush', 'hollis', turned('hollis', -1, 30, 50)], ['grab', 'corrVentB'], ['goto', 'nest3'],
   ['grab', 'bunkVent'], ['pick', 'mem.sock'], ['eat', 'ewan'], ['grab', 'cabinVent'], ['pick', 'mem.letter'],
   // Farida opens the mess and puts the lights out for the cake.
   ['goto', 42, 18], ['when', '!dead:farida', ['maybe', ['wait', (s) => Math.abs(s.byId('farida').x - 44) < 7 && s.byId('farida').y < 25, 60], ['thread', 'farida'], ['hostGoto', 'messLights'], ['use', 'messLights'], ['wait', 2]], ['release']],

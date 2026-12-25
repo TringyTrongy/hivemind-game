@@ -16,6 +16,8 @@ d.box(41, 6, 43, 7, ',').box(41, 3, 55, 5, ',').box(41, 5, 43, 6, ',').box(53, 5
 // The gallery and the bilge under it. Water, and two holes the body fits through.
 d.box(47, 8, 84, 15).box(56, 8, 57, 11, '#').box(66, 8, 67, 11, '#');
 d.box(49, 15, 53, 18).walk(49, 53, 15).box(49, 18, 76, 25).box(60, 18, 61, 21, '#').box(69, 22, 70, 25, '#').box(71, 15, 75, 18).walk(71, 75, 15);
+// A bread store off the stairwell, jammed when she rolled: people in the dark who heard you coming.
+d.box(84, 11, 86, 15).box(86, 9, 98, 15).box(94, 9, 98, 11, '#');
 // Stairwell and lamp room.
 d.box(76, 8, 84, 28).walk(76, 84, 15).walk(77, 83, 21).ladder(80, 15, 28).box(84, 24, 85, 28).box(85, 19, 105, 28).box(89, 17, 97, 19).box(105, 24, 106, 28);
 d.box(100, 18, 102, 19, ',').box(100, 16, 106, 18, ',');
@@ -52,7 +54,7 @@ export default {
     { ...zone('z.pool', 119, 28, 133, 30), pool: true, under: 8 },
 
     // Doors. The first two wait for a crowd; the valves in the bilge work the next two.
-    door('gate3', 'bulk', 46, 11, 47, 15), door('v1', 'bulk', 56, 11, 57, 15), door('v2', 'bulk', 66, 11, 67, 15), door('gate5', 'bulk', 105, 24, 106, 28), door('gr1', 'grate', 41, 6, 43, 7), door('gr2', 'grate', 53, 7, 55, 8), door('gr3', 'grate', 100, 18, 102, 19), door('gr4', 'grate', 105, 16, 106, 18),
+    door('gate3', 'bulk', 46, 11, 47, 15), door('v1', 'bulk', 56, 11, 57, 15), door('v2', 'bulk', 66, 11, 67, 15), door('gate5', 'bulk', 105, 24, 106, 28), door('jam', 'heavy', 84, 11, 85, 15), door('gr1', 'grate', 41, 6, 43, 7), door('gr2', 'grate', 53, 7, 55, 8), door('gr3', 'grate', 100, 18, 102, 19), door('gr4', 'grate', 105, 16, 106, 18),
     door('floor', 'bulk', 119, 30, 133, 31),
     device('valve', 'val1', 58, 20, 'GALLERY DOOR 1', [['open', 'v1']]), device('valve', 'val2', 65, 23, 'GALLERY DOOR 2', [['open', 'v2']]), device('lever', 'back3', 49, 12.5, 'DIVE PREP DOOR', [['open', 'gate3']]), device('lever', 'back5', 108, 24, 'POOL DOOR', [['open', 'gate5']]),
     ...plate('p1', 'three', 30, 15), ...plate('p2', 'three', 36.5, 15), ...plate('p3', 'three', 43.5, 15),
@@ -64,6 +66,7 @@ export default {
     calm('prep1', 'tech', 38, 15, { job: 'work' }), crew('farida', 33, 15, { face: 1 }), crew('emrys', 34.4, 15, { job: 'sit', face: 1 }), crew('carys', 35.6, 15, { kind: 'hand', weapon: null, face: -1 }), crew('zainab', 41, 15, { job: 'sit' }),
     calm('gal1', 'hand', 61.5, 15, { job: 'sit' }), crew('rui', 62.9, 15, { face: -1 }), crew('sione', 64, 15, { face: -1 }), crew('lindiwe', 70.5, 15, { face: 1 }),
     crew('arul', 82.5, 28, { job: 'sit', face: -1 }), crew('ruta', 81.6, 28, { face: 1 }),
+    calm('jam1', 'cook', 90, 15, { job: 'sit' }), calm('jam2', 'hand', 91.4, 15, { job: 'sit', face: -1 }), calm('jam3', 'tech', 95, 15, { face: -1 }),
     human('gun1', 'guard', 96.5, 28, { job: 'guard', face: -1 }), human('gun2', 'guard', 99, 28, { job: 'guard', face: -1 }), cast('hollis', 101, 28, { job: 'guard', face: -1 }), crew('halvard', 103, 28, { weapon: null, face: -1 }),
     crew('anselm', 116.4, 28, { job: 'sit', face: 1 }), crew('brid', 111, 28, { face: 1 }), crew('hanneke', 126, 21, { face: 1 }), crew('captain', 138.6, 28, { weapon: null, face: -1 }), crew('nazim', 137.4, 28, { face: -1 }), crew('win', 140, 28, { face: -1 }), crew('cosmin', 141.4, 28, { face: -1 }), crew('imke', 142.6, 28, { face: -1 }),
 
@@ -72,7 +75,9 @@ export default {
     lamp('l7', 'flood', 103.5, 19.6, { aim: 2.6, r: 17, circuit: 'lamps' }), lamp('l8', 'bulb', 93, 17.6, { r: 7, circuit: 'lamps' }), lamp('h1', 'cage', 110.5, 13.6, { r: 8, circuit: 'hall' }), lamp('h2', 'flood', 117, 5.6, { aim: 1.2, r: 18, circuit: 'hall' }), lamp('h3', 'flood', 135, 5.6, { aim: 1.94, r: 18, circuit: 'hall' }), lamp('h4', 'cage', 142, 11.6, { r: 8, circuit: 'hall' }),
     lamp('s1', 'glow', 121, 35.5, { color: 'cold', r: 11 }), lamp('s2', 'glow', 131, 35.5, { color: 'cold', r: 11 }), lamp('s3', 'glow', 121, 102, { color: 'ghost', r: 26 }), lamp('s4', 'glow', 112, 92, { color: 'violet', r: 14 }), lamp('s5', 'glow', 131, 82, { color: 'cold', r: 14 }), lamp('s6', 'glow', 124, 60, { color: 'violet', r: 16 }), lamp('s7', 'glow', 128, 46, { color: [0.1, 0.3, 0.6], r: 18 }), lamp('s8', 'glow', 112, 74, { color: 'cold', r: 15 }),
 
+    lamp('l9', 'candle', 90.7, 14, { r: 5 }),
     // Things left lying about
+    prop('bag', 88, 15), prop('bottle', 92.6, 15), prop('crate', 96.6, 15), deco('sacks', 93.4, 15, 2, 1), deco('shelf', 88.4, 15, 2, 3), deco('sign', 82, 10.4, 2, 1, { text: 'BREAD' }), deco('laundry', 90.5, 10.6, 5, 1), deco('scratches', 86.6, 13),
     prop('crate', 11, 15), prop('bottle', 17, 15), prop('bag', 24, 15), prop('chair', 28, 15), prop('toolbox', 45, 15), prop('bucket', 60, 15), prop('bag', 69, 15), prop('crate', 94.6, 28), prop('crate', 93.6, 28), prop('barrel', 86, 28), prop('chair', 110.6, 28), prop('bucket', 146, 28), prop('crate', 145, 17),
     { type: 'memory', id: 'mem1', key: 'mem.crewlist', x: 24, y: 9.4 }, { type: 'memory', id: 'mem2', key: 'mem.ping', x: 63, y: 23.6 }, { type: 'memory', id: 'mem3', key: 'mem.stool', x: 111.5, y: 16.6 },
 

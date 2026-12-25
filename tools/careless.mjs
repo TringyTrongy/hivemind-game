@@ -11,7 +11,7 @@ const PACE = 0.8;        // nobody keeps the stick at the rim
 const WEAPONS = new Set(['bullet', 'fire', 'claw', 'cutter']);
 
 export class Careless extends Bot {
-  constructor(sim, opt) { super(sim, { ...opt, sloppy: 1.5 }); this.care = Careless.care; this.pain = null; this.calmFor = 0; this.depth = 0; this.here = 0; }
+  constructor(sim, opt) { super(sim, { ...opt, sloppy: 1.5 }); this.care = Careless.care; this.pain = null; this.calmFor = 0; this.depth = 0; this.here = 0; this.skipped = 0; }
 
   // ---- what they notice ----
   feel(e) {
@@ -28,7 +28,8 @@ export class Careless extends Bot {
       if (!['wait', 'when', 'maybe', 'expect', 'cycle', 'press', 'drop'].includes(name)) yield* this.dither(outer ? 1 : 0.5);
       for (let tries = 0; ; tries++) {
         try { yield* this.flinching(super.intent(this.habit(step))); return; } catch (err) {
-          if (!outer || tries > 3 || err.constructor.name !== 'Stuck') throw err;
+          if (!outer || err.constructor.name !== 'Stuck') throw err;
+          if (tries > 2) { if (++this.skipped > 12) throw err; return; } // another way, then: whoever was needed may be dead
           this.hold = null; yield* this.wander(1.5); // try something, then try again
         }
       }
@@ -42,7 +43,23 @@ export class Careless extends Bot {
     return step;
   }
   // Looks round, reads the caption, wonders which key it was. Wherever they happen to be.
-  *dither(much) { for (let t = (0.3 + this.rng() * 2.4) * much * (1.2 - this.care * 0.5); t > 0; t -= DT) yield this.base({}); }
+  *dither(much) { for (let t = (0.3 + this.rng() * 2.4) * much * (1.2 - this.care * 0.5); t > 0 && !this.pain; t -= DT) yield this.base({}); }
+  // One grab in three goes wide: the target moved, or the hand did.
+  *grab(id, hungry) {
+    const o = this.point(id).o;
+    if ('face' in o && this.rng() < 0.35) { const a = this.rng() * 6.28; for (let t = 0; t < 0.35; t += DT) yield this.base({ grab: true, ax: o.x + Math.cos(a) * 4, ay: o.y - 1 + Math.sin(a) * 4 }); for (let t = 0; t < 0.25; t += DT) yield this.base({}); if (this.cr.grab?.id !== id && this.cr.grab) return; }
+    yield* super.grab(id, hungry);
+  }
+  // Half the time they swing people about before they eat them.
+  *eat(id) {
+    const o = this.point(id).o;
+    if (!this.busy && this.hold !== id && this.rng() < 0.5 && 'face' in o && o.alive) {
+      yield* this.grab(id, true);
+      const a = this.rng() * 6.28; for (let t = 0, end = 0.4 + this.rng() * 0.8; t < end && this.cr.grab; t += DT) yield this.base({ grab: true, ax: this.cr.x + Math.cos(a + t * 5) * 5, ay: this.cr.y + Math.sin(a + t * 5) * 4 });
+      if (!this.cr.grab) this.hold = null;
+    }
+    yield* super.eat(id);
+  }
   *wander(sec) { const a = this.rng() * 6.28; for (let t = 0; t < sec; t += DT) yield this.base({ mx: Math.cos(a), my: Math.sin(a) }); }
 
   // Runs a plan until it hurts.
@@ -59,6 +76,7 @@ export class Careless extends Bot {
     }
   }
   *answer(kind) {
+    for (let t = this.rng() * 0.6; t > 0; t -= DT) yield this.base({ mx: this.cr.vx * 0.05, my: this.cr.vy * 0.05 }); // what was that?
     const roll = this.rng(), foe = WEAPONS.has(kind) || roll < 0.2 ? this.nearest(10) : null, cares = 0.35 + 0.4 * this.care + (this.cr.mass <= 2 ? 0.3 : 0);
     try {
       if (this.rng() < cares) yield* this.bolt();
@@ -73,7 +91,9 @@ export class Careless extends Bot {
   *bolt() {
     const sim = this.sim, foes = sim.humans.filter((h) => h.alive && !h.host && !h.gone && h.weapon && Math.hypot(h.x - this.cr.x, h.y - this.cr.y) < 22);
     const safe = (c, r) => !foes.some((h) => !sim.blocked(h.x, h.y - 1.4, c + 0.5, r + 0.5)) && !sim.lamps.some((l) => l.kind === 'arc' && l.on && !l.broken && sim.inBeam(l, c + 0.5, r + 0.5)), x = this.cr.x, y = this.cr.y;
-    const { path } = creaturePath(sim, (c, r) => Math.hypot(c + 0.5 - x, r + 0.5 - y) > 2 && safe(c, r));
+    const wrong = this.rng() * 6.28, far = this.careful() ? 0 : 3; // in a hurry nobody finds the nearest cover: they run some way, any way
+    if (far) for (let t = 0; t < 0.4; t += DT) yield this.base({ mx: Math.cos(wrong), my: Math.sin(wrong) });
+    const { path } = creaturePath(sim, (c, r) => Math.hypot(c + 0.5 - x, r + 0.5 - y) > 2 + far && safe(c, r));
     if (!path) return;
     const end = path[path.length - 1];
     yield* this.travel((c, r) => c === end.c && r === end.r, () => Math.hypot(this.cr.x - end.c - 0.5, this.cr.y - end.r - 0.5) < 0.9, 'cover', 6);
@@ -104,9 +124,9 @@ if (process.argv[1]?.endsWith('careless.mjs')) {
   const ids = args.filter((a, i) => !a.startsWith('-') && !['--seeds', '--way', '--care'].includes(args[i - 1])), decks = ids.length ? ids : LEVELS.map((l) => l.id).filter((id) => id !== 'test' && id !== 'dive');
   for (const id of decks) {
     const runs = await measure(id, { seeds: +arg('seeds', 6), way: arg('way', null), log: args.includes('-v') ? console.log : null }), deaths = runs.flatMap((r) => r.deaths.map((d) => ({ ...d, way: r.way })));
-    for (const r of runs) console.log(`   ${id} #${r.n} ${r.way.padEnd(12)} ${r.ok ? 'done ' : 'STUCK'} ${(r.t / 60).toFixed(1).padStart(5)} min  deaths ${r.deaths.length}  damage ${r.damage.toFixed(1)} (${Object.entries(r.byKind).map(([k, v]) => k + ' ' + v.toFixed(1)).join(', ')})  eaten ${r.stats.eaten}${r.fail ? `  [${r.fail.step}] ${r.fail.what}: ${r.fail.why}` : ''}`);
+    for (const r of runs) console.log(`   ${id} #${r.n} ${r.way.padEnd(12)} ${r.ok ? 'done ' : 'STUCK'} ${(r.t / 60).toFixed(1).padStart(5)} min  deaths ${r.deaths.length}  damage ${r.damage.toFixed(1)} (${Object.entries(r.byKind).map(([k, v]) => k + ' ' + v.toFixed(1)).join(', ')})  close calls ${r.scares}  eaten ${r.stats.eaten}${r.fail ? `  [${r.fail.step}] ${r.fail.what}: ${r.fail.why}` : ''}`);
     for (const d of deaths) console.log(`      died (${d.x.toFixed(0)}, ${d.y.toFixed(0)}) by ${d.by}, ${d.lost.toFixed(0)} s after the checkpoint, ${d.way} [${d.step}] ${d.what.slice(0, 50)}`);
     const done = runs.filter((r) => r.ok);
-    console.log(`${id.padEnd(9)} deaths ${mean(runs.map((r) => r.deaths.length)).toFixed(1)} (${Math.min(...runs.map((r) => r.deaths.length))}-${Math.max(...runs.map((r) => r.deaths.length))})  time ${mean(done.map((r) => r.t / 60)).toFixed(1)} min  damage ${mean(runs.map((r) => r.damage)).toFixed(1)}  lost per death ${mean(deaths.map((d) => d.lost)).toFixed(0)} s (max ${Math.max(0, ...deaths.map((d) => d.lost)).toFixed(0)})  finished ${done.length}/${runs.length}`);
+    console.log(`${id.padEnd(9)} deaths ${mean(runs.map((r) => r.deaths.length)).toFixed(1)} (${Math.min(...runs.map((r) => r.deaths.length))}-${Math.max(...runs.map((r) => r.deaths.length))})  time ${mean(done.map((r) => r.t / 60)).toFixed(1)} min  damage ${mean(runs.map((r) => r.damage)).toFixed(1)}  close calls ${mean(runs.map((r) => r.scares)).toFixed(1)}  lost per death ${mean(deaths.map((d) => d.lost)).toFixed(0)} s (max ${Math.max(0, ...deaths.map((d) => d.lost)).toFixed(0)})  finished ${done.length}/${runs.length}`);
   }
 }

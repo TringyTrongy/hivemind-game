@@ -52,6 +52,8 @@ class Sim {
 
   // A feast on one deck must not flatten the next.
   massOnArrival(carried) { const start = this.level.startMass || C.startMass; return Math.min(C.maxMass, clamp(carried, start, start + CARRY) + this.extraLights); }
+  // How many lights the colony can hold together so far. It grows from deck to deck; twelve is all there ever is.
+  get maxMass() { return Math.min(C.maxMass, (this.level.maxMass || C.maxMass) + this.extraLights); }
   get extraLights() { return this.assist.extraLights ? EXTRA_LIGHTS : 0; }
   get floorMass() { return (this.level.floorMass || C.startMass) + this.extraLights; }
 

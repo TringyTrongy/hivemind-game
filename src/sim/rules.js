@@ -48,8 +48,9 @@ export function stepRules(sim, dt) {
   for (const rule of sim.rules) {
     if (rule.done) continue;
     const ok = testCondition(sim, rule.when);
-    if (ok && !rule.was) { sim.run(rule.do); if (rule.once !== false) rule.done = true; }
-    rule.was = ok;
+    const now = ok && !rule.was;
+    rule.was = ok; if (now && rule.once !== false) rule.done = true; // noted first: a checkpoint in the list must not play the rule again
+    if (now) sim.run(rule.do);
   }
   // A list with ['wait', n] in it continues here later, the oldest first.
   const due = [];
@@ -61,9 +62,16 @@ export function runActions(sim, list) {
   for (let i = 0; i < list.length; i++) {
     const [name, a, b, c] = list[i];
     if (name === 'wait') { sim.waiting.push({ t: a, rest: list.slice(i + 1) }); return; }
+    if (name === 'checkpoint') { if (i + 1 < list.length) sim.waiting.push({ t: 0, rest: list.slice(i + 1) }); safely(sim); return; } // what is still to come is saved with it
     const fn = ACTIONS[name];
     if (fn) fn(sim, a, b, c);
   }
+}
+
+// Never remembers a moment in which somebody is hunting.
+function safely(sim) {
+  if (sim.creature.seen > 0.2 || sim.t - sim.creature.hitAt < 1 || !sim.creature.alive) sim.waiting.push({ t: 0.5, rest: [['checkpoint']] });
+  else sim.checkpoint();
 }
 
 const here = (sim) => [sim.creature.x, sim.creature.y];
@@ -110,7 +118,6 @@ const ACTIONS = {
   alarm: (s, on) => { s.alarm = on !== false; s.emit('alarm', ...here(s), { on: s.alarm }); },
   camera: (s, id, zoom, t) => { const m = s.byId(id); if (m) s.camera.override = { x: m.x, y: m.y, zoom: zoom || 1, t: t || 2 }; },
   shake: (s, amount) => s.emit('shake', ...here(s), { amount }),
-  checkpoint: (s) => s.checkpoint(),
   music: (s, cue) => s.emit('music', ...here(s), { cue }),
   scene: (s, key) => s.emit('scene', ...here(s), { key }),
   exit: (s, to) => { s.status = 'exit'; s.exitTo = to || null; s.emit('exit', ...here(s), { to }); },

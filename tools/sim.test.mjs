@@ -402,6 +402,10 @@ test('off a ladder with the feet a hair low, and a plan from the top of a pile',
   const sim = make({ cells: [[10, 7, 1, 4, 'H'], [11, 7, 8, 1, '=']] }, man('a', 10.5, 7.12)), a = sim.byId('a'); act(sim, 'host', 'a'); a.y = 7.12; run(sim, 1, { mx: 1 }); assert.ok(a.x > 12 && Math.abs(a.y - 7) < 0.05, `at ${a.x}, ${a.y}`);
   const pile = make({ at: [2, 2] }, prop('c', 'crate', 9), prop('d', 'crate', 9, FLOOR - 0.94), man('b', 9, FLOOR - 1.9), { type: 'mark', id: 'm', x: 20, y: FLOOR }), b = pile.byId('b'); run(pile, 0.5); act(pile, 'goto', 'b', 'm'); run(pile, 6); assert.ok(b.x > 18, 'stays on the pile at ' + b.x);
 });
+test('a checkpoint in a rule waits for a quiet moment and forgets nothing', () => {
+  const sim = make({ rules: [{ when: 'zone:z', do: [['flag', 'one'], ['checkpoint'], ['say', 'x'], ['flag', 'two']] }] }, { type: 'zone', id: 'z', x: 12, y: 10, w: 4, h: 4 }); sim.creature.seen = 1;
+  run(sim, 0.7, { mx: 1 }); assert.ok(!saw(sim, 'checkpoint')); run(sim, 4); assert.ok(saw(sim, 'checkpoint')); assert.ok(sim.flags.two); sim.respawn(); sim.log = []; run(sim, 1); assert.ok(sim.flags.one && sim.flags.two); assert.ok(!saw(sim, 'say'), 'said twice');
+});
 test('option: a slower crew', () => {
   const far = (slowCrew) => { const sim = make({ at: [2, 2], profile: { assist: { slowCrew } } }, man('a', 9), { type: 'mark', id: 'm', x: 36, y: FLOOR }); act(sim, 'goto', 'a', 'm'); run(sim, 6); return sim.byId('a').x - 9; }; assert.ok(far(true) < far(false) * 0.8);
 });

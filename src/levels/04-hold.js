@@ -62,14 +62,14 @@ const dress = [
   deco('pipes', 118, 43, 14, 1), deco('stain', 116, 45, 4, 2), deco('stripes', 109, 46, 2, 1), deco('vpipes', 124, 42, 1, 13), deco('growth', 109.6, 41.5, 2, 2), deco('photo', 113, 22.5), deco('pipes', 117, 21.6, 18, 1), deco('mop', 122, 24),
   deco('pump', 134, 24, 3, 2), deco('pump', 149.5, 24, 2, 2), deco('fusebox', 149.6, 22), deco('gauges', 137, 21.6, 4, 1), deco('sign', 139, 19.4, 5, 1, text('SEA SUCTION')), deco('whiteboard', 142, 21.8, 3, 2), deco('valves', 131, 21, 3, 1), deco('generator', 136, 36, 5, 3), deco('vpipes', 136, 48, 4, 12), deco('boiler', 147, 34, 4, 4), deco('hose', 153.4, 22), deco('arrow', 151, 44), deco('stripes', 155, 47.6, 4, 1), deco('growth', 130, 47.6, 3, 2),
   // Tween deck.
-  deco('tarp', 75, 7, 5, 4), deco('cargo', 71, 13, 4, 3), deco('crates', 81, 13, 4, 3, text('RATIONS')), deco('barrels', 110.5, 13, 3, 2), deco('winch', 88, 13, 2, 2), deco('stripes', 94, 13, 8, 1), deco('chain', 92, 8, 1, 5), deco('chain', 97, 9, 1, 6), deco('lifering', 101, 7), deco('rail', 86, 8, 14, 1), deco('rail', 106, 8, 12, 1), deco('sign', 124, 11, 5, 1, text('CHAMBER')), deco('arrow', 126.6, 9.8), deco('window', 119, 11, 4, 2), deco('shelf', 64, 13, 3, 4), deco('crib', 63, 13),
+  deco('tarp', 75, 7, 5, 4), deco('cargo', 71, 13, 4, 3), deco('crates', 81, 13, 4, 3, text('RATIONS')), deco('barrels', 110.5, 13, 3, 2), deco('winch', 88, 13, 2, 2), deco('stripes', 94, 13, 8, 1), deco('chain', 92, 8, 1, 5), deco('chain', 97, 9, 1, 6), deco('lifering', 101, 7), deco('rail', 86, 8, 14, 1), deco('rail', 106, 8, 12, 1), deco('sign', 124, 11, 5, 1, text('CHAMBER')), deco('arrow', 126.6, 9.8), deco('sign', 69, 9.4, 3, 1, text('CHAMBER LOCK')), deco('gauges', 64.6, 8.6, 2, 1), deco('window', 119, 11, 4, 2), deco('shelf', 64, 13, 3, 4), deco('crib', 63, 13),
   // The chamber where it is quiet.
   deco('bell', 132.8, 9, 3, 3), deco('gauges', 133, 6.4, 2, 1), deco('cot', 135.5, 9, 2, 1), deco('photo', 138.3, 6.2), deco('cross', 131, 6), deco('candles', 137.8, 9),
 ];
 
 export default {
   id: 'hold', deck: 4, name: 'The Flooded Hold', theme: 'hold',
-  floorMass: 5, startMass: 5, unlock: ['reach', 'hum', 'thread', 'surge'],
+  floorMass: 5, startMass: 5, maxMass: 9, unlock: ['reach', 'hum', 'thread', 'surge'],
   ambient: [0.012, 0.02, 0.03], look: { haze: 1.6, wet: 0.8 },
   map: d.rows(), legend: {},
   waters: [{ id: 'sea', x0: 1, y0: 3, x1: 159, y1: 48, level: SEA }],
@@ -83,7 +83,7 @@ export default {
     // Doors
     door('d1', 'clear', 60, 21, 61, 24, { color: 'orange' }), door('g1', 'grate', 57, 33, 58, 36), door('g2', 'grate', 74, 16, 75, 17), door('win', 'glass', 74, 18, 75, 20), door('d2', 'slide', 85, 17, 86, 20),
     door('pd', 'clear', 106, 21, 107, 24, { color: 'navy' }), door('bk', 'bulk', 106, 42, 107, 46), door('d3', 'slide', 151, 21, 152, 24), door('g3', 'grate', 151, 17, 152, 19),
-    door('cover', 'bulk', 90, 14, 98, 15), door('store', 'plank', 66, 10, 67, 13), door('box', 'plank', 97, 43, 98, 46), door('gate', 'grate', 128, 5, 129, 8),
+    door('cover', 'bulk', 90, 14, 98, 15), door('store', 'plank', 66, 10, 67, 13), door('box', 'plank', 97, 43, 98, 46), door('gate', 'grate', 128, 5, 129, 8), door('airlock', 'bulk', 129, 5, 130, 8), device('lever', 'lockLever', 64.6, 10.4, 'CHAMBER LOCK', [['open', 'airlock'], ['shake', 0.2]], { once: true }), mark('atlock', 64.5, 11), mark('w3', 71, 13), mark('w4', 83, 13), human('t.harp3', 'guard', 73, 13, { job: 'patrol', patrol: ['w3', 'w4'], face: 1 }), human('t.store', 'tech', 63.4, 13, { job: 'work', face: 1 }),
     // People
     human('gauge', 'hand', 14, 11, { job: 'sit', face: -1 }),
     human('sione', 'hand', 57.2, 24, { ...who('sione'), job: 'chat', pal: 'checker', face: -1 }), human('checker', 'tech', 55.4, 24, { job: 'chat', pal: 'sione', face: 1 }),
@@ -99,7 +99,7 @@ export default {
     lamp('a1', 'arc', 70.6, 23.4, { aim: 1.35, sweep: 0.3, period: 9, cone: 0.24, r: 22, circuit: 'arcs' }), lamp('a2', 'arc', 84, 25.3, { aim: 1.57, sweep: 0.6, period: 11, cone: 0.24, r: 22, circuit: 'arcs' }), lamp('a3', 'arc', 101.5, 25.3, { aim: 1.57, sweep: 0.3, period: 8, cone: 0.26, r: 23, circuit: 'arcs' }),
     lamp('l5', 'cage', 66, 18.5, { r: 7 }), lamp('l6', 'cage', 100, 16, { r: 6 }),
     lamp('l11', 'cage', 113, 21.5, { r: 5 }), lamp('b1', 'arc', 126.4, 43.2, { aim: Math.PI + 0.02, cone: 0.17, r: 19, circuit: 'trunklamp' }), lamp('l15', 'cage', 131, 28, { r: 9 }), lamp('l16', 'red', 157, 40, { r: 6 }), lamp('l7', 'flood', 129, 16.6, { aim: 0.6, r: 14 }), lamp('l8', 'bulb', 154.5, 16.8, { r: 6 }), lamp('a4', 'arc', 158, 28.6, { aim: 2.45, sweep: 0.35, period: 8, cone: 0.25, r: 20, circuit: 'sumplamp' }),
-    lamp('a5', 'arc', 86, 12.3, { aim: 0, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a6', 'arc', 102, 12.3, { aim: Math.PI, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a7', 'arc', 108, 3.6, { aim: 2.2, sweep: 0.6, period: 7, cone: 0.24, r: 14, circuit: 'tier3' }), lamp('l17', 'bulb', 137.4, 4.7, { r: 6 }), lamp('l9', 'flood', 126, 3.6, { aim: 2.6, r: 15 }), lamp('l10', 'red', 80, 3.6, { r: 7 }),
+    lamp('a5', 'arc', 86, 12.3, { aim: 0, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a6', 'arc', 102, 12.3, { aim: Math.PI, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a7', 'arc', 108, 3.6, { aim: 2.2, sweep: 0.6, period: 7, cone: 0.24, r: 14, circuit: 'tier3' }), lamp('l17', 'bulb', 137.4, 4.7, { r: 6 }), lamp('l9', 'flood', 126, 3.6, { aim: 2.6, r: 15 }), lamp('l10', 'red', 80, 3.6, { r: 7 }), lamp('a8', 'arc', 75, 3.6, { aim: 1.57, sweep: 0.75, period: 8, cone: 0.24, r: 13, circuit: 'stores' }), lamp('l18', 'cage', 64.6, 5.5, { r: 5 }),
     // Hands-on things
     device('panel', 'booth.lamps', 77.4, 18.8, 'ARC LAMPS', [['toggle', 'arcs'], ['flag', 'lampsout']]), device('panel', 'booth.rov', 80, 18.8, 'BISCUIT', []), device('panel', 'booth.door', 82.8, 18.8, 'PUMP ROOM DOORS', [['flag', 'pumpopen'], ['open', 'bk'], ['open', 'pd']]),
     device('breaker', 'brk.arcs', 90, 22.6, 'ARC LAMPS', [['toggle', 'arcs'], ['flag', 'lampsout']]), device('panel', 'lock.door', 109.5, 22.6, 'BULKHEAD', [['flag', 'pumpopen'], ['open', 'bk']]), device('valve', 'wheel', 104.4, 40, 'BULKHEAD', [['flag', 'pumpopen'], ['open', 'bk']]),
@@ -113,7 +113,7 @@ export default {
   rules: [
     { when: 'zone:z.pool', do: [['say', 'hold.swim'], ['goal', 'dimroom']] },
     { when: 'zone:z.hull', do: [['say', 'hold.hull']] },
-    { when: 'zone:z.dim', do: [['give', 'dim'], ['say', 'hold.dim'], ['objective', 'obj.hold.dim'], ['goal', 'shelf']] },
+    { when: 'zone:z.dim', do: [['give', 'dim'], ['say', 'hold.dim'], ['objective', 'obj.hold.dim'], ['goal', 'shelf'], ['checkpoint']] },
     { when: 'zone:z.lit', do: [['say', 'hold.arc']] },
     { when: 'zone:z.shelf', do: [['intercom', 'pa.hold.2'], ['goal', 'atwheel']] },
     { when: 'zone:z.hold', do: [['objective', 'obj.hold.breaker'], ['camera', 'holdview', 0.7, 3.5], ['say', 'hold.robot']] },
@@ -135,7 +135,9 @@ export default {
       ['wait', 6], ['off', 'trunklamp'], ['wait', 10], ['shake', 0.8], ['open', 'cover'], ['goto', 't.harp1', 't1'], ['goto', 't.harp2', 't3'], ['goto', 't.hand', 't2'],
       ['wait', 2], ['water', 'sea', 9, 0.45], ['wait', 6], ['off', 'tier2'], ['shake', 0.5],
     ] },
-    { when: 'zone:z.tween', do: [['objective', 'obj.hold.hum'], ['goal', 'chamber'], ['intercom', 'pa.hold.5']] },
+    { when: 'zone:z.tween', do: [['objective', 'obj.hold.hum'], ['goal', 'atlock'], ['intercom', 'pa.hold.5']] },
+    // The chamber is locked from the stores at the other end of the deck. One more lamp to cross in the dark, there and back.
+    { when: 'used:lockLever', do: [['goal', 'chamber'], ['checkpoint']] },
     { when: 'zone:z.lift', do: [['alarm', false], ['music', 'breath'], ['say', 'hold.hum']] },
     { when: 'held:emrys', do: [['say', 'hold.emrys'], ['wait', 4], ['exit', 'dive']] },
     { when: 'eaten:emrys', do: [['wait', 4], ['exit', 'dive']] },

@@ -2,7 +2,7 @@
 const gather = [
   ['goto', 17, 12], ['thread', 'store1'], ['wait', 'threads>=2'], ['wait', 2], ['goto', 35, 11], ['thread', 'prep1'], ['wait', 'flag:three', 30], ['pick', 'mem.crewlist'],
   ['goto', 51, 13], ['wait', 1], ['goto', 53, 21], ['use', 'val1'], ['use', 'val2'], ['pick', 'mem.ping'], ['goto', 'n2'], ['goto', 73, 13], ['goto', 64, 11], ['thread', 'gal1'], ['wait', 2],
-  ['goto', 80, 13], ['wait', 2], ['goto', 'n3'], ['maybe', ['thread', 'arul']], ['wait', 6], ['goto', 90, 24], ['wait', 5], ['maybe', ['thread', 'gun1']], ['wait', 'flag:five', 40],
+  ['goto', 80, 13], ['wait', 2], ['grab', 'jam'], ['goto', 87, 12], ['thread', 'jam1'], ['wait', 2], ['goto', 80, 13], ['wait', 1], ['goto', 'n3'], ['maybe', ['thread', 'arul']], ['wait', 6], ['goto', 90, 24], ['wait', 5], ['maybe', ['thread', 'gun1']], ['wait', 'flag:five', 40],
   ['goto', 'n4'], ['maybe', ['thread', 'anselm']], ['wait', 'flag:chains', 60], ['wait', 'flag:open', 20], ['pick', 'mem.stool'],
 ];
 export const walkthrough = [...gather, ['goto', 126, 34], ['wait', 1], ['goto', 126, 50], ['wait', 6], ['goto', 116, 72], ['goto', 122, 98], ['wait', 13]];

@@ -19,8 +19,8 @@ const KINDS = {
 
 // `settle`: how long the aim takes to come to rest before a first shot. `every`: between bullets. `burst`: how many before a reload.
 export const GUNS = {
-  pistol: { every: 1.0, spread: 0.13, dmg: 0.5, speed: 34, settle: 0.8, burst: [4, 4], reload: 2.2, hostEvery: 0.45 },
-  carbine: { every: 0.12, spread: 0.06, dmg: 0.4, speed: 42, settle: 0.55, burst: [3, 5], reload: 1.7, hostEvery: 0.2 },
+  pistol: { every: 1.0, spread: 0.12, dmg: 0.6, speed: 34, settle: 0.8, burst: [4, 4], reload: 2.2, hostEvery: 0.45 },
+  carbine: { every: 0.12, spread: 0.06, dmg: 0.6, speed: 42, settle: 0.45, burst: [4, 5], reload: 1.7, hostEvery: 0.2 },
 };
 
 export function makeHuman(sim, d) {
@@ -74,6 +74,19 @@ function hang(sim, h) {
   h.wasHeld = 1; h.fear = h.kind === 'captain' ? h.fear : 1; h.wind = 0;
   h.shaken = Math.max(0, h.shaken - DT * 0.3) + (Math.hypot(h.vx, h.vy) > 11 ? DT : 0);
   if (h.shaken > 0.25) dropWeapon(sim, h);
+  struggle(sim, h);
+}
+
+// Someone with a gun does not hang there quietly. A good shake, a slam or a quick meal is the answer.
+const STRUGGLE = { first: 0.55, every: 0.4, spread: 0.3 };
+function struggle(sim, h) {
+  const g = GUNS[h.weapon], cr = sim.creature;
+  if (!g || h.thrown || cr.eating?.id === h.id) { h.grip = 0; return; }
+  if ((h.grip = (h.grip || 0) + DT) < STRUGGLE.first * ease(sim)) return;
+  h.grip -= STRUGGLE.every; h.flash = 1;
+  const y = h.y - h.h * 0.5, a = h.aim = Math.atan2(cr.y - y, cr.x - h.x) + (sim.rng() - 0.5) * 2 * STRUGGLE.spread;
+  sim.shots.push({ x: h.x, y, vx: Math.cos(a) * g.speed, vy: Math.sin(a) * g.speed, kind: 'bullet', t: 0, from: h.id, dmg: g.dmg });
+  sim.emit('shot', h.x, y, { kind: h.weapon, a, id: h.id }); sim.noise(h.x, y, 1.6);
 }
 
 // A tendril swings people by the middle, so the boots can end up inside the floor. Put them back on top of it.

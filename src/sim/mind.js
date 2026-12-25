@@ -261,7 +261,7 @@ export function react(sim, h, why) {
   sim.emit('spotted', h.x, h.y - h.h, { id: h.id, why, target: h.target });
   if (STEADY.has(h.kind)) { enter(sim, h, 'attack'); say(sim, h, h.kind === 'suit' ? 'suit.wake' : why === 'host' ? 'crew.host_seen' : 'crew.see', 8, true); if (h.kind === 'captain') shout(sim, h, 18); return; }
   frighten(h, why === 'host' ? 0.2 : armed(h) ? 0.15 : 0.4);
-  const slow = (0.5 - 0.3 * h.wary) * ease(sim);
+  const slow = (0.5 - 0.3 * h.wary) * (why === 'taken_friend' && armed(h) ? 0.7 : 1) * ease(sim);
   enter(sim, h, 'startle'); h.timer = slow; h.wary = 1; h.carryDrop = !!h.carry;
 }
 
@@ -647,7 +647,7 @@ export function loseTrack(sim, h, told = true) {
 function friendInLine(sim, h, aim, range, wide = 0.5) {
   const cx = Math.cos(aim), cy = Math.sin(aim), ey = h.y - h.h * 0.72;
   for (const o of sim.humans) {
-    if (o === h || !o.alive || o.gone || o.id === h.target || (o.host && o.known)) continue;
+    if (o === h || !o.alive || o.gone || o.id === h.target || o.id === sim.creature.eating?.id || (o.host && o.known)) continue;
     const dx = o.x - h.x, dy = chest(o) - ey, along = dx * cx + dy * cy;
     if (along > 0.5 && along < range && Math.abs(dx * cy - dy * cx) < wide) return o;
   }
@@ -666,7 +666,7 @@ function gunfight(sim, h) {
     if (h.cool <= 0) { if (friendInLine(sim, h, h.aim, dist + 0.5) && h.fear < 0.9) h.burst = 0; else { shoot(sim, h, h.aim, captain ? 0.7 : 1 + h.fear * 1.6); h.mag = (h.mag || 0) + 1; h.burst--; } if (!h.burst) startReload(sim, h); }
   } else {
     const onIt = Math.abs(turnOf(goal - h.aim)) < 0.14 + h.fear * 0.1;
-    h.steady = clamp(h.steady + (h.seeing && onIt ? DT / (g.settle * ease(sim) * (1 + h.fear * 0.5) * (captain ? 0.8 : 1)) : -DT * 1.2), 0, 1);
+    h.steady = clamp(h.steady + (h.seeing && onIt ? DT / (g.settle * ease(sim) * (1.1 - 0.4 * h.wary) * (1 + h.fear * 0.5) * (captain ? 0.8 : 1)) : -DT * 1.2), 0, 1);
     if (h.steady >= 1 && h.cool <= 0 && h.seeing) openFire(sim, h, g, dist);
     else if (!h.seeing && h.seenT > 0.6 && h.seenT < 4) nervousShot(sim, h);
   }
@@ -676,8 +676,8 @@ function gunfight(sim, h) {
 function openFire(sim, h, g, dist) {
   const friend = friendInLine(sim, h, h.aim, dist + 0.5);
   if (friend && h.fear < 0.9) { if (friend.held) say(sim, h, 'crew.friend_taken', 6, true); h.steady = 0.6; if (!friend.held && dist > 4) backOff(sim, h, h.face); return; } // move up beside them
-  // Cover each other: one fires while the other reloads, so a pair leaves no gap.
-  if (sim.humans.some((o) => o !== h && o.alive && !o.host && o.state === 'attack' && (o.burst > 0 || (o.reload > 0 && o.reload < 0.45)) && Math.hypot(o.x - h.x, o.y - h.y) < 9)) { h.steady = 0.9; return; }
+  // Cover each other: of those on the same side one fires while the other reloads, so a pair leaves no gap. From two sides both fire.
+  if (sim.humans.some((o) => o !== h && o.alive && !o.host && o.state === 'attack' && (o.burst > 0 || (o.reload > 0 && o.reload < 0.45)) && o.face === h.face && Math.hypot(o.x - h.x, o.y - h.y) < 9)) { h.steady = 0.9; return; }
   h.burst = Math.round(sim.rng.range(g.burst[0], g.burst[1]));
   if (h.weapon === 'pistol') h.burst = Math.min(h.burst, 1);
   say(sim, h, 'guard.attack', 5, true);

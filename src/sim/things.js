@@ -180,7 +180,7 @@ function flyShot(sim, s) {
 function struck(sim, s, x, y) {
   const cr = sim.creature;
   for (const h of sim.humans) {
-    if (!h.alive || h.gone || h.id === s.from) continue;
+    if (!h.alive || h.gone || h.id === s.from || cr.eating?.id === h.id) continue; // someone half inside is no shield
     const pad = h.held ? 0.25 : 0;
     if (Math.abs(h.x - x) > h.w / 2 + pad || y > h.y + pad || y < h.y - h.h - pad) continue;
     damageHuman(sim, h, s.dmg * 2.6, 'bullet'); h.vx += Math.sign(s.vx) * 2;
@@ -207,7 +207,7 @@ function stepPickup(sim, p) {
   p.age += DT;
   if (p.kind === 'wisp') { p.ttl -= DT; if (p.ttl <= 0) return false; drift(sim, p, d); }
   if (p.fresh && d > 1.6) p.fresh = false; // a shed egg stays until the body has left it once
-  const ready = cr.alive && !p.fresh && (p.kind !== 'wisp' || awake(sim, p)) && (p.kind === 'memory' || cr.mass < C.maxMass);
+  const ready = cr.alive && !p.fresh && (p.kind !== 'wisp' || awake(sim, p)) && (p.kind === 'memory' || cr.mass + cr.spent < sim.maxMass);
   if (!ready || d > 0.9 + (p.kind === 'wisp' ? cr.mass * 0.03 : 0)) return true;
   sim.emit('pickup', p.x, p.y, { kind: p.kind, key: p.key });
   if (p.kind === 'memory') { sim.stats.memories.push(p.key); sim.emit('say', p.x, p.y, { key: p.key, memory: true }); } else gainLight(sim, p.value, p.who, p.light);
