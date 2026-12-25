@@ -7,6 +7,7 @@ const q = new URLSearchParams(location.search), canvas = document.getElementById
 const { createSim } = await import(q.has('snap') ? '../shots/simsnap/sim/sim.js' : '../src/sim/sim.js');
 const { Renderer } = await import(q.has('real') ? '../src/render/renderer.js' : './actors-light.js');
 const renderer = new Renderer(canvas); renderer.resize?.();
+for (let i = 0; i < 100 && !renderer.actors; i++) await new Promise((ok) => setTimeout(ok, 50)); // the real one loads them late
 const DT = 1 / 60;
 let sim, scene, t, acc;
 window.start = (name) => {
