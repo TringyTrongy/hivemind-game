@@ -16,7 +16,20 @@ export function parseMap(def) {
       [tiles[r * w + c], back[r * w + c]] = code ?? TILE_CHARS['.'];
     }
   }
+  openAir(tiles, back, w, h);
   return { grid: makeGrid(w, h, tiles, back), rects: groupMarks(marks) };
+}
+
+// A catwalk or a ladder out of doors has the sky behind it, not a wall.
+function openAir(tiles, back, w, h) {
+  const out = [];
+  tiles.forEach((t, k) => {
+    if (t !== TILE.PLATFORM && t !== TILE.LADDER && t !== TILE.LADDER_TOP) return;
+    let sky = 0, room = 0;
+    for (const d of [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1]) if (tiles[k + d] === TILE.AIR) { if (back[k + d] === BACK.SKY) sky++; else room++; }
+    if (sky > room) out.push(k);
+  });
+  for (const k of out) back[k] = BACK.SKY;
 }
 
 function groupMarks(marks) {
