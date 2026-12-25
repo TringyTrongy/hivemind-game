@@ -12,7 +12,7 @@ export class Flow {
   title() {
     this.veil(() => {
       const { game } = this, run = this.savedRun(), def = run?.def.playAs ? this.decks()[0] : run?.def || this.decks()[0];
-      game.mode = 'title'; game.load(def.id, { assist: { noDamage: true } }); game.events.length = 0; game.paused = false;
+      game.mode = 'title'; game.load(def.id, { assist: { noDamage: true } }); game.events.length = 0; game.paused = false; game.audio.cue?.('title');
       game.ui.reset(); game.ui.openOnly('title');
     });
   }

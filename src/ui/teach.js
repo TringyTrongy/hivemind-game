@@ -18,7 +18,8 @@ const TEACH = [
   { id: 'call', event: 'call', when: (s, h) => h && s.humans.some((o) => o !== h && o.alive && !o.host && !o.gone && Math.hypot(o.x - h.x, o.y - h.y) < 11) },
   { id: 'all', event: 'together', once: true, when: (s, h) => h && s.hosts().length > 1 },
   { id: 'release', event: 'thread_out', after: 12, when: (s, h) => h },
-  { id: 'cycle', event: 'cycled', when: (s, h) => !h && s.hosts().length > 0 },
+  { id: 'letone', event: 'thread_out', once: true, when: (s, h) => !h && s.crowd && s.flags.open && !s.flags.under && s.hosts().length },
+  { id: 'cycle', event: 'cycled', when: (s, h) => !h && !s.crowd && s.hosts().length > 0 },
   { id: 'move', event: 'moved', once: true, when: (s, h) => !h },
   { id: 'shed', event: 'shed', once: true, when: (s, h) => !h && s.creature.mass > 1 && tightPipeNear(s) },
   { id: 'dim', event: 'dim_on', when: (s, h) => !h && s.has('dim') && s.creature.dim < 0.1 && (s.creature.seen > 0.2 || near(s, s.lamps, 14, (l) => l.kind === 'arc' && l.on && !l.broken) || near(s, s.humans, 9, (o) => o.weapon && o.alive && !o.host)) },
@@ -44,7 +45,7 @@ export class Teach {
   }
 
   frame(sim, events, dt, playing) {
-    if (!playing || sim.playAs || sim.status !== 'play') { put(this.node, 'show', false); this.now = null; return; }
+    if (!playing || sim.status !== 'play') { put(this.node, 'show', false); this.now = null; return; }
     this.t += dt; this.watch(sim, events, dt);
     if ((this.think -= dt) <= 0) { this.think = 0.25; this.choose(sim); }
     this.hold -= dt;
@@ -68,6 +69,7 @@ export class Teach {
   choose(sim) {
     const h = drivenHost(sim), stuck = this.stuck > STRUGGLE;
     for (const l of TEACH) {
+      if (sim.playAs && l.id !== 'use') continue; // the diver knows his job
       if (this.learned(l) && !stuck) continue;
       if (l.after && (l.id === 'release' ? this.modeT : this.t) < l.after && !stuck) continue;
       if (!l.when(sim, h)) { if (this.now === l) this.hold = Math.min(this.hold, 0.3); continue; }

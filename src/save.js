@@ -6,7 +6,7 @@ export const DEFAULTS = {
   volume: { master: 0.9, music: 0.8, sfx: 1, voice: 1 },
   shake: 1, flashes: true, text: 1, contrast: false, soundCaptions: false, quality: 'auto',
   keys: {}, reach: 'hold', thread: 'hold', dim: 'hold', sensitivity: 1, vibrate: true,
-  assist: { noDamage: false, soft: false, slowCrew: false, moreLights: false },
+  assist: { noDamage: false, soft: false, slowCrew: false, extraLights: false },
 };
 const FRESH = { unlocked: [], arrivals: {}, records: {}, keepsakes: [], taught: {}, endings: [], totals: { eaten: 0, spared: 0, deaths: 0, t: 0 } };
 

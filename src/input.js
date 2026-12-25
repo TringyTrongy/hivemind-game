@@ -1,6 +1,6 @@
 import { DEFAULTS } from './save.js';
 import { Pad } from './ui/pad.js';
-import { nearestTarget, assistShot, reachOf, drivenHost } from './ui/aim.js';
+import { nearestTarget, assistShot, reachOf, drivenHost, drivenRov } from './ui/aim.js';
 
 // Physical controls have names: 'KeyE', 'Mouse0', 'Pad7', 'Touch:reach'. Actions list the ones that trigger them.
 // `key` is the part the player may change.
@@ -18,7 +18,7 @@ export const ACTIONS = {
   walk: { when: 'host', more: ['Mouse2'] },
   fire: { when: 'host', more: ['Mouse0', 'Pad7', 'Touch:fire'] },
   use: { when: 'host', key: 'KeyE', more: ['KeyF', 'Mouse1', 'Pad2', 'Touch:use'] },
-  all: { when: 'host', key: 'KeyC', more: ['Pad3', 'Touch:all'] },
+  all: { when: 'host', key: 'KeyC', more: ['Pad3', 'Pad12', 'Touch:all'] },
   release: { when: 'host', key: 'KeyQ', more: ['Pad1', 'Touch:release'] },
   cycle: { when: 'both', key: 'Tab', more: ['Pad5', 'Touch:cycle'] },
   map: { when: 'both', key: 'KeyM', more: ['Pad8'] },
@@ -134,7 +134,7 @@ export class Input {
     const cr = sim.creature, dt = this.dt || 1 / 60;
     if (this.device !== 'pad') { Object.assign(out, axy(view.toWorld(this.px, this.py))); return; }
     // The right stick moves a mark around the body. Let it go while you hold someone and they are drawn in.
-    const s = this.pad.right, m = Math.hypot(s.x, s.y), R = host ? 6 : reachOf(sim), from = host ? drivenHost(sim) : null;
+    const s = this.pad.right, m = Math.hypot(s.x, s.y), R = host ? 6 : reachOf(sim), rov = host && drivenRov(sim), from = host ? rov || drivenHost(sim) : null;
     this.restT = m > 0.1 ? 0 : this.restT + dt;
     let to = null;
     if (m > 0.1) to = { x: s.x * R, y: s.y * R };
@@ -142,8 +142,8 @@ export class Input {
     else if (!host && !cr.grab) { const t = nearestTarget(sim, { dir: unit(out.mx, out.my) }); if (t) to = { x: t.x - cr.x, y: t.y - cr.y }; }
     if (host && !to) to = { x: 5 * (from?.face || 1), y: 0 };
     if (to) { const k = 1 - Math.exp(-26 * dt); this.reticle.x += (to.x - this.reticle.x) * k; this.reticle.y += (to.y - this.reticle.y) * k; }
-    out.ax = (from ? from.x : cr.x) + this.reticle.x; out.ay = (from ? from.y - from.h * 0.72 : cr.y) + this.reticle.y;
-    if (from) { const hit = assistShot(sim, from, m > 0.1 ? Math.atan2(s.y, s.x) : null, m > 0.1 ? 0.3 : 9); if (hit) Object.assign(out, axy(hit)); }
+    out.ax = (from ? from.x : cr.x) + this.reticle.x; out.ay = (rov ? rov.y : from ? from.y - from.h * 0.72 : cr.y) + this.reticle.y;
+    if (from && !rov) { const hit = assistShot(sim, from, m > 0.1 ? Math.atan2(s.y, s.x) : null, m > 0.1 ? 0.3 : 9); if (hit) Object.assign(out, axy(hit)); }
   }
 
   asBody(out, sim) {
@@ -158,6 +158,8 @@ export class Input {
     out.surge = this.is('surge'); out.hum = this.is('hum');
     this.shedT = this.pad.down.has(1) && !this.stale.has('Pad1') ? this.shedT + dt : 0; // on a pad, hold B: it sits next to A
     out.shed = this.is('shed') || this.shedT > 0.3;
+    // Leading the whole crew from the body: leaving a light behind means letting one of them go.
+    if (sim.crowd && sim.humans.some((h) => h.host)) { out.release = this.is('shed') || (this.pad.down.has(1) && !this.stale.has('Pad1')); out.shed = false; out.all = this.is('all') && !out.hum; }
     this.eatKey(out, sim, dt);
   }
 
@@ -185,14 +187,22 @@ export class Input {
   }
 
   asHost(out, sim, view) {
-    const h = drivenHost(sim), armed = !!h?.weapon;
+    const rov = drivenRov(sim), h = drivenHost(sim), armed = !!h?.weapon || !!rov;
     out.use = this.is('use'); out.all = this.is('all'); out.release = this.is('release'); out.fire = armed && this.is('fire');
     // One hand on the mouse: the right button walks toward the cursor, and so does the left one if there is nothing to fire.
-    if (h && !out.mx && !out.my && (this.is('walk') || (!armed && this.device === 'mouse' && this.is('fire')))) {
+    if (rov || sim.playAs) this.swimTo(out, view, rov || { x: h.x, y: h.y - 1 });
+    else if (h && !out.mx && !out.my && (this.is('walk') || (!armed && this.device === 'mouse' && this.is('fire')))) {
       const p = view.toWorld(this.px, this.py), dx = p.x - h.x, dy = p.y - (h.y - 0.9);
       if (Math.abs(dy) > 1.2 && (Math.abs(dx) < 0.8 || h.climbing)) out.my = Math.sign(dy);
       else if (Math.abs(dx) > 0.35) out.mx = Math.sign(dx) * (Math.abs(dx) > 3 ? 1 : 0.5);
     }
+  }
+
+  // The robot and the diver move freely, so the button that walks steers them toward the cursor.
+  swimTo(out, view, at) {
+    if (out.mx || out.my || !(this.is('walk') || (this.sim.playAs && this.device === 'mouse' && this.is('fire')))) return;
+    const p = view.toWorld(this.px, this.py), dx = p.x - at.x, dy = p.y - at.y, d = Math.hypot(dx, dy), s = Math.min(1, Math.max(0, d - 0.4) / 1.5);
+    if (s > 0) { out.mx = (dx / d) * s; out.my = (dy / d) * s; }
   }
 
   // A thump in the hands: phone or pad, whichever is in use.

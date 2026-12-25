@@ -25,6 +25,7 @@ export class Scene {
     if (!l) { this.finish(); return; }
     const p = el('span'), row = el('div.' + (l.ours ? 'ours' : 'theirs'), ...(l.who ? [el('b', l.who)] : []), p);
     this.body.append(row); while (this.body.children.length > 4) this.body.firstChild.remove();
+    this.ui.captions.voice(l.ours ? 'say' : 'intercom', l.text);
     this.now = { text: l.text, p, n: 0, rest: 2.2 + l.text.length * 0.075 };
   }
 

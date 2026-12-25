@@ -1,5 +1,7 @@
 import { CREATURE as C } from '../config.js';
 import { pickTarget } from '../sim/reach.js';
+import { useTarget } from '../sim/threads.js';
+import { labels } from '../story/story.js';
 import { el, put } from './dom.js';
 import { glyph } from './glyphs.js';
 import { KINDS, THINGS, DOORS, CARDS } from './words.js';
@@ -12,13 +14,13 @@ const TAU = Math.PI * 2, COLD = '143,233,255', WARM = '240,160,75', IVORY = '222
 export class Hud {
   constructor(layer, game) {
     this.game = game; this.canvas = el('canvas.marks'); this.g = this.canvas.getContext('2d');
-    this.tag = el('div.tag'); this.objective = el('p.objective'); this.saved = el('p.saved', 'remembered');
+    this.tag = el('div.tag'); this.objective = el('p.objective'); this.saved = el('p.saved', (labels('toast.saved') || 'remembered').toLowerCase()); this.nope = el('p.nope'); this.no = null;
     this.host = el('div.host'); this.minds = el('ol.minds'); this.edge = el('div.edge'); this.tick = 0;
-    layer.append(this.canvas, this.edge, this.tag, el('div.corner', this.objective, this.saved), this.host, this.minds);
+    layer.append(this.canvas, this.edge, this.tag, this.nope, el('div.corner', this.objective, this.saved), this.host, this.minds);
     this.reset();
   }
 
-  reset() { this.pop = 0; this.trail = null; this.hurt = 0; this.savedT = 0; this.objT = 0; this.want = null; this.lights = 0; this.energyT = 0; this.warm = 0; put(this.tag, 'show', false); }
+  reset() { this.pop = 0; this.trail = null; this.hurt = 0; this.savedT = 0; this.objT = 0; this.want = null; this.lights = 0; this.energyT = 0; this.warm = 0; put(this.tag, 'show', false); put(this.objective, 'text', ''); }
 
   resize(w, h) { this.dpr = Math.min(2, devicePixelRatio || 1); this.canvas.width = Math.round(w * this.dpr); this.canvas.height = Math.round(h * this.dpr); this.w = w; this.h = h; }
 
@@ -29,6 +31,8 @@ export class Hud {
       else if (e.type === 'hurt') this.hurt = Math.min(1, this.hurt + 0.35 + e.amount * 0.4);
       else if (e.type === 'checkpoint') this.savedT = 2.6;
       else if (e.type === 'objective') this.objT = 9;
+      else if (e.type === 'thread_fail' || (e.type === 'use' && !e.ok) || (e.type === 'smash' && e.kind === 'strain')) this.refuse(e);
+      else if (e.type === 'body_attacked') this.hurt = 1;
     }
   }
 
@@ -40,11 +44,11 @@ export class Hud {
     this.warm += ((sim.creature.seen > 0.3 ? 1 : 0) - this.warm) * Math.min(1, dt * 6);
     put(this.saved, 'show', playing && this.savedT > 0);
     this.edges(sim, view, playing);
-    if (!playing) { put(this.tag, 'show', false); put(this.host, 'show', false); put(this.minds, 'show', false); put(this.objective, 'show', false); return; }
+    if (!playing) { put(this.tag, 'show', false); put(this.host, 'show', false); put(this.minds, 'show', false); put(this.objective, 'show', false); put(this.nope, 'show', false); return; }
     put(this.objective, 'show', true); put(this.objective, '.faint', this.objT < 0);
     const body = sim.control.mode === 'body';
     if (this.game.settings.contrast) this.outlines(sim, view);
-    this.wayHome(sim, view, dt);
+    this.wayHome(sim, view, dt); this.showNo(view, dt);
     this.drawLights(sim, dt);
     if (sim.creature.alive) { this.energy(sim, view, dt); this.threadArc(sim, view); if (body) this.reticle(sim, view); else { put(this.tag, 'show', false); if (this.game.input.device !== 'mouse') this.cross(view.toScreen(...this.aimPoint(view)), 0.7); } }
     if (!body) this.bodyPointer(sim, view);
@@ -52,6 +56,17 @@ export class Hud {
   }
 
   aimPoint(view) { const i = this.game.lastInput; return i ? [i.ax, i.ay] : [view.x, view.y]; }
+
+  // Why something did not work, for a moment, where it did not work.
+  refuse(e) {
+    const why = { none: 'nobody', full: 'full', small: 'tooSmall', far: 'tooFar', blocked: 'tooFar', clearance: 'noCard', dead: 'locked', hands: 'body' }[e.why], words = e.why === 'dead' ? 'no power' : e.why === 'hands' ? 'needs a person' : labels('hud.' + (e.type === 'smash' ? 'tooHeavy' : why || 'locked'));
+    if (words) { this.no = { t: 1.3, x: e.x, y: e.y }; put(this.nope, 'text', words.toLowerCase()); }
+  }
+  showNo(view, dt) {
+    const n = this.no;
+    if (n && (n.t -= dt) > 0) { const p = view.toScreen(n.x, n.y); put(this.nope, 'transform', `translate(${Math.round(p.x)}px,${Math.round(p.y - 26 - (1.3 - n.t) * 14)}px) translate(-50%,-100%)`); }
+    put(this.nope, 'show', !!n && n.t > 0.25);
+  }
 
   // One dot per light. Hollow ones are inside other people. The gaps are the sizes that matter: 4 for pipes, 6 for hatches.
   drawLights(sim, dt) {
@@ -123,22 +138,21 @@ export class Hud {
 
   // ---- the hum ----
   hum(sim) {
-    const to = goalOf(sim), path = to && route(sim, to);
-    this.trail = { t: 0, path: path || [], to }; this.objT = Math.max(this.objT, 5);
+    this.trail = { t: 0, to: goalOf(sim) }; this.objT = Math.max(this.objT, 5);
   }
   wayHome(sim, view, dt) {
     const tr = this.trail, g = this.g, cr = sim.creature;
     if (!tr) return;
     if ((tr.t += dt) > 6) { this.trail = null; return; }
-    const out = Math.min(1, (6 - tr.t) / 1.5), front = tr.t * 16;
+    const path = sim.trail || [], out = Math.min(1, (6 - tr.t) / 1.5), front = tr.t * 20;
     let last = null;
-    for (let i = 2; i < tr.path.length && i < front; i++) { // small lights running along the way
-      const c = tr.path[i], p = view.toScreen(c.x, c.y); last = c;
+    for (let i = 2; i < path.length && i < front; i++) { // small lights running along the way
+      const c = path[i], p = view.toScreen(c.x, c.y); last = c;
       if (i % 2 || p.x < -9 || p.y < -9 || p.x > view.w + 9 || p.y > view.h + 9) continue;
       const wave = 0.35 + 0.65 * Math.max(0, Math.sin(i * 0.5 - tr.t * 9)), a = out * wave * Math.max(0.25, 1 - i / 60);
       g.fillStyle = `rgba(${COLD},${a})`; g.beginPath(); g.arc(p.x + Math.sin(i * 2.4 + tr.t * 2) * 3, p.y + Math.cos(i * 1.7 + tr.t * 2) * 3, 1.4 + wave * 1.3, 0, TAU); g.fill();
     }
-    const at = tr.path.length ? tr.path.find((c) => { const p = view.toScreen(c.x, c.y); return p.x < 30 || p.y < 30 || p.x > view.w - 30 || p.y > view.h - 30; }) || (last && tr.path[tr.path.length - 1]) : tr.to;
+    const at = path.length ? path.find((c) => { const p = view.toScreen(c.x, c.y); return p.x < 30 || p.y < 30 || p.x > view.w - 30 || p.y > view.h - 30; }) || (last && path[path.length - 1]) : tr.to;
     if (at) this.pointer(view, at.x, at.y, COLD, out);
     for (const n of sim.nests) if (Math.hypot(n.x - cr.x, n.y - cr.y) < 30) this.pointer(view, n.x, n.y, '170,155,255', out * 0.8, true);
   }
@@ -175,34 +189,28 @@ export class Hud {
     put(this.host, 'show', !!h || sim.control.mode === 'all');
     if (sim.control.mode === 'all') { put(this.host, 'html', `<b>${sim.hosts().length} pairs of hands</b><em>moving together</em>`); return; }
     if (!h) return;
-    const c = crewNamed(h.id) || crewNamed(h.name), near = nearHands(sim, h), key = (a) => (touch ? '' : glyph(this.game.input, a));
-    const does = near ? `${key('use')}<span>${near.label ? near.label.toLowerCase() : THINGS[near.type] || near.type}${near.enabled === false ? ' (dead)' : near.clear && !h.clear.includes(near.clear) ? ` (needs ${near.clear})` : ''}</span>` : `${key('use')}<span>call over</span>`;
-    put(this.host, 'html', `<b>${h.name || KINDS[h.kind] || h.kind}</b><em>${c?.role || KINDS[h.kind] || ''}</em><span class="cards">${h.clear.map((k) => `<i class="card" style="background:${CARDS[k] || '#888'}"></i>`).join('')}<small>opens ${h.clear.join(', ')}</small></span><span class="can">${does}${h.weapon ? key('fire') + `<span>${{ torch: 'burn', claw: 'claw' }[h.weapon] || 'fire'}</span>` : ''}${key('release')}<span>let go</span></span>`);
+    const c = crewNamed(h.id) || crewNamed(h.name), near = useTarget(sim, h)?.o, rov = sim.control.rov, doubt = sim.control.strain > 0.55 ? 'too far from the body' : h.known ? 'they know' : h.suspect > 0.35 ? 'someone is looking at you' : '', key = (a) => (touch ? '' : glyph(this.game.input, a));
+    const does = near ? `${key('use')}<span>${near.label ? near.label.toLowerCase() : THINGS[near.type || near.kind] || 'this'}${near.enabled === false ? ' (dead)' : near.clear && !h.clear.includes(near.clear) ? ` (needs ${near.clear})` : ''}</span>` : `${key('use')}<span>call over</span>`;
+    put(this.host, 'html', `<b>${h.name || KINDS[h.kind] || h.kind}</b><em>${c?.role || KINDS[h.kind] || ''}</em><span class="cards">${h.clear.map((k) => `<i class="card" style="background:${CARDS[k] || '#888'}"></i>`).join('')}<small>opens ${h.clear.join(', ')}</small></span><span class="can">${does}${h.weapon || rov ? key('fire') + `<span>${{ torch: 'burn', claw: 'claw' }[h.weapon] || (rov ? 'cut' : 'fire')}</span>` : ''}${key('release')}<span>let go</span></span>${doubt ? `<strong>${doubt}</strong>` : ''}`); put(this.host, '.doubt', !!doubt);
   }
   mindStrip(sim) {
     const hs = sim.hosts(), ctl = sim.control;
     put(this.minds, 'show', hs.length > 1 || (hs.length === 1 && ctl.mode === 'body'));
     if (!hs.length) return;
     const row = (on, name) => `<li class="${on ? 'on' : ''}">${name}</li>`;
-    put(this.minds, 'html', row(ctl.mode === 'body', 'the body') + hs.map((h) => row(ctl.mode === 'all' || ctl.id === h.id, (h.name || KINDS[h.kind] || h.kind).split(' ')[0])).join(''));
+    put(this.minds, 'html', row(ctl.mode === 'body', 'the body') + hs.slice(0, 6).map((h) => row(ctl.mode === 'all' || ctl.id === h.id, (h.name || KINDS[h.kind] || h.kind).split(' ')[0])).join('') + (hs.length > 6 ? `<li class="rest">and ${hs.length - 6} more</li>` : ''));
   }
-}
-
-// The device a person could put their hands on, by the same rule as the sim.
-function nearHands(sim, h) {
-  let best = null, bd = 1.6;
-  for (const d of sim.devices) { const q = Math.hypot(Math.max(0, Math.abs(d.x - h.x) - d.w / 2), Math.max(0, Math.abs(d.y - (h.y - 0.9)) - d.h / 2)); if (q < bd) { bd = q; best = d; } }
-  return best;
 }
 
 // Words for the thing under the aim: { o, kind, name, does: [[action, verb]], ok, color }.
 export function describe(sim, ax, ay) {
-  const cr = sim.creature, t = pickTarget(sim, ax, ay), who = sim.has('thread') && cr.mass > 1 && sim.hosts().length < sim.maxThreads() ? pickTarget(sim, ax, ay, true) : null;
+  const cr = sim.creature, t = pickTarget(sim, ax, ay), who = sim.has('thread') ? pickTarget(sim, ax, ay, true) : null, room = cr.mass > 1 && sim.hosts().length < sim.maxThreads();
   if (t?.kind === 'human' || who) {
     const h = t?.kind === 'human' ? t.o : who.o, does = [];
-    if (h.kind === 'suit') return { o: h, kind: 'human', name: h.name || KINDS.suit, does: [[null, 'too hard to hold']], ok: false };
+    if (h.kind === 'suit' && !h.open) return { o: h, kind: 'human', name: h.name || KINDS.suit, does: [[null, 'too hard to hold']], ok: false };
     if (t?.kind === 'human') does.push(['reach', h.alive ? 'take' : 'take what is left']);
-    if (who && who.o === h) does.push(['thread', 'become']);
+    if (who?.o === h && (h.host || room)) does.push(['thread', h.host ? 'go into' : 'become']);
+    if (!does.length) return null;
     return { o: h, kind: 'human', name: h.name || KINDS[h.kind] || h.kind, does, ok: true };
   }
   if (t) {
@@ -221,29 +229,12 @@ export function describe(sim, ax, ay) {
     if (d.kind === 'slide') return { o: d, kind: 'door', name: 'door', does: [[null, d.locked ? 'locked' : 'opens for people']], ok: false };
     return { o: d, kind: 'door', name: DOORS[d.kind] || 'door', does: [[null, 'shut from elsewhere']], ok: false };
   }
-  return null;
+  const p = sim.props.find((o) => !o.broken && Math.abs(ax - o.x) < o.w / 2 + 0.2 && Math.abs(ay - o.y) < o.h / 2 + 0.2 && !sim.blocked(cr.x, cr.y, o.x, o.y));
+  return p ? { o: p, kind: 'prop', name: THINGS[p.kind] || 'thing', does: [[null, 'too heavy']], ok: false } : null;
 }
 
-// Where the hum should lead: the level's current goal, or the way out.
+// Where the hum leads: the level's current goal, or the way out.
 export function goalOf(sim) {
-  const g = sim.goal ?? sim.level.goals?.[sim.objective], o = g && typeof g === 'object' ? g : g && sim.byId(g);
+  const o = sim.goal && (typeof sim.goal === 'object' ? sim.goal : sim.byId(sim.goal));
   return o || sim.zones.find((z) => z.type === 'exit') || null;
-}
-
-// The shortest way for a body of any size, as if every door could be opened. Doors and pipes count as longer.
-export function route(sim, to) {
-  const g = sim.grid, W = g.w, start = Math.floor(sim.creature.y) * W + Math.floor(sim.creature.x), goal = Math.floor(to.y) * W + Math.floor(to.x), from = new Int32Array(W * g.h).fill(-1), cost = new Float32Array(W * g.h).fill(Infinity);
-  const buckets = [[start]]; cost[start] = 0;
-  for (let d = 0; d < buckets.length; d++) for (const k of buckets[d] || []) {
-    if (cost[k] < d) continue;
-    if (k === goal) { const path = []; for (let p = k; p >= 0; p = from[p]) path.push({ x: (p % W) + 0.5, y: Math.floor(p / W) + 0.5 }); return path.reverse(); }
-    const c = k % W, r = (k / W) | 0;
-    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nc = c + dc, nr = r + dr, q = nr * W + nc;
-      if (nc < 0 || nr < 0 || nc >= W || nr >= g.h || g.solid(nc, nr)) continue;
-      const n = d + (sim.doorAt(nc, nr) ? 14 : g.at(nc, nr) === 5 ? 4 : 1);
-      if (n < cost[q]) { cost[q] = n; from[q] = k; (buckets[n] || (buckets[n] = [])).push(q); }
-    }
-  }
-  return null;
 }

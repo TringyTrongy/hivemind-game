@@ -25,6 +25,7 @@ export const LESSONS = {
   dim: ['dim', 'hold, and go dark', { touch: 'go dark' }],
   hum: ['hum', 'hum, and hear the way'],
   shed: ['shed', 'too big for the pipe. leave a light behind', { pad: 'hold: too big for the pipe. leave a light behind' }],
+  letone: ['shed', 'let one of them go'],
   map: ['map', 'see the whole ship'],
 };
 export const SOUNDS = { lamp_break: 'glass breaks', door_break: 'metal tears', explode: 'explosion', scream: 'a scream', shot: 'gunfire', alarm: 'alarm bell', steam: 'steam hisses', thunder: 'thunder', hum: 'a low hum', nest_wake: 'many small voices', splash: 'a splash', fall_body: 'a body falls', spotted: 'someone shouts', host_die: 'a voice stops', engine: 'the engine changes', door: 'a door slides' };

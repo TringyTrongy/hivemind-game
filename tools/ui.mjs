@@ -1,4 +1,4 @@
-// Walks through the interface like a player and saves pictures. node tools/ui.mjs [desktop|big|land|port|tablet|input|...]
+// Walks through the interface like a player and saves pictures. node tools/ui.mjs [desktop|big|land|port|tablet|input ...] [real]
 import { createRequire } from 'node:module'; import { mkdirSync } from 'node:fs'; import { serve } from './serve.mjs';
 const { chromium } = createRequire(process.env.PW || '/opt/node22/lib/node_modules/')('playwright');
 const want = process.argv.slice(2), out = new URL('../shots/ui/', import.meta.url).pathname; mkdirSync(out, { recursive: true });
@@ -8,9 +8,16 @@ const b = await chromium.launch({ executablePath: process.env.CHROME || '/tmp/ch
 let bad = 0;
 const check = (name, ok, more = '') => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, ok ? '' : more); };
 
+// Flat drawing and no sound, so that a run is quick and tests only the interface. Add `real` for the whole game.
+const plain = async (p) => {
+  await p.route('**/src/render/renderer.js', (r) => r.fulfill({ contentType: 'text/javascript', body: "export { DebugRenderer as Renderer } from './debug.js';" }));
+  await p.route('**/src/audio/audio.js', (r) => r.fulfill({ contentType: 'text/javascript', body: 'export class AudioEngine { async start() {} setLevel() {} frame() {} setVolume() {} suspend() {} resume() {} }' }));
+};
+
 async function page(w, h, touch, query = '') {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: !!touch, isMobile: !!touch, deviceScaleFactor: 1 }), p = await ctx.newPage();
   p.on('pageerror', (e) => { bad++; console.log('PAGE ERROR', e.stack || e.message); }); p.on('console', (m) => { if (m.type() === 'error') { bad++; console.log('console', m.text()); } });
+  if (!want.includes('real')) await plain(p);
   await p.goto(`http://localhost:${port}/${query}`); await p.waitForFunction(() => window.game?.sim);
   return p;
 }
@@ -86,7 +93,26 @@ async function input() {
   await p.context().close();
 }
 
+// ---- places kept, decks in a row, damaged saves, no WebGL ----
+async function saves() {
+  const p = await page(960, 540, false), at = () => p.evaluate(() => window.game.ui.screen?.dataset.name || null), idle = () => p.waitForFunction(() => !window.game.flow.busy && !window.game.ui.screen);
+  const press = async (label) => { await p.locator('.screen button', { hasText: label }).first().click(); };
+  await p.waitForFunction(() => window.game.ui.screen); await press('New game'); await idle(); await p.waitForTimeout(400);
+  const spot = await p.evaluate(async () => { const s = window.game.sim, c = s.creature; c.x += 1.5; const { gainLight } = await import('/src/sim/creature.js'); gainLight(s, 2, 'Nilo Dacanay'); s.flags.probe = 1; s.checkpoint(); window.game.events.push(...s.events); await new Promise((r) => setTimeout(r, 200)); return { x: s.saved.creature.x, mass: s.saved.creature.mass, id: s.level.id }; });
+  await p.reload(); await p.waitForFunction(() => window.game?.ui?.screen); await press('Continue'); await idle(); await p.waitForTimeout(100);
+  const back = await p.evaluate(() => { const s = window.game.sim; return { x: s.creature.x, mass: s.creature.mass, id: s.level.id, flag: s.flags.probe, ttl: s.pickups.every((q) => typeof q.ttl === 'number'), map: s.map instanceof Uint8Array }; });
+  check('a reload goes on from the checkpoint', back.id === spot.id && Math.abs(back.x - spot.x) < 0.6 && back.mass === spot.mass && back.flag === 1 && back.ttl && back.map, JSON.stringify([spot, back]));
+  await p.evaluate(() => { window.game.sim.stats.eaten += 2; window.game.sim.run([['exit', null]]); }); await p.waitForFunction(() => window.game.ui.screen?.dataset.name === 'complete'); check('a finished deck shows its list', true); await press('Go on'); await idle();
+  const next = await p.evaluate(() => ({ id: window.game.sim.level.id, mass: window.game.sim.creature.mass, eaten: window.game.sim.stats.eaten })); check('and leads to the next one with what you are', next.id !== spot.id && next.mass >= spot.mass && next.eaten >= 2, JSON.stringify(next));
+  await p.evaluate(() => { const g = window.game, d = g.flow.decks(); g.flow.startDeck(d[d.length - 1]); }); await idle(); await p.evaluate(() => { window.game.sim.flags['ending.release'] = true; window.game.sim.run([['exit', null]]); }); await p.waitForFunction(() => window.game.ui.screen?.dataset.name === 'ending'); await press('Go on'); check('the last deck ends in the credits', (await at()) === 'credits'); await press('To the surface'); await p.waitForFunction(() => window.game.ui.screen?.dataset.name === 'title'); check('and back at the title nothing is left to continue', (await p.locator('.screen button', { hasText: 'Continue' }).count()) === 0);
+  for (const junk of ['{{{', '{"v":1,"data":{"level":"tank","profile":7,"checkpoint":{"creature":null}}}', '{"v":99}', 'null', '{"v":1,"data":[1,2]}']) { await p.evaluate((j) => { for (const k of ['run', 'settings', 'progress']) localStorage.setItem('with-all-hands.' + k, j); }, junk); await p.reload(); await p.waitForFunction(() => window.game?.ui?.screen); const c = p.locator('.screen button', { hasText: /Continue|New game/ }).first(); await c.click(); await p.waitForFunction(() => !window.game.flow.busy && (!window.game.ui.screen || window.game.ui.screen.dataset.name === 'sure')); check('damaged save ' + junk.slice(0, 24), await p.evaluate(() => Number.isFinite(window.game.sim.creature.x) && window.game.settings.volume.master <= 1)); }
+  await p.context().close();
+  const q = await (await b.newContext({ viewport: { width: 960, height: 540 } })).newPage(); await q.addInitScript(() => { const f = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : f.call(this, t, ...a); }; });
+  await q.goto(`http://localhost:${port}/`); await q.waitForSelector('.screen.error'); check('no WebGL 2: says so', /WebGL 2/.test(await q.textContent('.screen.error'))); await q.screenshot({ path: out + 'error.png' }); await q.context().close();
+}
+
 try {
+  if (want.includes('saves')) await saves();
   if (want.includes('input')) await input();
   for (const n of Object.keys(SIZES)) if (want.includes(n)) await flow(n);
 } finally { await b.close(); close(); }

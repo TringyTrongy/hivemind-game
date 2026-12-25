@@ -41,6 +41,9 @@ export class Captions {
     }
   }
 
+  // The sound of a line starts when the line appears.
+  voice(kind, line, mood, id) { this.game.audio.line?.({ kind, text: line, mood, id }); }
+
   say(key, sim, e) {
     const t = this.words(key, sim, e);
     if (!t) return;
@@ -57,6 +60,7 @@ export class Captions {
     this.bubbles.get(e.id)?.node.remove();
     const loud = (h.fear || 0) > 0.8 || /!/.test(line), node = el('p.bubble' + (loud ? '.loud' : ''), { style: { color: HUES[h.kind] || HUES.hand } }, line);
     if (h.host) node.classList.add('ours');
+    this.voice('bark', line, e.mood, e.id);
     this.talk.append(node); this.bubbles.set(e.id, { node, t: readTime(line), h, w: 0 });
     if (this.bubbles.size > 4) { const [id, b] = this.bubbles.entries().next().value; b.node.remove(); this.bubbles.delete(id); }
   }
@@ -71,7 +75,7 @@ export class Captions {
 
   showPaper(key, t) {
     this.paper.replaceChildren(...paper(t));
-    this.paperT = 5 + readTime(t.lines.join(' ')) * 1.2; this.paper.scrollTop = 0;
+    this.voice('memory', t.lines.join(' '), t.mood); this.paperT = 5 + readTime(t.lines.join(' ')) * 1.2; this.paper.scrollTop = 0;
     if (!this.game.progress.keepsakes.includes(key)) this.game.progress.keepsakes.push(key);
   }
 
@@ -87,7 +91,7 @@ export class Captions {
     if (this.now) put(this.choir, 'show', true);
     if (this.now && (this.now.t -= dt) <= 0) { this.now = null; put(this.choir, 'show', false); this.gap = 0.35; }
     if (this.now || (this.gap = (this.gap || 0) - dt) > 0 || !this.queue.length) return;
-    const n = this.now = this.queue.shift(); n.t = readTime(n.line) + 0.5;
+    const n = this.now = this.queue.shift(); n.t = readTime(n.line) + 0.5; this.voice(n.voice === 'choir' ? 'say' : 'intercom', n.line, n.mood);
     this.choir.className = 'choir ' + (n.voice === 'choir' ? 'ours' : 'theirs') + (n.mood ? ' m-' + n.mood : ''); this.choir._put = {};
     // Our words arrive one by one, as if found.
     let i = 0;
@@ -102,7 +106,7 @@ export class Captions {
     if (this.paNow && (this.paNow.t -= dt) <= 0) { this.paNow = null; put(this.pa, 'show', false); this.paGap = 0.3; }
     if (this.paNow) { this.paNow.shown = Math.min(this.paNow.line.length, this.paNow.shown + dt * 46); put(this.pa.lastChild, 'text', this.paNow.line.slice(0, Math.ceil(this.paNow.shown))); }
     if (this.paNow || (this.paGap = (this.paGap || 0) - dt) > 0 || !this.paQueue.length) return;
-    const n = this.paNow = this.paQueue.shift(); n.t = readTime(n.line) + 1; n.shown = 0;
+    const n = this.paNow = this.paQueue.shift(); n.t = readTime(n.line) + 1; n.shown = 0; this.voice('intercom', n.line);
     this.pa.replaceChildren(el('b', n.who), el('span'));
     put(this.pa, 'show', true);
   }

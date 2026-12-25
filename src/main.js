@@ -21,7 +21,7 @@ const game = {
   sim: null, mode: 'play', manual, paused: true, slow: 1, stop: 0, events: [], levels: LEVELS, canvas, lastInput: null,
   settings: loadSettings(), progress: loadProgress(), renderer: null, audio: new AudioEngine(), input: null, ui: null, flow: null,
   load(id, profile = {}) {
-    const found = LEVELS.find((l) => l.id === id) || LEVELS[0], def = profile.assist?.moreLights ? withMoreLights(found) : found;
+    const def = LEVELS.find((l) => l.id === id) || LEVELS[0];
     this.sim = createSim(def, { profile });
     this.events.push(...this.sim.events);
     this.renderer.setLevel(this.sim); this.audio.setLevel(this.sim);
@@ -41,12 +41,6 @@ const game = {
     this.ui?.measure(); saveSettings(s);
   },
 };
-
-// Assist: start and heal to a bigger body. Up to 4 it stays small enough for pipes.
-function withMoreLights(def) {
-  const more = (n = 3) => (n < 4 ? n + 1 : n + 2);
-  return { ...def, startMass: more(def.startMass), floorMass: more(def.floorMass) };
-}
 
 // Behind the title nobody is steering: it drifts and looks around.
 function dream(sim) {

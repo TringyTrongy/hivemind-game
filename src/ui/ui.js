@@ -73,6 +73,7 @@ export class UI {
     const busy = this.blocking(), title = this.game.mode === 'title';
     this.game.input.setEnabled(!busy && !title); this.game.paused = !title && (!!this.screen || this.scene.on);
     this.root.classList.toggle('menu', !!this.screen);
+    this.game.audio.setVolume('sfx', this.game.settings.volume.sfx * (this.game.paused ? 0.3 : 1)); // the ship is further away while you read
   }
   // The water line sits under the chosen words, and everything below it is ours.
   tide() {

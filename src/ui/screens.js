@@ -85,7 +85,7 @@ export const SCREENS = {
       Sound: () => [lv('Everything', s.volume, 'master'), lv('Music', s.volume, 'music'), lv('Ship and people', s.volume, 'sfx'), lv('Voices', s.volume, 'voice'), on('Write out sounds', s, 'soundCaptions', 'Speech is always written.')],
       Picture: () => [pick('Text size', [[0.85, 'small'], [1, 'normal'], [1.25, 'large'], [1.5, 'largest']], s, 'text'), pick('Detail', [['auto', 'automatic'], [0, 'lowest'], [1, 'low'], [2, 'high'], [3, 'highest']], s, 'quality'), lv('Screen shake', s, 'shake'), on('Flashes', s, 'flashes', 'Lightning, gunfire, the red edge.'), on('High contrast', s, 'contrast', 'Outlines on people and things you can use.'), document.fullscreenEnabled ? toggle('Full screen', () => !!document.fullscreenElement, () => ui.fullscreen()) : null],
       Controls: () => [pick('Reach', holds, s, 'reach'), pick('Thread', holds, s, 'thread'), pick('Dim', holds, s, 'dim'), pick('Sensitivity', [[0.6, 'low'], [0.8, 'lower'], [1, 'normal'], [1.3, 'higher'], [1.7, 'high']], s, 'sensitivity'), on('Vibration', s, 'vibrate'), ...keyRows(ui)],
-      Assist: () => [on('Nothing hurts', s.assist, 'noDamage'), on('Half the harm', s.assist, 'soft'), on('Slower crew', s.assist, 'slowCrew'), on('Extra lights', s.assist, 'moreLights', 'One or two more on every deck, from the next deck or restart.'), el('p.note', labels('settings.assistNote') || '')],
+      Assist: () => [on('Nothing hurts', s.assist, 'noDamage'), on('Half the harm', s.assist, 'soft'), on('Slower crew', s.assist, 'slowCrew'), on('Extra lights', s.assist, 'extraLights', 'Two more, from the next nest or deck.'), el('p.note', labels('settings.assistNote') || '')],
     };
     const body = el('div.rows'), names = Object.keys(tabs), bar = el('div.tabs', names.map((n) => el('button.tab', { type: 'button', onclick: () => show(n, true) }, n)));
     const show = (n, keep) => { tab = n; body.replaceChildren(...tabs[n]().filter(Boolean)); [...bar.children].forEach((b, i) => { b.classList.toggle('on', names[i] === n); b.setAttribute('aria-pressed', names[i] === n); }); body.scrollTop = 0; if (keep) bar.children[names.indexOf(n)].focus(); };
@@ -98,7 +98,7 @@ export const SCREENS = {
 
   credits(ui, { ending } = {}) {
     let lines = [];
-    try { lines = text('credits', {}).lines.map((l) => (typeof l === 'string' ? l : l.text)).filter((l) => l && l !== 'credits'); } catch { /* the fallback below */ }
+    try { lines = text('credits', {}).lines.map((l) => (typeof l === 'string' ? l : l.text)).filter((l) => l && !/^(credits|with all hands)$/i.test(l)); } catch { /* the fallback below */ }
     if (!lines.length) lines = ['Everything you saw and heard was made by code, in your browser.', 'Light, water and the body are drawn with three.js.', 'No crew were kept.'];
     return sheet('credits', head('With all hands'), el('div.roll', lines.map((l) => el('p', l))), ending ? item('To the surface', () => ui.game.flow.title()) : back(ui));
   },

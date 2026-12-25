@@ -43,4 +43,6 @@ export function assistShot(sim, h, angle, cone = 0.3) {
   return best;
 }
 
+// The robot you fly through its pilot, if any. It is aimed from its own middle.
+export const drivenRov = (sim) => (sim.control.rov ? sim.byId(sim.control.rov) : null);
 export const drivenHost = (sim) => (sim.control.mode === 'body' ? null : sim.byId(sim.control.id) || sim.hosts()[0] || null);

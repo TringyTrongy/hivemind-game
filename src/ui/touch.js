@@ -137,17 +137,17 @@ export class Touch {
     put(this.base, 'show', on && !!s);
     if (s) { put(this.base, 'transform', `translate(${s.ox}px,${s.oy}px)`); const dx = s.x - s.ox, dy = s.y - s.oy, k = Math.min(1, STICK / (Math.hypot(dx, dy) || 1)); put(this.base.firstChild, 'transform', `translate(${dx * k}px,${dy * k}px)`); }
     put(this.tip, 'show', on && !!f && f.moved); if (f) put(this.tip, 'transform', `translate(${f.x}px,${f.y - f.lift}px)`);
-    put(this.buttons.thread.parentNode, 'show', on && !host); put(this.buttons.use.parentNode, 'show', on && host);
+    put(this.buttons.thread.parentNode, 'show', on && !host); const crowd = !!sim.crowd; put(this.buttons.use.parentNode, 'show', on && host);
     if (!on || sim.tick % 6) return;
     const cr = sim.creature, has = (n) => sim.has(n), can = (name, owned, usable) => { put(this.buttons[name], 'show', owned); put(this.buttons[name], '.off', !usable); };
     if (host) {
       const h = drivenHost(sim), n = sim.hosts().length;
-      can('use', true, true); can('fire', !!h?.weapon, true); can('release', true, true); can('cycle', true, true); can('all', n > 1, true);
+      can('use', true, true); can('fire', !!h?.weapon || !!sim.control.rov, true); can('release', !sim.playAs, true); can('cycle', !sim.playAs, true); can('all', n > 1, true);
     } else {
       const n = sim.humans.reduce((a, h) => a + (h.host ? 1 : 0), 0);
       can('thread', has('thread'), cr.mass > 1 && n < sim.maxThreads() && !!(cr.thread || nearestTarget(sim, { forThread: true })));
       can('surge', has('surge'), cr.energy >= 0.34); can('dim', has('dim'), cr.energy > 0.05); can('hum', true, cr.hum > 1.2);
-      can('shed', tightPipeNear(sim), cr.mass > 1); can('minds', n > 0, true);
+      can('shed', crowd ? n > 0 : tightPipeNear(sim), cr.mass > 1); put(this.buttons.shed.lastChild, 'text', crowd ? 'let go' : 'shed'); can('minds', n > 0, true);
     }
   }
 }
