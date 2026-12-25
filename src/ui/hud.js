@@ -45,7 +45,7 @@ export class Hud {
     put(this.saved, 'show', playing && this.savedT > 0);
     this.edges(sim, view, playing);
     if (!playing) { put(this.tag, 'show', false); put(this.host, 'show', false); put(this.minds, 'show', false); put(this.objective, 'show', false); put(this.nope, 'show', false); return; }
-    put(this.objective, 'show', true); put(this.objective, '.faint', this.objT < 0);
+    put(this.objective, 'show', this.game.input.device !== 'touch' || sim.control.mode === 'body'); put(this.objective, '.faint', this.objT < 0);
     const body = sim.control.mode === 'body';
     if (this.game.settings.contrast) this.outlines(sim, view);
     this.wayHome(sim, view, dt); this.showNo(view, dt);
@@ -167,9 +167,9 @@ export class Hud {
   }
   bodyPointer(sim, view) { const cr = sim.creature; this.pointer(view, cr.x, cr.y, this.hurt > 0.05 ? WARM : COLD, this.hurt > 0.05 ? 1 : 0.5); }
 
-  // The rim of the picture tells you the body is being hurt, above all while you are looking through someone else.
+  // The picture itself reddens when the body is hurt; this adds to it while you are looking through someone else.
   edges(sim, view, playing) {
-    const away = sim.control.mode !== 'body', a = playing ? this.hurt * (away ? 1 : 0.55) * (this.game.settings.flashes ? 1 : 0.35) : 0;
+    const away = sim.control.mode !== 'body', a = playing && away ? this.hurt * 0.7 * (this.game.settings.flashes ? 1 : 0.35) : 0;
     put(this.edge, 'opacity', a.toFixed(2));
   }
 
