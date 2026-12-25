@@ -6,9 +6,9 @@ import { LEVELS } from '../src/levels/index.js';
 import { playLevel } from './bot.mjs';
 
 const args = process.argv.slice(2), has = (n) => args.includes('--' + n), arg = (n, d) => { const i = args.indexOf('--' + n); return i < 0 ? d : args[i + 1]; };
-const ids = has('all') ? LEVELS.map((l) => l.id).filter((id) => id !== 'test') : args.filter((a, i) => !a.startsWith('-') && !['--seeds', '--record', '--mass', '--limit', '--way'].includes(args[i - 1]));
-if (!ids.length) { console.log('usage: node tools/play.mjs <level id>|--all [--sloppy] [--seeds n] [-v] [--record file.json] [--mass n] [--way name]\nlevels: ' + LEVELS.map((l) => l.id).join(', ')); process.exit(1); }
-const seeds = has('sloppy') ? +arg('seeds', 5) : 1, verbose = args.includes('-v');
+const ids = has('all') ? LEVELS.map((l) => l.id).filter((id) => id !== 'test') : args.filter((a, i) => !a.startsWith('-') && !['--seeds', '--record', '--mass', '--limit', '--way', '--hand'].includes(args[i - 1]));
+if (!ids.length) { console.log('usage: node tools/play.mjs <level id>|--all [--sloppy [--hand 2]] [--seeds n] [-v] [--record file.json] [--mass n] [--way name]\nlevels: ' + LEVELS.map((l) => l.id).join(', ')); process.exit(1); }
+const hand = has('sloppy') ? +arg('hand', 1) : 0, seeds = has('sloppy') ? +arg('seeds', 5) : 1, verbose = args.includes('-v');
 let bad = 0;
 
 for (const id of ids) {
@@ -17,7 +17,7 @@ for (const id of ids) {
   // Every list a walk file exports is a way to play the deck; `walkthrough` is the main one.
   for (const [way, plan] of Object.entries(walk).filter(([k, v]) => Array.isArray(v) && (!arg('way', null) || k === arg('way')))) for (let n = 1; n <= seeds; n++) {
     const record = arg('record', null) ? [] : null, profile = arg('mass', null) ? { mass: +arg('mass') } : {};
-    const rep = playLevel(def, plan, { sloppy: has('sloppy') ? 1 : 0, seed: n, simSeed: has('sloppy') ? 6 + n : 7, profile, limit: +arg('limit', 1500), record, log: verbose ? console.log : null });
+    const rep = playLevel(def, plan, { sloppy: hand, seed: n, simSeed: has('sloppy') ? 6 + n : 7, profile, limit: +arg('limit', 1500), record, log: verbose ? console.log : null });
     if (!rep.ok) bad++;
     const kinds = Object.entries(rep.byKind).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ');
     console.log(`${rep.ok ? 'PASS' : 'FAIL'} ${id}${way === 'walkthrough' ? '' : ' (' + way + ')'}${has('sloppy') ? ' sloppy #' + n : ''}  ${(rep.t / 60).toFixed(1)} min  eaten ${rep.stats.eaten}/${rep.sim.humans.length}  threaded ${rep.stats.threaded}  memories ${rep.stats.memories.length}  damage ${rep.damage.toFixed(1)}${kinds ? ' (' + kinds + ')' : ''}  deaths ${rep.deaths.length}  mass at end ${rep.mass}${rep.ok ? '  -> ' + rep.exit : ''}`);

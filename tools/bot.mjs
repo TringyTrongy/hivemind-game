@@ -254,7 +254,7 @@ export class Bot {
     for (let tries = 0; tries < 10 && !h.host; tries++) {
       if (!h.alive || h.gone) throw new Stuck(id + ' is dead');
       yield* this.within(head, C.threadRange - 0.6, id);
-      for (let t = 0; t < 1.6 && !h.host; t += DT) { const p = head(); yield this.base({ thread: true, ax: p.x, ay: p.y }); if (t > 0.3 && !this.cr.thread && !h.host) break; }
+      for (let t = 0; t < 1.6 + this.lag && !h.host; t += DT) { const p = head(); yield this.base({ thread: true, ax: p.x, ay: p.y }); if (t > 0.3 + this.lag * 2 && !this.cr.thread && !h.host) break; }
       for (let t = 0; t < 0.1 && !h.host; t += DT) yield this.base({});
     }
     if (!h.host) throw new Stuck('could not thread ' + id + ' (mass ' + this.cr.mass + ', minds ' + this.sim.hosts().length + ')');

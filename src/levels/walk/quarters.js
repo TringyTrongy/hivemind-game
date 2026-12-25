@@ -32,7 +32,7 @@ export const claws = [
   ['grab', 'laundryVent'], ['goto', 'nest1'], ['grab', 'linenIn'], ['grab', 'linenVent'], ['eat', 'linen'],
   ['shed'], ['goto', 46, 29], ['grab', 'passageVent'], ['goto', 'nest2'], ['maybe', ['eat', 'relief']],
   ['goto', 57, 26], ['ambush', 'hollis', turned('hollis', -1, 30, 50)], ['maybe', ['eat', 'farida']], ['grab', 'corrVentB'], ['goto', 'nest3'],
-  ['grab', 'messVent'], ['grab', 'messA'], ['grab', 'messB'], ['grab', 'messC'], ['maybe', ['eat', 'guestB']], ['grab', 'hoodVent'], ['grab', 'hood'], ['eat', 'steward'], ['maybe', ['eat', 'potwash']], ['use', 'damperLever'], ['wait', 'open:damper'], ['grab', 'nookVent'], ['grab', 'nookTop'], ['goto', 'nest4'],
+  ['grab', 'messVent'], ['grab', 'messA'], ['grab', 'messB'], ['grab', 'messC'], ['maybe', ['eat', 'guestB']], ['maybe', ['grab', 'hoodVent']], ['grab', 'hood'], ['eat', 'steward'], ['maybe', ['eat', 'potwash']], ['use', 'damperLever'], ['wait', 'open:damper'], ['grab', 'nookVent'], ['grab', 'nookTop'], ['goto', 'nest4'],
   ...byForce,
 ];
 
