@@ -42,7 +42,7 @@ html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; 
 
 .lesson { position: absolute; left: 50%; bottom: calc(1.9em + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: .6em; white-space: nowrap; opacity: 0; transition: opacity .35s; font: 400 1.12em/1.3 var(--self); letter-spacing: .09em; color: var(--ghost); text-shadow: 0 0 .9em rgba(90, 200, 240, .7), 0 1px 3px #000, 0 0 3px #000; }
 .lesson.show { opacity: 1; } .lesson small { font-size: .8em; opacity: .6; }
-[data-device="touch"] .lesson { bottom: auto; top: calc(3.4em + env(safe-area-inset-top)); }
+[data-device="touch"] .lesson { bottom: auto; top: calc(5em + env(safe-area-inset-top)); }
 
 .choir { position: absolute; left: 50%; bottom: calc(5.4em + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(40em, 86vw); text-align: center; opacity: 0; transition: opacity .5s; text-wrap: balance; }
 .choir.show { opacity: 1; }
@@ -90,7 +90,7 @@ html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; 
 #ui .topkeys button { pointer-events: auto; width: 46px; height: 46px; display: grid; place-items: center; color: var(--ivory); opacity: .8; filter: drop-shadow(0 1px 2px #000); } .topkeys svg { width: 26px; }
 [data-device="touch"] .minds { bottom: auto; top: calc(4.2em + env(safe-area-inset-top)); }
 [data-device="touch"] .host { bottom: auto; top: calc(3em + env(safe-area-inset-top)); padding: .4em .7em; font-size: .92em; background: rgba(8, 14, 16, .5); } [data-device="touch"] .can { display: none; }
-[data-device="touch"] .corner { max-width: 15em; }
+[data-device="touch"] .paper { right: auto; left: calc(1.3em + env(safe-area-inset-left)); top: calc(5em + env(safe-area-inset-top)); max-height: 60vh; font-size: .84em; } [data-device="touch"] .corner { max-width: 15em; }
 
 /* ---- cards and black ---- */
 .menu .deckcard { visibility: hidden; } .deckcard { position: absolute; left: calc(7vw + env(safe-area-inset-left)); bottom: 21%; opacity: 0; pointer-events: none; }

@@ -5,7 +5,7 @@ import { ICONS } from './glyphs.js';
 
 const STICK = 54, LIFT = 46; // pixels: stick radius, and how far above the finger the tip sits so that you can see it
 // Buttons sit on an arc around the resting thumb: [name, label, degrees, radius]. Same place every time.
-const BODY = [['thread', 'thread', 40, 62], ['surge', 'surge', 78, 142], ['dim', 'dim', 12, 142], ['hum', 'hum', 45, 158], ['shed', 'shed', 90, 222], ['minds', 'minds', 64, 226, 'cycle']];
+const BODY = [['thread', 'thread', 40, 62], ['surge', 'surge', 78, 142], ['dim', 'dim', 45, 158], ['hum', 'hum', 12, 142], ['shed', 'shed', 90, 222], ['minds', 'minds', 64, 226, 'cycle']];
 const HOST = [['use', 'use', 40, 62], ['fire', 'fire', 78, 142], ['release', 'let go', 8, 150], ['cycle', 'next', 46, 160], ['all', 'together', 28, 222]];
 
 // Thumbs: the left one moves, the right one takes hold of things, buttons for the rest.
@@ -23,7 +23,7 @@ export class Touch {
   }
 
   makeButtons(list, cls) {
-    return el('div.arc.' + cls, list.map(([name, label, deg, r, action = name]) => {
+    return el('div.arc.for-' + cls, list.map(([name, label, deg, r, action = name]) => {
       const a = (deg * Math.PI) / 180, id = 'Touch:' + action;
       const b = el('button.tb', { 'data-name': name, 'aria-label': label, tabindex: '-1', html: ICONS[name] + `<i>${label}</i>`, style: { right: `calc(${Math.round(Math.cos(a) * r)}px * var(--thumb) + 18px)`, bottom: `calc(${Math.round(Math.sin(a) * r)}px * var(--thumb) + 14px)` } });
       const up = (e) => {

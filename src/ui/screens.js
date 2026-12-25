@@ -136,6 +136,6 @@ function keyRows(ui) {
   }
   rows.push(item('Keys as they were', () => { s.keys = {}; ui.game.applySettings(); ui.screen.redo?.(); }));
   rows.push(el('p.note', 'Mouse: hold left to flow toward the cursor, hold right to reach, wheel to thread. On a trackpad, reach with the key or with Ctrl and click.'));
-  rows.push(el('p.note', 'Touch: the left thumb moves. Touch and hold something to take it, drag to swing, flick to throw, keep still to draw a person in.'));
+  rows[ui.game.input.device === 'touch' ? 'unshift' : 'push'](el('p.note', 'Touch: the left thumb moves. Touch and hold something to take it, drag to swing, flick to throw, keep still to draw a person in.'));
   return rows;
 }
