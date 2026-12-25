@@ -208,7 +208,7 @@ class Sim {
   }
   save() {
     const { x, y, mass, spent, lights } = this.creature, plain = (list) => structuredClone(list.map((o) => ({ ...o, do: undefined, undo: undefined })));
-    return { t: this.t, creature: { x, y, mass: mass + spent, lights: structuredClone(lights) }, humans: plain(this.humans), props: plain(this.props), doors: plain(this.doors), devices: plain(this.devices), lamps: plain(this.lamps), hazards: plain(this.hazards), movers: plain(this.movers), nests: plain(this.nests), rovs: plain(this.rovs), waters: plain(this.waters), pickups: plain(this.pickups.filter((p) => p.kind !== 'wisp')), flags: { ...this.flags }, rules: this.rules.map((r) => [r.done, r.was]), waiting: structuredClone(this.waiting), powers: [...this.powers], objective: this.objective, stats: structuredClone(this.stats), alarm: this.alarm, engine: this.engine, map: this.map.slice(), lastNest: this.lastNest, rng: this.rng.state() };
+    return { t: this.t, creature: { x, y, mass: mass + spent, lights: structuredClone(lights) }, humans: plain(this.humans), props: plain(this.props), doors: plain(this.doors), devices: plain(this.devices), lamps: plain(this.lamps), hazards: plain(this.hazards), movers: plain(this.movers), nests: plain(this.nests), rovs: plain(this.rovs), waters: plain(this.waters), pickups: plain(this.pickups.filter((p) => p.kind !== 'wisp')), flags: { ...this.flags }, rules: this.rules.map((r) => [r.done, r.was]), waiting: structuredClone(this.waiting), powers: [...this.powers], objective: this.objective, goal: this.goal, stats: structuredClone(this.stats), alarm: this.alarm, engine: this.engine, map: this.map.slice(), lastNest: this.lastNest, rng: this.rng.state() };
   }
   load(s) {
     s = structuredClone(s);
@@ -219,7 +219,7 @@ class Sim {
     for (const p of this.props) p.held = false;
     this.flags = s.flags; s.rules.forEach(([d, w], i) => { if (this.rules[i]) { this.rules[i].done = d; this.rules[i].was = w; } });
     const deaths = this.stats.deaths;
-    this.waiting = s.waiting; this.powers = s.powers; this.objective = s.objective; this.stats = { ...s.stats, deaths }; this.alarm = s.alarm; this.engine = s.engine; this.map = s.map; this.lastNest = s.lastNest; this.t = s.t; this.shots = [];
+    this.waiting = s.waiting; this.powers = s.powers; this.objective = s.objective; this.goal = s.goal; this.stats = { ...s.stats, deaths }; this.alarm = s.alarm; this.engine = s.engine; this.map = s.map; this.lastNest = s.lastNest; this.t = s.t; this.shots = [];
     this.creature = makeCreature(this, s.creature.x, s.creature.y, s.creature.mass); this.creature.lights = s.creature.lights;
     const floor = this.level.floorMass || C.startMass;
     if (this.creature.mass < floor) setMass(this, this.creature, floor);

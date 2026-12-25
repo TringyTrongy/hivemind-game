@@ -13,6 +13,6 @@ export class Actors {
     this.parts = [this.people, this.props, this.creature, this.fx];
   }
   setLevel(sim) { for (const p of this.parts) p.setLevel(sim); }
-  frame(sim, events, dt, view) { for (const p of this.parts) p.frame(sim, events, dt, view); }
+  frame(sim, events, dt, view) { this.creature.group.visible = !sim.creature.hidden; for (const p of this.parts) p.frame(sim, events, dt, view); }
   dispose() { for (const p of this.parts) p.dispose(); }
 }

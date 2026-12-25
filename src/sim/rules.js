@@ -70,6 +70,7 @@ const ACTIONS = {
   bark: (s, id, key) => { const h = s.byId(id); if (h && h.alive) { h.bark = { key, text: null, t: 4 }; s.emit('bark', h.x, h.y - h.h, { id, key }); } },
   intercom: (s, key) => s.emit('intercom', ...here(s), { key }),
   objective: (s, key) => { s.objective = key; s.emit('objective', ...here(s), { key }); },
+  goal: (s, id) => { s.goal = id || null; }, // where the hum points
   give: (s, what) => { if (!s.powers.includes(what)) s.powers.push(what); s.emit('give', ...here(s), { what }); },
   water: (s, id, level, rate) => { const w = s.byId(id); if (w) { w.target = level; w.rate = rate; s.emit('water', (w.x0 + w.x1) / 2, w.level, { id }); } },
   flag: (s, name, v) => { s.flags[name] = v === undefined ? true : v; s.emit('flag', ...here(s), { name }); },
