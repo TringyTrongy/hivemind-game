@@ -64,7 +64,7 @@ const dress = [
   // Tween deck.
   deco('tarp', 75, 7, 5, 4), deco('cargo', 71, 13, 4, 3), deco('crates', 81, 13, 4, 3, text('RATIONS')), deco('barrels', 110.5, 13, 3, 2), deco('winch', 88, 13, 2, 2), deco('stripes', 94, 13, 8, 1), deco('chain', 92, 8, 1, 5), deco('chain', 97, 9, 1, 6), deco('lifering', 101, 7), deco('rail', 86, 8, 14, 1), deco('rail', 106, 8, 12, 1), deco('sign', 124, 11, 5, 1, text('CHAMBER')), deco('arrow', 126.6, 9.8), deco('window', 119, 11, 4, 2), deco('shelf', 64, 13, 3, 4), deco('crib', 63, 13),
   // The chamber where it is quiet.
-  deco('tank', 136.5, 9, 4, 3, { z: -1.6 }), deco('gauges', 133, 6.4, 2, 1), deco('cot', 135.5, 9, 2, 1), deco('photo', 138.3, 6.2), deco('cross', 131, 6), deco('candles', 137.8, 9), deco('chair', 133.4, 9),
+  deco('bell', 132.8, 9, 3, 3), deco('gauges', 133, 6.4, 2, 1), deco('cot', 135.5, 9, 2, 1), deco('photo', 138.3, 6.2), deco('cross', 131, 6), deco('candles', 137.8, 9),
 ];
 
 export default {
@@ -99,7 +99,7 @@ export default {
     lamp('a1', 'arc', 70.6, 23.4, { aim: 1.35, sweep: 0.3, period: 9, cone: 0.24, r: 22, circuit: 'arcs' }), lamp('a2', 'arc', 84, 25.3, { aim: 1.57, sweep: 0.6, period: 11, cone: 0.24, r: 22, circuit: 'arcs' }), lamp('a3', 'arc', 101.5, 25.3, { aim: 1.57, sweep: 0.3, period: 8, cone: 0.26, r: 23, circuit: 'arcs' }),
     lamp('l5', 'cage', 66, 18.5, { r: 7 }), lamp('l6', 'cage', 100, 16, { r: 6 }),
     lamp('l11', 'cage', 113, 21.5, { r: 5 }), lamp('b1', 'arc', 126.4, 43.2, { aim: Math.PI + 0.02, cone: 0.17, r: 19, circuit: 'trunklamp' }), lamp('l15', 'cage', 131, 28, { r: 9 }), lamp('l16', 'red', 157, 40, { r: 6 }), lamp('l7', 'flood', 129, 16.6, { aim: 0.6, r: 14 }), lamp('l8', 'bulb', 154.5, 16.8, { r: 6 }), lamp('a4', 'arc', 158, 28.6, { aim: 2.45, sweep: 0.35, period: 8, cone: 0.25, r: 20, circuit: 'sumplamp' }),
-    lamp('a5', 'arc', 86, 12.3, { aim: 0, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a6', 'arc', 102, 12.3, { aim: Math.PI, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a7', 'arc', 108, 3.6, { aim: 2.2, sweep: 0.6, period: 7, cone: 0.24, r: 14, circuit: 'tier3' }), lamp('l9', 'flood', 126, 3.6, { aim: 2.6, r: 15 }), lamp('l10', 'red', 80, 3.6, { r: 7 }),
+    lamp('a5', 'arc', 86, 12.3, { aim: 0, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a6', 'arc', 102, 12.3, { aim: Math.PI, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a7', 'arc', 108, 3.6, { aim: 2.2, sweep: 0.6, period: 7, cone: 0.24, r: 14, circuit: 'tier3' }), lamp('l17', 'bulb', 137.4, 4.7, { r: 6 }), lamp('l9', 'flood', 126, 3.6, { aim: 2.6, r: 15 }), lamp('l10', 'red', 80, 3.6, { r: 7 }),
     // Hands-on things
     device('panel', 'booth.lamps', 77.4, 18.8, 'ARC LAMPS', [['toggle', 'arcs'], ['flag', 'lampsout']]), device('panel', 'booth.rov', 80, 18.8, 'BISCUIT', []), device('panel', 'booth.door', 82.8, 18.8, 'PUMP ROOM DOORS', [['flag', 'pumpopen'], ['open', 'bk'], ['open', 'pd']]),
     device('breaker', 'brk.arcs', 90, 22.6, 'ARC LAMPS', [['toggle', 'arcs'], ['flag', 'lampsout']]), device('panel', 'lock.door', 109.5, 22.6, 'BULKHEAD', [['flag', 'pumpopen'], ['open', 'bk']]), device('valve', 'wheel', 104.4, 40, 'BULKHEAD', [['flag', 'pumpopen'], ['open', 'bk']]),

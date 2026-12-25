@@ -66,7 +66,7 @@ export default {
     glow('frame1', 25, 101.5, 6, 'frame'), glow('frame2', 23, 103, 4, 'frame', violet), glow('frame3', 27.4, 103, 4, 'frame', pale),
     device('touch', 'hook', 25, 103, 'HOOK THE LINE ON', [['flag', 'hooked']], { once: true, w: 3, h: 3 }),
     // Things that went down before him.
-    deco('chain', 14, 8, 1, 6), deco('anchor', 24, 34, 3, 3), deco('rocks', 9, 34, 4, 2), deco('rocks', 36, 34, 3, 2), deco('buoy', 32, 34, 2, 2), deco('buckets', 19, 34), deco('bottles', 28.5, 34),
+    deco('chain', 14, 8, 1, 6), deco('anchor', 24, 35, 3, 3), deco('rocks', 9, 34, 4, 2), deco('rocks', 36, 34, 3, 2), deco('buoy', 32, 34, 2, 2), deco('buckets', 19, 35), deco('bottles', 28.5, 34),
     deco('wreck', 35, 56, 15, 9), deco('porthole', 32, 52), deco('porthole', 39, 52), deco('telegraph', 37.5, 56, 1, 2), deco('net', 31, 48, 3, 3), deco('stain', 40, 53, 2, 2), deco('chair', 38.6, 56), deco('boots', 32.4, 56), deco('table', 34, 56, 2, 1),
     deco('vents', 13, 79, 4, 5), deco('vents', 19.5, 79, 3, 3), deco('bones', 29, 79, 8, 3), deco('rocks', 38, 79, 3, 2),
     deco('rocks', 52, 105, 5, 2), deco('rocks', 38, 105, 3, 2), deco('frame', 25, 105, 6, 5, { text: 'H-8' }), deco('growth', 25, 105, 7, 6), deco('growth', 31, 105, 3, 2), deco('colony', 8, 120, 14, 36, { z: -4 }),
