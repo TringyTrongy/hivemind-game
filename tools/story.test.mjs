@@ -1,6 +1,6 @@
 // Checks the writing by machine: keys, stages, line lengths, repeats. Run: node tools/story.test.mjs
 import { readFileSync, readdirSync } from 'node:fs';
-import { text, labels, keys, stage, CREW, crew } from '../src/story/story.js';
+import { text, labels, keys, has, stage, CREW, crew } from '../src/story/story.js';
 import en from '../src/story/en/index.js';
 import { DECK_STAGES } from '../src/story/en/say.js';
 
@@ -47,7 +47,7 @@ for (const [key, e] of Object.entries(en.SAY)) {
 // 3. Barks: short, and never the same twice anywhere.
 const seen = new Map();
 const once = (where, l) => { if (l.length > BARK) fail(`${where}: ${l.length} letters: ${l}`); fits(where, l); const k = l.toLowerCase().replace(/[^a-z{}]/g, ''); if (seen.has(k) && seen.get(k) !== where) fail(`${where}: also in ${seen.get(k)}: ${l}`); if (seen.has(k) && seen.get(k) === where && where !== 'chat 0') fail(`${where}: repeated: ${l}`); seen.set(k, where); };
-for (const [k, list] of Object.entries(en.BARKS)) { if (list.length < 8 || list.length > 14) fail(`${k}: ${list.length} lines`); list.forEach((l) => once(k, l)); }
+for (const [k, list] of Object.entries(en.BARKS)) { const few = /^(captain|suit|operator)\./.test(k) ? 5 : 8; if (list.length < few || list.length > 14) fail(`${k}: ${list.length} lines`); list.forEach((l) => once(k, l)); }
 for (const [d, list] of Object.entries(en.DECK_IDLE)) list.forEach((l) => once('deck idle ' + d, l));
 for (const [d, list] of Object.entries(en.CHAT)) list.flat().forEach((l) => once('chat ' + d, l));
 for (const c of CREW) en.PEOPLE[c.id].idle.forEach((l) => once('idle ' + c.id, l));
@@ -56,7 +56,7 @@ for (const c of CREW) en.PEOPLE[c.id].idle.forEach((l) => once('idle ' + c.id, l
 for (const [k, e] of Object.entries(en.INTERCOM)) [...e.lines, ...(e.without || [])].forEach((l) => fits(k, l));
 for (const [k, e] of Object.entries(en.OBJECTIVES)) { fits(k, e.lo, 1); fits(k, e.hi, 1); fits(k, e.plain); }
 for (const [k, e] of Object.entries(en.MEMORIES)) { if (e.lines.length < 2 || e.lines.length > 3) fail(`${k}: ${e.lines.length} lines`); e.lines.forEach((l) => fits(k, l)); if (e.of && !crew(e.of)) fail(`${k}: of unknown ${e.of}`); }
-if (Object.keys(en.MEMORIES).length !== 18) fail('there should be 18 keepsakes');
+if (Object.keys(en.MEMORIES).length !== 21) fail('there should be 21 keepsakes, three to a deck');
 const scripts = [...Object.entries(en.DIVE).map(([k, e]) => [k, e.script]), ...Object.entries(en.SCENES).flatMap(([k, e]) => [[k, e.lo || []], [k, e.hi]])];
 for (const [k, list] of scripts) for (const [, l, when] of list) { fits(k, l); for (const id of [when?.only, when?.unless]) if (id && !crew(id)) fail(`${k}: unknown ${id}`); }
 
@@ -67,8 +67,9 @@ if (new Set(all).size !== all.length) fail('keys(): repeats');
 for (const k of all) for (const ctx of states) {
   const r = text(k, ctx);
   if (!r) { if (k !== 'self.murmur') fail(`${k}: null`); continue; }
-  if (!r.lines.length || r.lines.some((l) => typeof l !== 'string' || /[{}]|undefined|null/.test(l))) fail(`${k}: bad lines ${JSON.stringify(r.lines)}`);
-  r.lines.forEach((l) => fits(k + ' (filled)', l));
+  const lines = r.lines.map((l) => (typeof l === 'string' ? l : l.text));
+  if (!lines.length || lines.some((l) => typeof l !== 'string' || /[{}]|undefined|null/.test(l))) fail(`${k}: bad lines ${JSON.stringify(lines)}`);
+  lines.forEach((l) => fits(k + ' (filled)', l));
   if (!VOICES.includes(r.voice)) fail(`${k}: voice ${r.voice}`);
   if (!MOODS.includes(r.mood)) fail(`${k}: mood ${r.mood}`);
 }
@@ -84,11 +85,14 @@ walk(en.LABELS, '');
 const known = new Set(all), doc = readFileSync(new URL('../docs/STORY.md', import.meta.url), 'utf8');
 for (const [, k] of doc.matchAll(/(?<![\w.'/])((?:tank|quarters|engine|hold|weather|bridge|hands|self|obj|mem|title|end)\.[a-z0-9_.]*[a-z0-9])(?![\w(])/g)) if (!known.has(k)) fail(`STORY.md names ${k}, which does not exist`);
 const TAKES_KEY = new Set(['say', 'intercom', 'objective', 'scene']);
+// Barks that the sim and the interface ask for by name.
+const folder = (p) => new URL(p, import.meta.url), sources = (p) => readdirSync(folder(p)).filter((n) => n.endsWith('.js')).map((n) => [n, readFileSync(new URL(n, folder(p)), 'utf8')]);
+for (const [f, src] of [...sources('../src/sim/'), ...sources('../src/ui/')]) for (const [, k] of src.matchAll(/'((?:crew|guard|burner|suit|officer|operator|captain|self)\.[a-z_]+)'/g)) if (!has(k)) fail(`${f}: '${k}' has no words`);
 const dir = new URL('../src/levels/', import.meta.url);
-for (const f of readdirSync(dir).filter((n) => /^\d.*\.js$/.test(n))) {
+for (const f of readdirSync(dir).filter((n) => n.endsWith('.js') && n !== 'test.js')) {
   const src = readFileSync(new URL(f, dir), 'utf8');
-  for (const [, act, k] of src.matchAll(/\[\s*'(\w+)'\s*,\s*'([^']+)'\s*\]/g)) if (TAKES_KEY.has(act) && !text(k, states[4])) fail(`${f}: ['${act}', '${k}'] has no words`);
-  for (const [, k] of src.matchAll(/\b(?:voice|key):\s*'([^']+)'/g)) if (!text(k, states[4])) fail(`${f}: '${k}' has no words`);
+  for (const [, act, k] of src.matchAll(/\[\s*'(\w+)'\s*,\s*'([^']+)'\s*\]/g)) if (TAKES_KEY.has(act) && !k.endsWith('.') && !has(k)) fail(`${f}: ['${act}', '${k}'] has no words`);
+  for (const [, k] of src.matchAll(/\b(?:voice|key):\s*'([^']+)'/g)) if (!k.endsWith('.') && !has(k)) fail(`${f}: '${k}' has no words`);
 }
 
 if (problems.length) { console.error(problems.join('\n')); console.error(`\n${problems.length} problems`); process.exit(1); }

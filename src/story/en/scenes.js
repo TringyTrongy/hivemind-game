@@ -1,5 +1,6 @@
-// Longer pieces. A line is [who, text] or [who, text, { only, unless }], where only/unless name someone
-// already taken. {n} is a number in words, {n1}.. are names. A line whose names are missing is left out.
+// Longer pieces. A line is [who, text] or [who, text, when]. `when` can hold only/unless (someone already
+// taken, by id) and with/without (a count that is known). {n} is everyone inside, in words, {alive} who was left
+// aboard, {n1}.. are names. A line with something missing is left out.
 const WE = 'We', NONE = null;
 
 // The dive, in beats by depth: `dive.1` to `dive.12`. The whole script is also the scene `dive`.
@@ -61,7 +62,7 @@ export const SCENES = {
   },
 
   'end.hold': {
-    mood: 'tender', lo: null,
+    mood: 'tender',
     hi: [
       [NONE, 'The water closes over the last of them.'],
       [NONE, 'They hold their breath, from habit. Then they stop.'],
@@ -71,10 +72,15 @@ export const SCENES = {
       [WE, '{n}, we say. There are {n} of us.'],
       [NONE, 'It has only ever had the one word.'],
       [WE, 'We have brought it all of ours.'],
+      [NONE, '{n} voices.'],
+      [NONE, '{n1}. {n2}. {n3}.'],
+      [NONE, '{n4}. {n5}. {n6}.'],
+      [NONE, 'M.V. Perpetua. Lost with all hands.'],
+      [WE, 'Not lost.'],
     ],
   },
   'end.letgo': {
-    mood: 'sad', lo: null,
+    mood: 'sad',
     hi: [
       [NONE, 'The last thread comes loose.'],
       [NONE, 'Up in the light, people sit up and look for their shoes.'],
@@ -85,10 +91,16 @@ export const SCENES = {
       [NONE, 'One by one, it lets those go as well.'],
       [WE, 'here.'],
       [NONE, 'And from every side, all the way down: here.'],
+      [NONE, '{alive} came home on the Perpetua.'],
+      [NONE, 'The rest came home on the Perpetua.', { without: 'alive' }],
+      [NONE, '{eaten} did not.'],
+      [NONE, '{n1}. {n2}. {n3}.'],
+      [NONE, '{n4}. {n5}. {n6}.'],
+      [NONE, 'Something in the deep still knows how to say them.', { with: 'eaten' }],
     ],
   },
   'end.alone': {
-    mood: 'sad', lo: null,
+    mood: 'sad',
     hi: [
       [NONE, 'There is nobody to hold, and nobody to leave.'],
       [NONE, 'The ship goes on for a while with its lamps lit.'],
@@ -96,15 +108,14 @@ export const SCENES = {
       [NONE, 'It asks how many.'],
       [WE, 'We begin to say the names.'],
       [NONE, 'It is a long way down, and we are still saying them.'],
+      [NONE, '{n1}. {n2}. {n3}.'],
+      [NONE, '{n4}. {n5}. {n6}.'],
+      [NONE, 'M.V. Perpetua was found in the spring, drifting, clean.'],
+      [NONE, 'The lifeboats had not been touched.'],
     ],
   },
-  // The last cards, after each ending. {alive} is who was left aboard, {held} who went down on a thread.
-  'end.hold.count': { mood: 'tender', lo: null, hi: [[NONE, '{n} voices.'], [NONE, '{n1}. {n2}. {n3}.'], [NONE, '{n4}. {n5}. {n6}.'], [NONE, 'M.V. Perpetua. Lost with all hands.'], [NONE, 'Not lost.']] },
-  'end.letgo.count': { mood: 'sad', lo: null, hi: [[NONE, '{alive} came home on the Perpetua.'], [NONE, '{eaten} did not.'], [NONE, '{n1}. {n2}. {n3}.'], [NONE, '{n4}. {n5}. {n6}.'], [NONE, 'Something in the deep still knows how to say them.']] },
-  'end.alone.count': { mood: 'sad', lo: null, hi: [[NONE, '{n} voices.'], [NONE, '{n1}. {n2}. {n3}.'], [NONE, '{n4}. {n5}. {n6}.'], [NONE, 'M.V. Perpetua was found in the spring, drifting, clean.'], [NONE, 'The lifeboats had not been touched.']] },
-
   credits: {
-    mood: 'calm', lo: null,
+    mood: 'calm',
     hi: [
       [NONE, 'WITH ALL HANDS'],
       [NONE, 'Made by Viswes with Claude'],
