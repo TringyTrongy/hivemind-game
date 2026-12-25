@@ -42,7 +42,7 @@ void main() {
   vec3 c = texture2D(uImage, uv).rgb; if (!(c.r + c.g + c.b >= 0.0)) c = vec3(0.0);  // one broken pixel must not spread
   if (uHurt > 0.02) { vec2 o = q * uHurt * 0.011 * (0.4 + r2); c.r = texture2D(uImage, uv + o).r; c.b = texture2D(uImage, uv - o).b; }
   vec3 bloom = texture2D(uBloom, uv).rgb;
-  if (uMind > 0.01) c = mix(c, bloom * 1.6 + c * 0.35, uMind * smoothstep(0.16, 0.62, r2) * 0.8);
+  if (uMind > 0.01) c = mix(c, bloom * 1.6 + c * 0.35, uMind * smoothstep(0.22, 0.80, r2) * 0.7);
   vec4 info = infoAt(w); vec3 l = texture2D(uLightColor, lightUv(w)).rgb;
   float front = smoothstep(uCameraZ - 0.95, uCameraZ - 0.6, zed);                 // 0 on the cut steel, 1 in the rooms
   if (under > 0.5) {
@@ -51,7 +51,7 @@ void main() {
   }
   c += edge * front * (l * vec3(0.5, 0.75, 0.75) + vec3(0.010, 0.022, 0.026));
   float swirl = uCheap > 0.5 ? 0.8 : texture2D(uGrunge, w * 0.045 + vec2(uTime * 0.008, uTime * 0.003)).r + texture2D(uGrunge, w * 0.11 - vec2(uTime * 0.013, -uTime * 0.004)).r * 0.6;
-  c += l * uHaze * (0.010 + 0.050 * smoothstep(0.35, 1.25, swirl)) * mix(0.35, 1.0, front) * (1.0 - 0.65 * info.b * (1.0 - under));
+  c += l * uHaze * (0.010 + 0.050 * smoothstep(0.35, 1.25, swirl)) * mix(0.35, 1.0, front) * (1.0 - 0.4 * info.b * (1.0 - under));
   bloom /= 1.0 + 0.22 * max(bloom.r, max(bloom.g, bloom.b)); c += bloom * (0.55 + 0.25 * uMind);
   if (uHum.z < 5.0) {                                                               // the hum: a ring, then the shape of the ship
     float d = distance(w, uHum.xy), ring = uHum.z * ${HUM_SPEED}.0, since = uHum.z - d / ${HUM_SPEED}.0, live = smoothstep(4.6, 3.0, uHum.z) * step(0.0, since);
@@ -60,7 +60,7 @@ void main() {
   }
   float lum = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(lum), c, uSat * (1.0 - 0.25 * uDim) * (1.0 - 0.25 * uMind)); c = c * uGain + uLift;
   c *= mix(vec3(1.0), vec3(1.16, 0.98, 0.78), uMind); c *= mix(vec3(1.0), vec3(0.72, 0.86, 1.02), uDim * 0.6);
-  float vig = smoothstep(1.3, 0.2, r2 * (1.05 + uMind * 1.7 + uDim * 0.5)); c *= mix(0.42 - 0.17 * uMind, 1.0, vig); c += uHurt * vec3(0.013, 0.001, 0.0065) * smoothstep(0.3, 1.0, r2); c += uAlarm * vec3(0.010, 0.0005, 0.0) * smoothstep(0.25, 1.0, r2);
+  float vig = smoothstep(1.3, 0.2, r2 * (1.05 + uMind * 0.9 + uDim * 0.5)); c *= mix(0.42 - 0.08 * uMind, 1.0, vig); c += uHurt * vec3(0.013, 0.001, 0.0065) * smoothstep(0.3, 1.0, r2); c += uAlarm * vec3(0.010, 0.0005, 0.0) * smoothstep(0.25, 1.0, r2);
   c = film(c * uExposure); c = pow(c, vec3(1.0 / 2.2));
   float g = hash2(gl_FragCoord.xy + fract(uTime * 7.13) * 117.0) - 0.5; c += g * uGrain * (1.0 - 0.8 * min(lum, 1.0));
   if (uFade > 0.001) { float hole = distance(w, uIris) / max(uView.z * 0.7, 1.0); c *= 1.0 - smoothstep(0.0, 1.0, uFade * 1.9 - 1.0 + hole) * step(0.001, uFade); }
