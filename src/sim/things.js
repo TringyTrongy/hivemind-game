@@ -7,7 +7,7 @@ const PROPS = {
   crate: [0.95, 0.95, 3], barrel: [0.7, 0.95, 3], fuel: [0.7, 0.95, 1], chair: [0.6, 0.8, 1], pot: [0.4, 0.35, 1], tray: [0.5, 0.15, 1], toolbox: [0.55, 0.35, 2],
   extinguisher: [0.3, 0.6, 1], gascan: [0.4, 0.5, 1], bucket: [0.4, 0.4, 1], anchor: [1.2, 1.4, 20], fish: [0.5, 0.25, 1], bag: [0.6, 0.45, 2], bottle: [0.18, 0.4, 0.4], monitor: [0.6, 0.5, 1.5], gun: [0.8, 0.2, 1],
 };
-export const DEVICE_TYPES = new Set(['lever', 'panel', 'valve', 'breaker', 'radio', 'alarm']);
+export const DEVICE_TYPES = new Set(['lever', 'panel', 'valve', 'breaker', 'radio', 'alarm', 'touch']);
 const CREATURE_CAN = new Set(['lever', 'valve', 'breaker']);
 const LAMP_COLOR = { tube: 'tube', bulb: 'tungsten', cage: 'tungsten', flood: 'sodium', arc: 'arc', red: 'alarm', sconce: 'tungsten', screen: 'screen', candle: 'sodium' };
 const LAMP_R = { tube: 8, bulb: 6.5, cage: 6, flood: 13, arc: 15, red: 6, sconce: 5, screen: 3.5, candle: 3 };

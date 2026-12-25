@@ -1,4 +1,4 @@
-import { DT, CREATURE as C, HUMAN as H, TILE, clamp, damp } from '../config.js';
+import { DT, CREATURE as C, HUMAN as H, TILE, BACK, clamp, damp } from '../config.js';
 import { parseMap, raycast } from './grid.js';
 import { makeRng } from './rng.js';
 import { makeCreature, stepCreature, creatureSolid, setMass, gainLight } from './creature.js';
@@ -6,6 +6,7 @@ import { makeHuman, stepHumans, hearNoise, orderGoto } from './humans.js';
 import { makeProp, makeDoor, makeDevice, makeLamp, makeHazard, stepThings, useDevice, breakDoor, DEVICE_TYPES } from './things.js';
 import { stepReach } from './reach.js';
 import { stepRules, runActions } from './rules.js';
+import { startDive, stepDiver } from './diver.js';
 import { hurtCreature } from './creature.js';
 import { damageHuman } from './humans.js';
 
@@ -36,6 +37,7 @@ class Sim {
     this.creature = makeCreature(this, this.spawnAt.x, this.spawnAt.y, Math.max(profile.mass || 0, def.startMass || C.startMass));
     this.creatureSolid = creatureSolid(this);
     this.camera = { x: this.creature.x, y: this.creature.y, zoom: 1, override: null };
+    if (def.playAs) startDive(this, def.playAs);
     this.explore();
     this.run(def.start || []);
     this.checkpoint(true);
@@ -110,7 +112,8 @@ class Sim {
     for (const l of this.lamps) if (l.level > 0.2 && l.taken < 0.5 && this.inBeam(l, x, y)) v = Math.max(v, 1 - Math.hypot(x - l.x, y - l.y) / l.r);
     return clamp(v * 1.6, 0, 1);
   }
-  exposure() { if (this._expTick !== this.tick) { this._expTick = this.tick; this._exp = clamp(this.lightAt(this.creature.x, this.creature.y) + Math.min(0.35, this.creature.speed * 0.03), 0, 1) * (1 - this.creature.dim); } return this._exp; }
+  exposure() { if (this._expTick !== this.tick) { this._expTick = this.tick; this._exp = clamp(this.lightAt(this.creature.x, this.creature.y) + Math.min(0.35, this.creature.speed * 0.03) + (this.flash > 0.3 && this.underSky() ? 1 : 0), 0, 1) * (1 - this.creature.dim); } return this._exp; }
+  underSky() { return this.grid.backAt(Math.floor(this.creature.x), Math.floor(this.creature.y)) === BACK.SKY; }
   canSee(h, x, y, light, wide = false) {
     const ex = h.x, ey = h.y - h.h * 0.85, dx = x - ex, dy = y - ey, d = Math.hypot(dx, dy);
     const lamp = h.lampOn && Math.sign(dx) === h.face && Math.abs(Math.atan2(dy, Math.abs(dx))) < 0.5 ? 0.8 : 0;
@@ -214,6 +217,7 @@ class Sim {
     const floor = this.level.floorMass || C.startMass;
     if (this.creature.mass < floor) setMass(this, this.creature, floor);
     this.control = { mode: 'body', id: null, ids: [] }; this.status = 'play'; this.invulnerable = 1.5; this.refreshDoors(); this.camera.override = null;
+    if (this.level.playAs) startDive(this, this.level.playAs);
   }
   checkpoint(quiet) { this.saved = this.save(); if (!quiet) this.emit('checkpoint', this.creature.x, this.creature.y); }
   respawn() { this.load(this.saved); this.emit('respawn', this.creature.x, this.creature.y); }
@@ -227,12 +231,12 @@ class Sim {
     for (const b of BUTTONS) { pressed[b] = !!input[b] && !this.prev[b]; this.prev[b] = !!input[b]; }
     if (this.status === 'dead') { this.deadFor += DT; stepThings(this); if (this.deadFor > 1.6) this.respawn(); return; }
     this.creature.seen = Math.max(0, this.creature.seen - DT * 0.5);
-    this.stepMinds(input, pressed);
-    stepReach(this, input, pressed);
-    stepCreature(this, input);
+    this.flash = Math.max(0, (this.flash || 0) - DT * 1.4); // lightning, see the `thunder` action
+    if (this.playAs) stepDiver(this, input, pressed);
+    else { this.stepMinds(input, pressed); stepReach(this, input, pressed); stepCreature(this, input); }
     stepHumans(this, input);
     stepThings(this);
-    this.stepNests();
+    if (!this.playAs) this.stepNests();
     stepRules(this, DT);
     for (const z of this.zones) if (z.type === 'exit' && this.creature.alive && this.control.mode === 'body' && Math.abs(this.creature.x - z.x) < z.w / 2 + 0.3 && Math.abs(this.creature.y - z.y) < z.h / 2 + 0.3) this.run([['exit', z.to]]);
     if (this.tick % 10 === 0) this.explore();

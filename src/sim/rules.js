@@ -1,5 +1,6 @@
 import { setDoor, breakDoor } from './things.js';
 import { orderGoto, damageHuman } from './humans.js';
+import { hurtCreature } from './creature.js';
 
 // Level scripting: conditions are strings, actions are small arrays. See docs/CONTRACT.md.
 export function testCondition(sim, cond) {
@@ -54,7 +55,7 @@ export function runActions(sim, list) {
 
 const here = (sim) => [sim.creature.x, sim.creature.y];
 const onCircuit = (sim, id) => [...sim.lamps, ...sim.hazards, ...sim.devices, ...sim.movers].filter((o) => o.id === id || o.circuit === id);
-const switchAll = (sim, id, on) => { for (const o of onCircuit(sim, id)) { if ('enabled' in o) o.enabled = on; else o.on = on; if ('level' in o) sim.emit('lamp_flicker', o.x, o.y, { id: o.id, on }); } };
+const switchAll = (sim, id, on) => { const who = sim.byId(id); if (who && 'lampOn' in who) { who.lampOn = on; sim.emit('lamp_flicker', who.x, who.y - 1.5, { id, on }); return; } for (const o of onCircuit(sim, id)) { if ('enabled' in o) o.enabled = on; else o.on = on; if ('level' in o) sim.emit('lamp_flicker', o.x, o.y, { id: o.id, on }); } };
 
 const ACTIONS = {
   open: (s, id) => { const d = s.byId(id); if (d) setDoor(s, d, true); },
@@ -83,5 +84,7 @@ const ACTIONS = {
   kill: (s, id) => { const h = s.byId(id); if (h) damageHuman(s, h, 99, 'script'); },
   goto: (s, id, mark) => { const h = s.byId(id), m = s.byId(mark); if (h && m && h.alive && !h.host) orderGoto(s, h, m.x, m.y); },
   engine: (s, on) => { s.engine = on !== false; s.emit('engine', ...here(s), { on: s.engine }); },
-  thunder: (s) => s.emit('thunder', ...here(s)),
+  thunder: (s) => { s.flash = 1; s.emit('thunder', ...here(s)); },
+  // The sea throws the body back at a mark, a light poorer (the light drifts there and can be taken again).
+  wash: (s, id) => { const m = s.byId(id), cr = s.creature; if (!m || !cr.alive) return; s.emit('splash', cr.x, cr.y, { power: 1 }); cr.x = m.x; cr.y = m.y; cr.vx = cr.vy = 0; cr.grab = null; cr.trail = [{ x: m.x, y: m.y }]; for (const n of cr.nodes) { n.x = m.x; n.y = m.y; n.vx = n.vy = 0; } if (cr.mass > 1) hurtCreature(s, 1, 'sea'); s.emit('splash', cr.x, cr.y, { power: 0.6 }); },
 };
