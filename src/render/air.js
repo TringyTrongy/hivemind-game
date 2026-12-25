@@ -28,22 +28,22 @@ export class WetFloor {
   }
 }
 
-// Motes that hang in the air (or sink in the water) around the view and show up where there is light.
+// Motes that hang in the air around the view and show up where there is light. In the trench it snows: everything that ever died up there, coming down.
 export class Dust {
   constructor(sim, mats) {
-    const n = 420, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    const snow = sim.level.theme === 'trench' ? 1 : 0, n = snow ? 1100 : 420, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     const seeds = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) seeds[i] = (Math.sin(i * 127.1 + 3.7) * 43758.5453) % 1; g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds.map(Math.abs), 4)); g.instanceCount = n;
     const ember = sim.level.theme === 'engine' ? 1 : 0;
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
-      uniforms: { ...mats.uniforms, uEmber: { value: ember } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { ...mats.uniforms, uEmber: { value: ember }, uSnow: { value: snow } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       vertexShader: LIGHT_GLSL + /* glsl */ `
-      attribute vec4 aSeed; uniform float uTime, uEmber; uniform vec4 uView; varying vec2 vQ; varying vec3 vC;
+      attribute vec4 aSeed; uniform float uTime, uEmber, uSnow; uniform vec4 uView; varying vec2 vQ; varying vec3 vC;
       void main() {
         vec2 area = uView.zw * 1.3; float z = mix(-2.3, 1.8, aSeed.z), t = uTime * (0.25 + aSeed.w);
-        vec2 p = aSeed.xy * area + vec2(sin(t * 0.7 + aSeed.x * 40.0) * 0.5 + t * 0.12, t * 0.10 * (aSeed.w - 0.3) + cos(t * 0.5 + aSeed.y * 30.0) * 0.3); p.y -= uEmber * step(0.8, aSeed.w) * uTime * 0.9;
+        vec2 p = aSeed.xy * area + vec2(sin(t * 0.7 + aSeed.x * 40.0) * 0.5 + t * 0.12, t * 0.10 * (aSeed.w - 0.3) + cos(t * 0.5 + aSeed.y * 30.0) * 0.3); p.y -= uEmber * step(0.8, aSeed.w) * uTime * 0.9; p.y += uSnow * uTime * (0.22 + 0.35 * aSeed.w); p.x += uSnow * sin(uTime * 0.21 + p.y * 0.35) * 0.5;
         p = mod(p - uView.xy, area) - area * 0.5 + uView.xy; float glow = uEmber * step(0.8, aSeed.w);
-        vC = lightAt(p) * (0.25 + 0.75 * aSeed.w) * 0.75 + glow * vec3(1.0, 0.28, 0.04) * (0.6 + 0.4 * sin(uTime * 9.0 + aSeed.x * 60.0)); vQ = position.xy;
-        gl_Position = projectionMatrix * viewMatrix * vec4(vec3(p.x, -p.y, z) + position * mix(0.012, 0.03, aSeed.y * aSeed.y), 1.0);
+        vC = lightAt(p) * (0.25 + 0.75 * aSeed.w) * (0.75 + 0.9 * uSnow) + uSnow * vec3(0.006, 0.011, 0.014) + glow * vec3(1.0, 0.28, 0.04) * (0.6 + 0.4 * sin(uTime * 9.0 + aSeed.x * 60.0)); vQ = position.xy;
+        gl_Position = projectionMatrix * viewMatrix * vec4(vec3(p.x, -p.y, z) + position * mix(0.012, 0.03, aSeed.y * aSeed.y) * (1.0 + 0.7 * uSnow), 1.0);
       }`,
       fragmentShader: 'varying vec2 vQ; varying vec3 vC; void main() { float d = length(vQ); gl_FragColor = vec4(vC * smoothstep(1.0, 0.2, d), 1.0); }',
     }));

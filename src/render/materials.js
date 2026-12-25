@@ -12,8 +12,8 @@ vec4 infoAt(vec2 w) { return texture2D(uInfo, vec2(w.x / uLevelSize.x, w.y / uLe
 const GROWTH_GLSL = /* glsl */ `
 float gnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(12.99, 78.23)), dot(i + vec2(1, 0), vec2(12.99, 78.23)), dot(i + vec2(0, 1), vec2(12.99, 78.23)), dot(i + 1.0, vec2(12.99, 78.23)))) * 4375.85); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
 float growth(vec2 w, vec2 uv, float dist, out vec3 glow) {
-  float reach = 0.0; glow = vec3(0.0);
-  for (int i = 0; i < 8; i++) { if (uNests[i].z <= 0.0) continue; vec2 d = w - uNests[i].xy; float k = uNests[i].z * 10.5 - dist; if (dot(d, d) < 230.0) reach = max(reach, k); }
+  float reach = 0.0; glow = vec3(0.0); // dist leads to the nearest nest, which may be asleep: another one that is awake must be near by itself
+  for (int i = 0; i < 8; i++) { if (uNests[i].z <= 0.0) continue; vec2 d = w - uNests[i].xy; reach = max(reach, uNests[i].z * 10.5 - max(dist, length(d) * 0.95)); }
   if (reach <= 0.0) return 0.0;
   float near = clamp(reach / 10.0, 0.0, 1.0); vec2 q = uv * 0.9 + 0.55 * vec2(gnoise(uv * 1.3 + 3.0), gnoise(uv * 1.3 + 9.0)); float grain = texture2D(uGrunge, uv * 0.5).r;
   float a = abs(gnoise(q) - 0.5), b = abs(gnoise(q * 2.3 + 5.0) - 0.5), c = abs(gnoise(q * 5.1 + 11.0) - 0.5);

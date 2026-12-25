@@ -68,7 +68,7 @@ export class Moments {
       mesh.frustumCulled = false; mesh.renderOrder = 9; mesh.visible = false; this.group.add(mesh); return { mesh, own, on: false };
     });
   }
-  setLevel(sim) { this.sim = sim; this.waves = []; this.n = 0; this.door = null; this.since = this.open = 0; this.heel = 0; this.heelTo = 0; this.dark = 0; this.meals = this.minds = 0; for (const g of this.gushes) { g.on = false; g.mesh.visible = false; } Object.assign(this.shared.mood, { roll: 0, pulse: 0, dip: 0 }); }
+  setLevel(sim) { this.sim = sim; this.waves = []; this.n = 0; this.door = null; this.since = this.open = 0; this.heel = 0; this.heelTo = 0; this.dark = 0; this.meals = this.minds = this.loose = 0; for (const g of this.gushes) { g.on = false; g.mesh.visible = false; } Object.assign(this.shared.mood, { roll: 0, pulse: 0, dip: 0 }); }
 
   rays(x, y, angle, length, w0, w1, color, power, seed = 0, z = 0.3) {
     if (this.n >= RAYS || power < 0.003) return; const j = this.n++ * 4, [a, b, c] = this.at;
@@ -92,6 +92,7 @@ export class Moments {
     this.heelTo *= exp(-dt * 0.35); this.heel += (this.heelTo - this.heel) * (1 - exp(-dt * 1.1)); mood.roll = this.heel;
     mood.pulse *= exp(-dt * 3.2);
     const off = sim.engine === false ? 1 : 0; if (off && this.ran) this.dark = 1; this.ran = !off; this.dark = max(0, this.dark - dt / 3.5); mood.dip = this.dark; // all lamps stagger when the engine dies
+    if (this.loose > 0) { this.loose -= dt; this.crumble(sim, view); }
     for (const a of this.at) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; } this.beams.geometry.instanceCount = this.n;
   }
 
@@ -101,8 +102,18 @@ export class Moments {
     else if (e.type === 'explode') this.shared.mood.pulse = 0.7;
     else if (e.type === 'nest_wake') this.wave(e.x, e.y, [0.25, 0.85, 1], 1.2, 13, 1.6);
     else if (e.type === 'door_break' && e.kind === 'glass') this.burst(e, sim);
-    else if (e.type === 'engine' && e.on === false) { this.heelTo = 0.018; this.shared.mood.pulse = 0.5; }
-    else if (e.type === 'shake' && sim.level.id === 'bridge' && (e.amount ?? 0) >= 0.5) this.heelTo = 0.055; // the helm goes over
+    else if (e.type === 'engine' && e.on === false) { this.heelTo = 0.018; this.shared.mood.pulse = 0.5; this.loose = 3; }
+    else if (e.type === 'shake' && sim.level.id === 'bridge' && (e.amount ?? 0) >= 0.5) { this.heelTo = 0.055; this.loose = 2; } // the helm goes over
+    else if (e.type === 'explode' || (e.type === 'shake' && (e.amount ?? 0) >= 0.35)) this.loose = max(this.loose, 0.9);
+  }
+
+  // The whole ship jumps: dust and flakes of paint come down from every ceiling in sight.
+  crumble(sim, view) {
+    const fx = this.fx, w = view.w / view.scale, h = view.h / view.scale, g = sim.grid; if (!fx) return;
+    for (let n = 0; n < 2; n++) {
+      const c = Math.floor(view.x + (random() - 0.5) * w); let r = Math.floor(view.y + (random() - 0.5) * h); if (g.solid(c, r) || g.backAt(c, r) !== 0) continue; while (r > 0 && !g.solid(c, r - 1)) r--; if (r < view.y - h / 2 - 1) continue;
+      const x = c + random(); fx.smoke(x, r + 0.1, 2, 0.3, 0.22, [0.42, 0.40, 0.37], 0.30, 1.6, { grav: 3, vy: 0.8, grow: 1.6 }); if (random() < 0.4) fx.scrap(x, r + 0.1, 1, 0.6, [0.3, 0.28, 0.25], 0, 0.3);
+    }
   }
 
   // A pane that held water back is gone: the water stands there for a moment, and then it is everywhere.
