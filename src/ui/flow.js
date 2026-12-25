@@ -15,7 +15,7 @@ export class Flow {
   title() {
     this.veil(() => {
       const { game } = this, run = this.savedRun(), def = run?.def.playAs ? this.decks()[0] : run?.def || this.decks()[0];
-      game.mode = 'title'; game.renderer.opts.star = 1; game.load(def.id, { assist: { noDamage: true } }); gainLight(game.sim, 9, null); strike(innerHeight > innerWidth ? { zoom: 2.15, x: 0.66, y: 0.475 } : innerHeight < 480 ? { zoom: 1.6, x: 0.78, y: 0.42 } : { zoom: 2.2, x: 0.69, y: 0.41 }); game.events.length = 0; game.paused = false; game.audio.cue?.('title');
+      game.mode = 'title'; if (game.renderer.opts) game.renderer.opts.star = 1; game.load(def.id, { assist: { noDamage: true } }); gainLight(game.sim, 9, null); strike(innerHeight > innerWidth ? { zoom: 2.15, x: 0.66, y: 0.475 } : innerHeight < 480 ? { zoom: 1.6, x: 0.78, y: 0.42 } : { zoom: 2.2, x: 0.69, y: 0.41 }); game.events.length = 0; game.paused = false; game.audio.cue?.('title');
       game.ui.reset(); game.ui.openOnly('title');
     });
   }
@@ -32,7 +32,7 @@ export class Flow {
 
   begin(l, profile, checkpoint) {
     const { game } = this, def = game.levels.find((d) => d.id === l.id) || l, p = game.progress;
-    this.arrival = profile; this.done = false; game.mode = 'play'; game.renderer.opts.star = 0; strike(); game.ui.reset();
+    this.arrival = profile; this.done = false; game.mode = 'play'; if (game.renderer.opts) game.renderer.opts.star = 0; strike(); game.ui.reset();
     game.load(def.id, { ...profile, assist: { ...game.settings.assist } });
     if (checkpoint) {
       try { game.sim.load(checkpoint); game.sim.saved = checkpoint; Object.assign(game.sim.camera, { x: checkpoint.creature.x, y: checkpoint.creature.y }); game.events.length = 0; game.sim.events = []; } catch (e) { console.warn('checkpoint did not fit, starting the deck again', e.message); game.load(def.id, { ...profile, assist: { ...game.settings.assist } }); checkpoint = null; }
