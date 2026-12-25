@@ -101,8 +101,11 @@ export function releaseHost(sim, h, how = 'free') {
     if (h.job === 'sleep') h.job = 'idle';
     sim.stats.spared++;
   }
-  if (sim.control.id === h.id) enter(sim, null); else refresh(sim);
-  if (sim.control.mode === 'all' && !sim.control.ids.length) enter(sim, null);
+  const left = sim.hosts();
+  if (sim.control.mode === 'all' && left.length > 1) sim.control = { ...sim.control, id: left[0].id, ids: left.map((o) => o.id) }; // the others carry on together
+  else if (sim.control.mode === 'all') enter(sim, left.length ? left[0].id : null);
+  else if (sim.control.id === h.id) enter(sim, null);
+  else refresh(sim);
   sim.emit('thread_out', h.x, h.y - 1.5, { id: h.id });
   if (sim.crowd) sim.crowd.gave(h, how === 'died');
 }

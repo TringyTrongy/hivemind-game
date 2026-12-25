@@ -13,6 +13,7 @@ const TOSS_FROM = 1.2;                              // letting go with the aim t
 const EAT_AFTER = 0.12;
 const SLAM_SPEED = 9, CLUB_SPEED = 6.5;
 const CREATURE_USES = new Set(['lever', 'valve', 'breaker']);
+const RICH = new Set(['burner', 'captain', 'suit']);   // two lights in one
 const TEARABLE = new Set(['grate', 'heavy', 'plank']);
 
 export const reachOf = (cr) => C.reach + C.reachPerMass * cr.mass;
@@ -262,7 +263,7 @@ function swallow(sim, cr, h) {
   sim.stats.eaten++;
   if (h.name) sim.stats.names.push(h.name);
   sim.flags['eaten:' + h.id] = true;
-  gainLight(sim, h.kind === 'burner' || h.kind === 'captain' ? 2 : 1, h.name || h.kind);
+  gainLight(sim, RICH.has(h.kind) ? 2 : 1, h.name || h.kind);
   sim.emit('eat', cr.x, cr.y, { id: h.id, who: h.name, kind: h.kind, voice: h.voice, alive });
   if (h.voice) sim.emit('say', cr.x, cr.y, { key: h.voice });
 }

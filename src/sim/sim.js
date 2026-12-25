@@ -27,7 +27,7 @@ export function createSim(def, opts = {}) { return new Sim(def, opts); }
 
 class Sim {
   constructor(def, { seed = 7, profile = {} } = {}) {
-    this.level = def; this.rng = makeRng(seed); this.t = 0; this.tick = 0; this.events = []; this.input = IDLE; this.prev = {};
+    this.level = def; this.rng = makeRng(seed); this.t = 0; this.tick = 0; this.events = []; this.prev = {};
     this.FOREVER = 1e9; // a life span that survives JSON
     this.assist = { noDamage: false, soft: false, slowCrew: false, extraLights: false, ...(profile.assist || {}) };
     this.flags = { ...(profile.flags || {}) };
@@ -234,7 +234,6 @@ class Sim {
   step(input = IDLE) {
     this.events = [];
     if (this.status === 'exit') return;
-    this.input = input;
     this.tick++; this.t += DT; this.stats.t += DT; this.invulnerable = Math.max(0, this.invulnerable - DT);
     const pressed = {};
     for (const b of BUTTONS) { pressed[b] = !!input[b] && !this.prev[b]; this.prev[b] = !!input[b]; }
