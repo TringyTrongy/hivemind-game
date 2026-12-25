@@ -37,6 +37,9 @@ d.box(100, 33, 104, 36).box(104, 30, 126, 36).box(104, 30, 110, 32, '#').box(119
 // Shaft tunnel and the hole at the end of it.
 d.box(100, 41, 104, 46).box(104, 40, 141, 47).box(104, 46, 141, 47, '#').box(112, 40, 115, 42, '#').box(124, 40, 128, 42, '#').box(134, 46, 141, 56);
 
+// The lamps go out one after the other.
+const oneByOne = (ids, gap) => ids.flatMap((id) => [['die', id], ['wait', gap]]);
+
 export default {
   id: 'engine', deck: 3, name: 'Engine Room', theme: 'engine', floorMass: 5, startMass: 5, maxMass: 9, unlock: ['reach', 'hum', 'thread'],
   ambient: [0.03, 0.012, 0.008], look: { dress: 0.9, haze: 1.6 },
@@ -67,7 +70,7 @@ export default {
     { type: 'mover', id: 'pistonA', x: 61, y: 24.6, w: 6, h: 2.4, to: 'pA', speed: 6, auto: true, kind: 'piston', pause: 0.15, circuit: 'pistons' }, mark('pA', 61, 20), { type: 'mover', id: 'pistonB', x: 73, y: 24.6, w: 6, h: 2.4, to: 'pB', speed: 5, auto: true, kind: 'piston', pause: 0.15, phase: 0.5, circuit: 'pistons' }, mark('pB', 73, 20), { type: 'mover', id: 'pistonC', x: 85, y: 24.6, w: 6, h: 2.4, to: 'pC', speed: 7, auto: true, kind: 'piston', pause: 0.15, phase: 1, circuit: 'pistons' }, mark('pC', 85, 20),
     cast('abel', 52, 27, { face: 1, patrol: ['ab1', 'ab2'] }), mark('ab1', 49, 26.5), mark('ab2', 54.5, 26.5), human('greaser', 'hand', 95.4, 36, { job: 'work', face: 1 }), // Without power the way out is worked by hand: a crank on each side of the hall.
     device('valve', 'crankA', 47.4, 34.4, 'TUNNEL DOOR, PORT', [['flag', 'cA'], ['shake', 0.3]], { once: true, enabled: false }), device('valve', 'crankB', 98.8, 34.4, 'TUNNEL DOOR, STARBOARD', [['flag', 'cB'], ['shake', 0.3]], { once: true, enabled: false }), mark('mCrankA', 48.6, 35), mark('mCrankB', 97, 35),
-    mark('mLate2', 45, 16.9), mark('mLate4', 93, 46), device('alarm', 'hallAlarm', 53.6, 24.6, 'ALARM', []), mark('mLate3', 102.5, 26.9), mark('lw1', 50, 26.5), mark('lw2', 49, 35.5), mark('lw3', 55, 16.5), mark('le1', 96, 26.5), mark('le2', 94.4, 35.5),
+    mark('mHeart', 73, 24), mark('mLate2', 45, 16.9), mark('mLate4', 93, 46), device('alarm', 'hallAlarm', 53.6, 24.6, 'ALARM', []), mark('mLate3', 102.5, 26.9), mark('lw1', 50, 26.5), mark('lw2', 49, 35.5), mark('lw3', 55, 16.5), mark('le1', 96, 26.5), mark('le2', 94.4, 35.5),
     cast('goran', 90, 14, { patrol: ['g1', 'g2'], face: -1 }), mark('mLate', 98.5, 46), mark('r1', 92, 45.5), mark('r2', 98, 45.5), mark('g1', 85, 13.5), mark('g2', 95.6, 13.5), { type: 'nest', id: 'nest7', x: 79, y: 40.5 }, { type: 'memory', id: 'radio', key: 'mem.radio', x: 67, y: 41 }, prop('fuel', 50, 27), prop('crate', 55.6, 17), prop('barrel', 94.8, 27), prop('fuel', 99, 27), prop('crate', 48.6, 46), prop('crate', 50, 46), prop('toolbox', 94, 36), prop('gascan', 88, 14),
     deco('engine', 61, 42, 8, 13), deco('engine', 73, 42, 8, 13), deco('engine', 85, 42, 8, 13), deco('flywheel', 51, 46, 5, 5), deco('gauges', 47.4, 24, 2, 2), deco('pipes', 50, 20, 7, 1), deco('vpipes', 99, 32, 1, 8), deco('ladder', 47, 40), deco('number', 52, 40, 3, 3, { text: '3' }), deco('hose', 47.4, 34), deco('stripes', 51, 46, 6, 1), deco('barrels', 94, 46, 3, 2), deco('fan', 97, 11, 3, 3), deco('chain', 58, 13, 1, 5), deco('hook', 88.6, 12, 1, 4),
     // ---- control cabin ----
@@ -110,7 +113,7 @@ export default {
     { when: 'zone:zBoiler', do: [['wait', 4], ['intercom', 'pa.engine.3']] },
     { when: 'zone:zCabin', do: [['say', 'engine.chief']] },
     // The heart stops. Three seconds of nothing, then the ship begins to notice.
-    { when: 'flag:stopped', do: [['engine', false], ['music', 'silence'], ['off', 'pistons'], ['off', 'fires'], ['off', 'jetA'], ['off', 'jetB'], ['off', 'jetC'], ['off', 'jetD'], ['off', 'main'], ['shake', 0.5], ['wait', 3], ['say', 'engine.stop'], ['wait', 3], ['on', 'emergency'], ['spawn', 'late'], ['spawn', 'late2'], ['spawn', 'late3'], ['spawn', 'late4'], ['intercom', 'pa.engine.4'], ['objective', 'obj.engine.out'], ['goal', 'mCrankA'], ['on', 'crankA'], ['on', 'crankB'], ['checkpoint'], ['wait', 2], ['shake', 0.8], ['water', 'hallSea', 41.5, 0.12], ['say', 'engine.dark'], ['music', 'dread']] },
+    { when: 'flag:stopped', do: [['engine', false], ['music', 'silence'], ['off', 'pistons'], ['off', 'fires'], ['off', 'jetA'], ['off', 'jetB'], ['off', 'jetC'], ['off', 'jetD'], ['camera', 'mHeart', 0.55, 6], ['shake', 0.5], ...oneByOne(['hallG', 'hallH', 'hallI', 'hallJ', 'hallC', 'hallD', 'hallA', 'hallB'], 0.35), ['die', 'main'], ['off', 'main'], ['wait', 0.4], ['say', 'engine.stop'], ['wait', 3], ['on', 'emergency'], ['spawn', 'late'], ['spawn', 'late2'], ['spawn', 'late3'], ['spawn', 'late4'], ['intercom', 'pa.engine.4'], ['objective', 'obj.engine.out'], ['goal', 'mCrankA'], ['on', 'crankA'], ['on', 'crankB'], ['checkpoint'], ['wait', 2], ['shake', 0.8], ['water', 'hallSea', 41.5, 0.12], ['say', 'engine.dark'], ['music', 'dread']] },
     { when: ['flag:cA', '!flag:cB'], do: [['goal', 'mCrankB']] },
     { when: ['flag:cA', 'flag:cB'], do: [['shake', 0.6], ['open', 'tunnelDoor'], ['water', 'tunnelSea', 42.5, 0.16], ['goal', 'mTunnel'], ['checkpoint']] },
     { when: 'zone:zTunnel', do: [['goal', 'mOut'], ['intercom', 'pa.engine.5'], ['wait', 3], ['say', 'engine.leave']] },

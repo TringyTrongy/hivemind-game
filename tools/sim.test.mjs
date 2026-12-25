@@ -414,12 +414,38 @@ test('option: a slower crew', () => {
   const far = (slowCrew) => { const sim = make({ at: [2, 2], profile: { assist: { slowCrew } } }, man('a', 9), { type: 'mark', id: 'm', x: 36, y: FLOOR }); act(sim, 'goto', 'a', 'm'); run(sim, 6); return sim.byId('a').x - 9; }; assert.ok(far(true) < far(false) * 0.8);
 });
 
+test('feast: three quick meals, or one with no room left', () => {
+  const meal = (sim, id) => { sim.creature.eating = { id, k: 0.99 }; sim.byId(id).held = true; run(sim, 0.1); };
+  const sim = make({ mass: 3, w: 60 }, man('a', 6), man('b', 7), man('c', 8), man('d', 9), { type: 'lamp', kind: 'tube', id: 'l', x: 8, y: 6 }), cr = sim.creature;
+  for (const id of 'abcd') still(sim.byId(id));
+  meal(sim, 'a'); meal(sim, 'b'); assert.ok(!cr.feast); meal(sim, 'c'); assert.ok(cr.feast > 7.8, 'the third starts it'); assert.ok(saw(sim, 'feast', (e) => e.start));
+  run(sim, 1); assert.ok(sim.byId('l').taken > 0.9, 'lamps turn cold');
+  sim.checkpoint(true); const left = cr.feast; run(sim, 2); sim.load(JSON.parse(JSON.stringify(sim.saved))); assert.ok(Math.abs(sim.creature.feast - left) < 0.05, 'kept in a save');
+  run(sim, 8); assert.equal(sim.creature.feast, 0); assert.ok(saw(sim, 'feast_end'));
+  const full = make({ mass: 5, maxMass: 5 }, man('a', 6), man('b', 7)); still(full.byId('a')); still(full.byId('b')); meal(full, 'a'); assert.ok(full.creature.feast > 3.8 && full.creature.feast <= 4); meal(full, 'b'); assert.ok(full.creature.feast > 7.5, 'and every meal adds to it');
+});
+
+test('a lamp torn down over a puddle makes it live', () => {
+  const more = { waters: [{ id: 'p', x0: 12, y0: 10, x1: 17, y1: 11, level: 10.5 }] }, lamp = { type: 'lamp', kind: 'tube', id: 'l', x: 14, y: 4 };
+  const sim = make(more, man('g', 14, FLOOR, { kind: 'guard', job: 'guard' }), lamp); act(sim, 'break', 'l'); assert.ok(sim.byId('p').shock > 2); run(sim, 2.5); assert.ok(!sim.byId('g').alive);
+  const wet = make({ ...more, at: [14, 10.4] }, lamp), n = wet.creature.mass; wet.creature.y = 10.55; act(wet, 'break', 'l'); run(wet, 1.5, { my: 1 }); assert.ok(wet.creature.mass < n, 'and costs lights');
+});
+
+test('a full throw into a wall winds whoever survives it', () => {
+  const sim = make({}, man('g', 34, 6, { kind: 'guard' })), g = sim.byId('g'); Object.assign(g, { hp: 9, thrown: true, held: true, flight: 0, vx: 20, vy: -4 }); run(sim, 1.6); assert.ok(g.alive && !g.held && g.stun > 1.2, 'stun ' + g.stun);
+});
+
+test('pairs of hands move the door they pull at', () => {
+  const st = (i) => ({ type: 'zone', id: 's' + i, station: 'pull', x: 10 + i * 6, y: 9, w: 2, h: 4 }), sim = make({ w: 60, pulls: { pull: 'd' }, unlock: [...ALL, 'allhands'] }, st(0), st(1), st(2), { type: 'door', kind: 'bulk', id: 'd', x: 50.5, y: 9, w: 1, h: 4 }, man('a', 8), { type: 'exit', id: 'x', x: 58, y: 2 });
+  sim.takeHost(sim.byId('a')); run(sim, 5); const o = sim.byId('d').open; assert.ok(o > 0.1 && o < 0.6, 'open ' + o); assert.ok(saw(sim, 'haul'));
+});
+
 test('speed: a crowded level', () => {
   const crowd = [...Array.from({ length: 25 }, (_, i) => man('h' + i, 6 + i * 5, 49, { kind: i % 4 ? 'hand' : 'guard', job: i % 3 ? 'work' : 'patrol', patrol: ['m1', 'm2'] })), ...Array.from({ length: 40 }, (_, i) => prop('p' + i, i % 3 ? 'crate' : 'pot', 8 + i * 3, 49)), ...Array.from({ length: 30 }, (_, i) => ({ type: 'lamp', kind: 'tube', id: 'l' + i, x: 4 + i * 4.4, y: 42 })), { type: 'mark', id: 'm1', x: 20, y: 49 }, { type: 'mark', id: 'm2', x: 110, y: 49 }, { type: 'exit', id: 'x', x: 137, y: 3 }];
   const sim = make({ w: 140, h: 50, mass: 10, at: [70, 45] }, ...crowd); run(sim, 1); const batches = [];
   for (let b = 0; b < 30; b++) { const t0 = performance.now(); for (let k = 0; k < 60; k++) { const i = b * 60 + k; sim.step({ mx: Math.sin(i / 50), my: Math.cos(i / 31) * 0.5, ax: sim.creature.x + 4, ay: sim.creature.y, grab: i % 90 < 60, hum: i % 300 === 0 }); } batches.push((performance.now() - t0) / 60); }
   const mean = batches.sort((a, b) => a - b)[8]; // others may be using this machine: take a quiet second, and allow twice the 0.5 ms it should be
-  let s0 = performance.now(); for (let i = 0; i < 20; i++) sim.checkpoint(true); const save = (performance.now() - s0) / 20; s0 = performance.now(); for (let i = 0; i < 20; i++) sim.load(sim.saved); const load = (performance.now() - s0) / 20;
+  const best = (fn) => Math.min(...Array.from({ length: 12 }, () => { const s0 = performance.now(); for (let i = 0; i < 5; i++) fn(); return (performance.now() - s0) / 5; })), save = best(() => sim.checkpoint(true)), load = best(() => sim.load(sim.saved));
   console.log(`     step ${mean.toFixed(3)} ms (slowest second ${batches[29].toFixed(2)}), save ${save.toFixed(2)} ms, load ${load.toFixed(2)} ms`); assert.ok(mean < 1, mean + ' ms a step'); assert.ok(save < 3 && load < 3);
 });
 

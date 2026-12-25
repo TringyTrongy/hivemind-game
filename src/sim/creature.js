@@ -1,6 +1,7 @@
 import { CREATURE as C, TILE, BACK, clamp, damp, DT } from '../config.js';
 import { raycast, pushCircle } from './grid.js';
 import { stepTendrils } from './tendrils.js';
+import { feasting, FEAST } from './feast.js';
 
 // The body. The heart answers the player at once; the lobes are late and only follow.
 const HEART_LOBES = 3, GOLDEN = 2.39996;
@@ -143,7 +144,7 @@ function steer(sim, cr, input) {
   const hook = cr.grab && cr.grab.kind === 'wall' && !cr.inWater ? cr.grab : null;
   if (hook && Math.hypot(hook.x - cr.x, hook.y - cr.y) > 1 && (cr.grip < 0.6 || hook.pulling)) return haul(cr, hook, want);
   if (cr.inWater) return swim(sim, cr, want);
-  const g = cr.grip, top = C.speed * (1 - 0.006 * cr.mass) * (1 - 0.5 * cr.dim) * (0.5 + 0.5 * g);
+  const g = cr.grip, top = C.speed * (1 - 0.006 * cr.mass) * (1 - 0.5 * cr.dim) * (0.5 + 0.5 * g) * (feasting(cr) ? FEAST.speed : 1);
   if (want.m > 0.05) alongWalls(cr, want);
   // Weight shows in stopping and turning, not in top speed.
   const rate = want.m > 0.05 ? C.accel * (1.3 - 0.02 * cr.mass) : C.stop * (1.08 - 0.045 * cr.mass);

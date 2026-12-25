@@ -1,3 +1,5 @@
+import { turned } from './cues.js';
+
 // Carys walks under the hoist: the anchor needs a second to come down, and she keeps walking.
 const under = (sim) => { const h = sim.byId('carys'); return !h.alive || Math.abs(h.x + h.vx * 1.05 - 40) < 0.4; };
 // Hanneke calls the bridge, the captain turns the ship.
@@ -32,7 +34,7 @@ export const alternative = [
 // Two people on the two keys, then the stair, the breaker and the ceiling over the barricade.
 export const chorus = [
   ...cabins,
-  ['goto', 24, 75], ['maybe', ['cycle'], ['hostGoto', 15, 70], ['cycle'], ['goto', 'n3'], ['cycle'], ['hostGoto', 21, 70], ['cycle'], ['goto', 24, 67], ['eat', 'radiog'], ['thread', 'win'], ['hostGoto', 23, 64], ['cycle'], ['when', (sim) => sim.control.mode === 'body', ['cycle']], ['hostGoto', 44, 70], ['wait', 'open:shutter', 5]],
+  ['goto', 24, 75], ['maybe', ['cycle'], ['hostGoto', 15, 70], ['cycle'], ['goto', 'n3'], ['cycle'], ['hostGoto', 21, 70], ['cycle'], ['goto', 19, 63], ['grab', 'g12'], ['grab', 'l13'], ['goto', 23, 63], ['ambush', 'radiog', turned('radiog', 1, 30, 46), 15], ['thread', 'win'], ['hostGoto', 23, 64], ['cycle'], ['when', (sim) => sim.control.mode === 'body', ['cycle']], ['hostGoto', 44, 70], ['wait', 'open:shutter', 5]],
   ['release'], ['when', (sim) => sim.control.mode !== 'body', ['release']],
   ['when', 'open:shutter', ['goto', 'n4'], ['goto', 56, 57], ['use', 'brk4'], ['grab', 'g6'], ['goto', 23, 49], ['grab', 'g5'], ['maybe', ['eat', 'barb']], ['maybe', ['eat', 'barback']]],
   ['when', '!open:shutter', ['maybe', ['grab', 'g12']], ['surge', 'win1'], ['goto', 'n5'], ['surge', 'win2'], ['maybe', ['eat', 'barback']]], // somebody was shot on the way

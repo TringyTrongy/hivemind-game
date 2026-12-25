@@ -6,6 +6,7 @@ import { smashAround } from './things.js';
 // People as physical things: thrown, knocked down, dragged, dropping what they carried.
 // While `held` is set their own legs and thoughts (humans.js) are switched off; `thrown` people are held by nobody.
 export const HELD_H = 1.0;   // a limp body folds up: it fits through a vent
+const HARD = 13;             // thrown into something this fast and still alive: they stay down for a while
 export const STRUCK_AGAIN = 0.5; // seconds before the same person can be bowled over again
 
 // Sends someone flying. Too heavy for that: the suit.
@@ -49,11 +50,13 @@ function crash(sim, h, speed) {
   if (speed < 8) return;
   sim.emit('slam', h.x, h.y - 0.8, { power: clamp(speed / 22, 0, 1), kind: 'human', id: h.id }); sim.noise(h.x, h.y, 0.8);
   damageHuman(sim, h, speed * 0.09, 'slam');
+  if (speed > HARD && h.alive) h.winded = 2.5;
 }
 
 function land(h) {
   h.thrown = false; h.held = false; h.a = 0; h.vx = 0;
-  if (h.alive) h.stun = Math.max(h.stun > 5 ? 0 : h.stun, h.soaked ? 0.3 : 1);
+  if (h.alive) h.stun = Math.max(h.stun > 5 ? 0 : h.stun, h.soaked ? 0.3 : 1, h.winded || 0);
+  h.winded = 0;
 }
 
 // Someone thrown is a missile.

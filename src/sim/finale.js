@@ -118,12 +118,19 @@ export class Crowd {
       if (who && !near) { who.station = null; who.path = null; }
       if (!who && near) this.assign(s);
       const on = this.manned(s);
-      if (on !== s.on) { s.on = on; sim.emit('station', s.x, s.y, { id: s.id, on, group }); sim.run([[on ? 'on' : 'off', s.id + '.lamp']]); }
+      if (on !== s.on) { s.on = on; sim.emit('station', s.x, s.y, { id: s.id, on, group }); sim.run([[on ? 'on' : 'off', s.id + '.lamp']]); this.haul(group, list); }
       if (!on) all = false;
     }
     if (!all) return;
     for (const h of sim.humans) if (list.some((s) => s.id === h.station)) { h.station = null; h.path = null; h.replan = 0.8; }
     sim.run([['flag', group]]);
+  }
+  // Every pair of hands moves the door a little (`pulls` in the level: group -> door). It gives way when all of them pull.
+  haul(group, list) {
+    const { sim } = this, d = sim.byId(sim.level.pulls?.[group]), n = list.filter((s) => s.on).length;
+    if (!d || d.target === 1) return;
+    d.target = (0.5 * n) / list.length;
+    sim.emit('haul', d.x, d.y, { id: d.id, n, of: list.length });
   }
   assign(s) {
     let best = null, bd = 80;

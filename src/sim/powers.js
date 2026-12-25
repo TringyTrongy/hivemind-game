@@ -5,6 +5,7 @@ import { breakLamp, breakDoor } from './things.js';
 import { launch } from './bodies.js';
 import { dropGrab } from './reach.js';
 import { findTrail } from './trail.js';
+import { feasting } from './feast.js';
 
 // The unlocked verbs that need no target: surge, dim, hum, shed.
 const TRAIL_SHOWN = 7;      // seconds the way home stays visible after a hum
@@ -62,7 +63,7 @@ function shove(p, vx, vy) {
 // A big body at speed does not stop for people or crates.
 function shoulderThrough(sim, cr) {
   if (cr.speed < 6 || cr.eating || cr.inNarrow) return;
-  if (cr.mass >= HEAVY_BODY) for (const h of sim.humans) if (touches(cr, h, 0.55) && h.stun <= 0 && h.kind !== 'suit') knockDown(sim, cr, h, 0, 7);
+  if (cr.mass >= HEAVY_BODY || feasting(cr)) for (const h of sim.humans) if (touches(cr, h, 0.55) && h.stun <= 0 && h.kind !== 'suit') knockDown(sim, cr, h, 0, 7);
   for (const p of sim.props) if (!p.broken && !p.held && !p.hung && p.weight <= cr.mass * 0.6 && Math.abs(p.x - cr.x) < 0.7 + p.w / 2 && Math.abs(p.y - cr.y) < 0.5 + p.h / 2 && Math.hypot(p.vx, p.vy) < 5) { p.vx = cr.vx * 0.6; p.vy = Math.min(p.vy, cr.vy * 0.4 - 1.5); }
 }
 

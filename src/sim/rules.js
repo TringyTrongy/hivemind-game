@@ -4,6 +4,7 @@ import { takeHost, releaseHost, releaseAll } from './threads.js';
 import { orderGoto, damageHuman } from './humans.js';
 import { hurtCreature, moveBody } from './creature.js';
 import { dropGrab } from './reach.js';
+import { headCount } from './mind.js';
 
 // Level scripting: conditions are strings, actions are small arrays. See docs/CONTRACT.md.
 const COMPARE = /^(mass|time|eatencount|threads)(>=|<=)(\d+(?:\.\d+)?)$/;
@@ -20,6 +21,8 @@ function parse(cond) {
 const NUMBERS = { mass: (s) => s.creature.mass, time: (s) => s.t, eatencount: (s) => s.stats.eaten, threads: (s) => s.hosts().length };
 const inside = (o, x, y) => !!o && Math.abs(x - o.x) <= o.w / 2 && Math.abs(y - o.y) <= o.h / 2;
 
+const UNTROUBLED = new Set(['idle', 'patrol', 'return', 'greet', 'scripted', 'called', 'look']);
+
 const CONDITIONS = {
   zone: (s, o) => s.creature.alive && inside(o, s.creature.x, s.creature.y),
   zonehost: (s, o) => s.hosts().some((h) => inside(o, h.x, h.y - 0.9)),
@@ -33,6 +36,7 @@ const CONDITIONS = {
   nest: (s, o) => !!o && !!o.on,
   flag: (s, o, id) => !!s.flags[id],
   has: (s, o, id) => s.has(id),
+  calm: (s, o) => !!o && !s.alarm && s.humans.every((h) => !h.alive || h.gone || h.host || !inside(o, h.x, h.y - 0.9) || UNTROUBLED.has(h.state)),
   alldead: (s, o, id) => s.humans.every((h) => !h.alive || (id !== 'all' && h.kind !== id)),
 };
 
@@ -81,7 +85,7 @@ const has = (o, key) => !!o && key in o;
 function switchAll(s, id, on) {
   const who = s.byId(id);
   if (has(who, 'lampOn')) { who.lampOn = on; s.emit('lamp_flicker', who.x, who.y - 1.5, { id, on }); return; }
-  for (const l of s.lamps) if (l.id === id || l.circuit === id) { if (l.on !== on && !l.broken) { l.on = on; s.emit('lamp_flicker', l.x, l.y, { id: l.id, on }); } }
+  for (const l of s.lamps) if (l.id === id || l.circuit === id) { if (l.on !== on && !l.broken) { l.on = on; l.quiet = false; s.emit('lamp_flicker', l.x, l.y, { id: l.id, on }); } }
   for (const o of [...s.hazards, ...s.devices]) if (o.id === id || o.circuit === id) o.enabled = on;
   for (const m of s.movers) if (m.id === id || m.circuit === id) powerMover(m, on);
 }
@@ -99,6 +103,13 @@ const door = (s, id, act) => { const d = s.byId(id); if (has(d, 'locked')) act(d
 const person = (s, id, act) => { const h = s.byId(id); if (has(h, 'fear') && h.alive && !h.gone) act(h); };
 
 const ACTIONS = {
+  // ['if', condition, list, list otherwise]. Both may contain waits.
+  if: (s, cond, yes, no) => s.run((testCondition(s, cond) ? yes : no) || []),
+  // Lamps that are meant to go out: nobody wonders about the bulb.
+  die: (s, id) => { for (const l of s.lamps) if ((l.id === id || l.circuit === id) && l.on && !l.broken) { l.quiet = true; l.on = false; s.emit('lamp_die', l.x, l.y, { id: l.id, kind: l.kind }); } },
+  // Remembers who is in a zone; `rollcall` later asks whether they still are, and runs a list if nobody is missing.
+  muster: (s, id) => { const z = s.byId(id); s.flags.guests = s.humans.filter((h) => h.alive && !h.gone && inside(z, h.x, h.y - 0.9)).map((h) => h.id); },
+  rollcall: (s, all) => { const lost = headCount(s, s.flags.guests || []); s.emit('rollcall', ...here(s), { missing: lost ? lost.id : null }); if (!lost) s.run(all || []); },
   open: (s, id) => door(s, id, (d) => setDoor(s, d, true)),
   close: (s, id) => door(s, id, (d) => setDoor(s, d, false)),
   toggle,
@@ -108,7 +119,7 @@ const ACTIONS = {
   on: (s, id) => switchAll(s, id, true),
   off: (s, id) => switchAll(s, id, false),
   say: (s, key) => s.emit('say', ...here(s), { key }),
-  bark: (s, id, key) => person(s, id, (h) => { h.bark = { key, text: null, t: 4 }; s.emit('bark', h.x, h.y - h.h, { id, key }); }),
+  bark: (s, id, key) => person(s, id, (h) => { h.bark = { key, text: null, t: 4 }; h.hush = 4; s.emit('bark', h.x, h.y - h.h, { id, key }); }),
   intercom: (s, key) => s.emit('intercom', ...here(s), { key }),
   objective: (s, key) => { s.objective = key; s.emit('objective', ...here(s), { key }); },
   give: (s, what) => { if (!s.powers.includes(what)) s.powers.push(what); s.gatherCrowd(); s.emit('give', ...here(s), { what }); },

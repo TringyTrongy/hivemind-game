@@ -23,3 +23,10 @@ export const shelves = [
   ['goto', 'mCrack'], ['wait', 'flag:freed'], ['eat', 'jiayi'], ['grab', 'vent1'], ['grab', 'vent2'], ['eat', 'bastien'], ['grab', 'vent4'], ['grab', 'labA'], ['eat', 'labGuard'], ['eat', 'pilar'],
   ['grab', 'boothVent'], ['eat', 'oddny'], ['grab', 'boothHatch'], ['goto', 'nest2'], ['grab', 'coldB'], ['maybe', ['eat', 'coldGuard']], ['grab', 'crawlB'], ['goto', 53, 32], ['grab', 'brineVentA'], ['use', 'brineValve'], ['maybe', ['eat', 'pumpman']], ['wait', 'open:coldDoor'], ['goto', 'nest3'], ['maybe', ['eat', 'packer']], ['throwAt', 'any', 'hallGuard'], ['maybe', ['eat', 'hallGuard']], ['maybe', ['eat', 'labeller']], ['maybe', ['eat', 'yaw']], ['use', 'doorLever'], ['wait', 'open:out'], ['maybe', ['throwAt', 'any', 'relief1']], ['maybe', ['eat', 'relief1']], ['maybe', ['eat', 'relief2']], ['goto', 'up'],
 ];
+
+// The end of the deck as somebody else: Yaw opens his own door, and talks to whoever comes through it.
+export const strand = [
+  ...walkthrough.slice(0, walkthrough.findIndex((s) => s[1] === 'riserHigh')),
+  ['grab', 'riserHigh'], ['goto', 116, 3], ['grab', 'riserTop'], ['goto', 116, 4], ['thread', 'yaw'], ['use', 'doorLever'], ['wait', 'open:out'], ['wait', (s) => s.byId('yaw').suspect > 0 || s.byId('yaw').known, 20],
+  ['release'], ['goto', 101, 4], ['grab', 'landVent'], ['maybe', ['eat', 'relief2']], ['maybe', ['eat', 'relief1']], ['goto', 'nest4'], ['wait', 1], ['goto', 'mOut'], ['goto', 'up'],
+];

@@ -47,7 +47,7 @@ for (const [key, e] of Object.entries(en.SAY)) {
 // 3. Barks: short, and never the same twice anywhere.
 const seen = new Map();
 const once = (where, l) => { if (l.length > BARK) fail(`${where}: ${l.length} letters: ${l}`); fits(where, l); const k = l.toLowerCase().replace(/[^a-z{}]/g, ''); if (seen.has(k) && seen.get(k) !== where) fail(`${where}: also in ${seen.get(k)}: ${l}`); if (seen.has(k) && seen.get(k) === where && where !== 'chat 0') fail(`${where}: repeated: ${l}`); seen.set(k, where); };
-for (const [k, list] of Object.entries(en.BARKS)) { const few = /^(captain|suit|operator)\./.test(k) ? 5 : 8; if (list.length < few || list.length > 14) fail(`${k}: ${list.length} lines`); list.forEach((l) => once(k, l)); }
+for (const [k, list] of Object.entries(en.BARKS)) { const few = /^party\./.test(k) ? 1 : /^(captain|suit|operator)\./.test(k) ? 5 : 8; if (list.length < few || list.length > 14) fail(`${k}: ${list.length} lines`); list.forEach((l) => once(k, l)); }
 for (const [d, list] of Object.entries(en.DECK_IDLE)) list.forEach((l) => once('deck idle ' + d, l));
 for (const [d, list] of Object.entries(en.CHAT)) list.flat().forEach((l) => once('chat ' + d, l));
 for (const c of CREW) en.PEOPLE[c.id].idle.forEach((l) => once('idle ' + c.id, l));

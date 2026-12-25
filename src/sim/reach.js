@@ -4,6 +4,7 @@ import { gainLight } from './creature.js';
 import { damageHuman } from './humans.js';
 import { useDevice, breakLamp, breakDoor, smashAround } from './things.js';
 import { launch, HELD_H, STRUCK_AGAIN } from './bodies.js';
+import { countMeal, stepFeast, feasting, FEAST } from './feast.js';
 
 // One tendril, many uses: take hold of what is under the aim, swing it, throw it, tear it off, or bring it home and eat it.
 const AIM_RADIUS = 1.5, AIM_RADIUS_PEOPLE = 2.7;   // how far off the aim may be; people are forgiven more
@@ -17,10 +18,13 @@ const RICH = new Set(['burner', 'captain', 'suit']);   // two lights in one
 const FIGHTERS = new Set(['guard', 'burner', 'captain', 'suit']); // take longer to go down
 const TEARABLE = new Set(['grate', 'heavy', 'plank']);
 
-export const reachOf = (cr) => C.reach + C.reachPerMass * cr.mass;
+const KNOCK = 0.18, KNOCK_AGAIN = 0.8;              // a wall let go of this soon was only knocked on
+
+export const reachOf = (cr) => C.reach + C.reachPerMass * cr.mass + (feasting(cr) ? FEAST.reach : 0);
 
 export function stepReach(sim, input, pressed) {
   const cr = sim.creature;
+  stepFeast(sim, cr);
   if (cr.eating) return stepEating(sim, cr);
   if (sim.control.mode !== 'body') { if (cr.grab) letGo(sim, cr, null); return; }
   if (pressed.grab && !cr.grab) startGrab(sim, cr, input);
@@ -98,7 +102,8 @@ function seize(sim, h) {
   sim.releaseHost(h, 'seized');
   h.held = true; h.thrown = false; h.climbing = 0; h.path = null; h.stun = 0;
   if (h.job === 'sleep' || h.job === 'sit') h.job = 'idle';
-  if (h.alive) sim.emit('scream', h.x, h.y - 1.5, { id: h.id, kind: h.kind, held: true });
+  h.breath = 0; h.cried = false; // the scream comes later, if there is a later: see `outcry` in humans.js
+  if (h.alive) sim.emit('gasp', h.x, h.y - 1.5, { id: h.id, kind: h.kind, held: true });
   sim.witness(h);
 }
 
@@ -212,11 +217,19 @@ function club(sim, g, o, speed) {
 function letGo(sim, cr, input) {
   const g = cr.grab, o = g.id ? sim.byId(g.id) : null;
   cr.grab = null;
+  if (input && g.kind === 'wall' && !g.suit && !g.pulling && g.t < KNOCK) return knock(sim, cr, g);
   if (!o || (g.kind !== 'human' && g.kind !== 'prop')) return;
   const v = input ? throwVelocity(cr, g, o, input) : { x: 0, y: 0 }, thrown = Math.hypot(v.x, v.y) > 6;
   o.held = false;
   if (g.kind === 'prop') { o.vx = v.x; o.vy = v.y; o.va = v.x * 0.5; o.by = null; } else launch(sim, o, v.x, v.y);
   sim.emit(thrown ? 'throw' : 'drop', o.x, o.y, { kind: g.kind, id: o.id });
+}
+
+// Knuckles on steel. Whoever is calm comes to see what it was.
+function knock(sim, cr, g) {
+  if (sim.t - (cr.knockAt ?? -9) < KNOCK_AGAIN) return;
+  cr.knockAt = sim.t;
+  sim.emit('knock', g.x, g.y); sim.noise(g.x, g.y, 0.9, true);
 }
 
 // A flick throws as hard as it was flicked, bent toward the aim. Without one, an aim well away from the thing still tosses it there.
@@ -253,8 +266,9 @@ function tryEating(sim, cr, g, h, input) {
 function stepEating(sim, cr) {
   const e = cr.eating, h = sim.byId(e.id);
   if (!h || h.gone) { cr.eating = null; return; }
-  e.k = Math.min(1, e.k + DT / (C.eatTime * (h.alive && FIGHTERS.has(h.kind) ? 1.4 : 1)));
-  h.x += (cr.x - h.x) * 0.2; h.y += (cr.y + h.h * 0.4 - h.y) * 0.2; h.vx = h.vy = 0;
+  e.k = Math.min(1, e.k + DT / (C.eatTime * (feasting(cr) ? FEAST.eat : 1) * (h.alive && FIGHTERS.has(h.kind) ? 1.4 : 1)));
+  const pull = 0.06 + 0.2 * Math.max(0, e.k - 0.7); // slowly, so that the meal can be seen
+  h.x += (cr.x - h.x) * pull; h.y += (cr.y + h.h * 0.4 - h.y) * pull; h.vx = h.vy = 0;
   if (e.k >= 1) swallow(sim, cr, h);
 }
 
@@ -268,5 +282,6 @@ function swallow(sim, cr, h) {
   if (full) cr.energy = 1; // no room for another light, but it is still a meal
   gainLight(sim, RICH.has(h.kind) ? 2 : 1, h.name || h.kind); cr.wound = 0;
   sim.emit('eat', cr.x, cr.y, { id: h.id, who: h.name, kind: h.kind, voice: h.voice, alive, full });
+  countMeal(sim, cr, full);
   sim.emit('say', cr.x, cr.y, { key: !alive && !h.voice ? 'taken.cold' : h.voice || 'taken.' + h.kind });
 }

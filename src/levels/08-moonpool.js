@@ -43,7 +43,7 @@ const chain = (id, x, floor, ceil) => [post(id, 'chains', x, floor), device('lev
 
 export default {
   id: 'moonpool', deck: 7, name: 'All Hands', theme: 'moonpool',
-  floorMass: 8, startMass: 8, unlock: ['reach', 'hum', 'thread', 'surge', 'dim', 'chorus', 'allhands'],
+  floorMass: 8, startMass: 8, pulls: { chains: 'floor' }, unlock: ['reach', 'hum', 'thread', 'surge', 'dim', 'chorus', 'allhands'],
   ambient: [0.014, 0.024, 0.036], look: { haze: 1.8, wet: 1, sway: 0.3, dress: 0.8, rain: 0 },
   map: d.rows(), legend: {},
   waters: [{ id: 'bilge', x0: 49, y0: 15, x1: 76, y1: 25, level: 19 }, { id: 'sea', x0: 0, y0: 28, x1: W, y1: H, level: SEA }],

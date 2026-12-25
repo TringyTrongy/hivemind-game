@@ -9,9 +9,9 @@ import { canStand, findPath } from '../src/sim/nav.js';
 const POWERS = new Set(['reach', 'hum', 'thread', 'surge', 'dim', 'chorus', 'allhands']);
 const TYPES = new Set(['spawn', 'exit', 'nest', 'zone', 'mark', 'human', 'prop', 'door', 'lever', 'panel', 'valve', 'breaker', 'radio', 'alarm', 'touch', 'lamp', 'steam', 'flame', 'spark', 'mover', 'egg', 'memory', 'deco', 'rov']);
 // Which argument of an action names a thing in the level, or a story key.
-const ID_ARG = { open: 0, close: 0, toggle: 0, lock: 0, unlock: 0, break: 0, drop: 0, shock: 0, host: 0, free: 0, on: 0, off: 0, water: 0, kill: 0, camera: 0, bark: 0 };
+const ID_ARG = { open: 0, close: 0, toggle: 0, lock: 0, unlock: 0, break: 0, drop: 0, shock: 0, host: 0, free: 0, on: 0, off: 0, water: 0, kill: 0, camera: 0, bark: 0, die: 0, muster: 0 };
 const KEY_ARG = { say: 0, bark: 1, intercom: 0, objective: 0, scene: 0 };
-const PLAIN = new Set(['give', 'flag', 'spawn', 'alarm', 'shake', 'wait', 'checkpoint', 'music', 'exit', 'engine', 'thunder', 'goto', 'goal', 'wash', 'drop', 'shock', 'host', 'free']);
+const PLAIN = new Set(['give', 'flag', 'spawn', 'alarm', 'shake', 'wait', 'checkpoint', 'music', 'exit', 'engine', 'thunder', 'goto', 'goal', 'wash', 'drop', 'shock', 'host', 'free', 'if', 'rollcall']);
 // Decos that stand on something (docs/DECO.md). Small things that may stand on a table are left out.
 const STANDS = new Set('table desk bench counter chair stool bunk cot locker cabinet fridge stove sink shelf bookshelf crates barrels sacks cylinders tank aquarium autopsy trolley pump boiler generator engine flywheel shaft console wheel telegraph rack washer toilet shower trashcan mop boots buckets winch capstan bollard container cargo cowl rail mast funnel crane bell suitrack buoy anchor plant'.split(' '));
 const HANGS = new Set('chain hook net laundry wires bunting banner duct tarp meat hammock shipbell periscope'.split(' '));
@@ -238,7 +238,7 @@ function walkAreas(sim) {
 }
 
 function actions(def) {
-  const out = [], take = (list) => { for (const a of list || []) if (Array.isArray(a)) out.push(a); };
+  const out = [], take = (list) => { for (const a of list || []) if (Array.isArray(a)) { out.push(a); if (a[0] === 'if') { take(a[2]); take(a[3]); } if (a[0] === 'rollcall') take(a[1]); } };
   take(def.start); for (const r of def.rules || []) take(r.do);
   for (const e of [...Object.values(def.legend || {}), ...(def.entities || [])]) { take(e.do); take(e.undo); }
   return out;

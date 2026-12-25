@@ -47,7 +47,7 @@ export default {
   id: 'tank', deck: 1, name: 'The Tank', theme: 'lab', floorMass: 3, startMass: 3, maxMass: 7, drill: 1.2, unlock: ['reach', 'hum'],
   ambient: [0.012, 0.022, 0.028], look: { dress: 0.8, haze: 0.8, wet: 0.9 },
   map: d.rows(),
-  waters: [{ id: 'tank', x0: 11, y0: 12, x1: 23, y1: 24, level: 13 }, { id: 'bilge', x0: 5, y0: 29, x1: 30, y1: 36, level: 34.4 }],
+  waters: [{ id: 'puddle', x0: 89, y0: 36, x1: 94, y1: 37, level: 36.5 }, { id: 'tank', x0: 11, y0: 12, x1: 23, y1: 24, level: 13 }, { id: 'bilge', x0: 5, y0: 29, x1: 30, y1: 36, level: 34.4 }],
   entities: [
     // ---- tank hall ----
     { type: 'spawn', x: 15, y: 17 },
@@ -88,7 +88,7 @@ export default {
     deco('rack', 101, 26, 2, 3), deco('desk', 104.6, 26, 2, 1), deco('sign', 97.5, 22, 2, 1, { text: 'QUIET' }), deco('chart', 98, 19), deco('cylinders', 101.5, 19, 2, 2),
     // ---- cold store ----
     { type: 'nest', id: 'nest2', x: 103, y: 27.5 }, zone('zCold', 76, 29, 106, 37),
-    lamp('coldA', 'tube', 82, 29.3, { r: 7, color: [0.6, 0.85, 1] }), lamp('coldB', 'tube', 97.5, 29.3, { r: 5.5, color: [0.6, 0.85, 1] }), lamp('coldC', 'cage', 108, 32.4, { r: 5 }),
+    lamp('coldA', 'tube', 82, 29.3, { r: 7, color: [0.6, 0.85, 1] }), lamp('coldB', 'tube', 91.5, 29.3, { r: 7, color: [0.6, 0.85, 1] }), lamp('coldC', 'cage', 108, 32.4, { r: 5 }),
     human('coldTech', 'tech', 78.5, 37, { job: 'work', face: -1, pal: 'coldGuard' }), human('coldGuard', 'guard', 92, 37, { job: 'patrol', patrol: ['cg1', 'cg2'] }), mark('cg1', 87.5, 36.5), mark('cg2', 104.5, 36.5),
     prop('crate', 91, 37), prop('barrel', 81.5, 37), prop('crate', 98.6, 36), prop('fish', 88, 37), prop('barrel', 103.5, 37),
     deco('fridge', 77.5, 37, 2, 2), deco('shelf', 81.5, 37, 2, 3), deco('meat', 92, 31, 4, 2), deco('autopsy', 97, 36, 3, 1), deco('cylinders', 90.6, 37, 2, 2), deco('sign', 104, 31.8, 3, 1, { text: 'SAMPLES' }), deco('fan', 91.5, 32, 2, 2),
@@ -101,7 +101,7 @@ export default {
     human('pumpman', 'hand', 54.4, 41, { job: 'work', face: -1, pal: 'brineGuard' }), human('brineGuard', 'guard', 62, 41, { job: 'patrol', patrol: ['bg1', 'bg2'], face: 1 }), mark('bg1', 56.5, 40.5), mark('bg2', 71, 40.5),
     prop('crate', 64, 37), prop('barrel', 71.4, 37), prop('crate', 59.4, 41), prop('toolbox', 53, 41), prop('fuel', 67.4, 41), deco('pump', 58, 41, 3, 2), deco('pump', 69.4, 41, 3, 2), deco('pipes', 62, 36.4, 8, 1), deco('vpipes', 61.4, 38.5, 1, 5), deco('gauges', 56.4, 38, 2, 1), deco('valves', 51.4, 38.4, 2, 1), deco('sign', 71.4, 36.4, 2, 1, { text: 'BRINE' }), deco('stain', 60, 40.6, 5, 1), deco('sign', 104.6, 34, 3, 1, { text: 'DOOR: PUMPS' }), deco('arrow', 78.4, 34.4),
     // ---- sample hall ----
-    { type: 'nest', id: 'nest3', x: 108.3, y: 36 }, zone('zHall', 110, 26, 131, 37), mark('mHall', 113, 35), mark('mTop', 115, 9),
+    { type: 'nest', id: 'nest3', x: 108.3, y: 36 }, zone('zHall', 110, 26, 131, 37), mark('mHall', 113, 35), mark('mTop', 115, 9), zone('zStrand', 113, 3, 120, 5),
     lamp('hallA', 'flood', 111.5, 31.4, { aim: 0.9, r: 12 }), lamp('hallB', 'cage', 130.6, 27, { r: 6.5 }), lamp('hallC', 'cage', 110.4, 20.4, { r: 6 }), lamp('hallD', 'tube', 125.5, 11.6, { r: 6.5 }), lamp('hallE', 'bulb', 118.5, 5.4, { r: 7 }),
     human('packer', 'hand', 124, 32, { job: 'carry', patrol: ['pk1', 'pk2'], face: 1 }), mark('pk1', 119, 31.5), mark('pk2', 128, 31.5), human('hallGuard', 'guard', 114, 25, { job: 'patrol', patrol: ['hg1', 'hg2'] }), mark('hg1', 111.5, 24.5), mark('hg2', 124, 24.5),
     human('labeller', 'tech', 126.5, 18, { job: 'work', patrol: ['lb1', 'lb2'], face: 1 }), mark('lb1', 119, 17.5), mark('lb2', 126.5, 17.5), cast('yaw', 113.2, 11, { face: 1 }),
@@ -111,11 +111,12 @@ export default {
     deco('shelf', 121, 32, 5, 3), deco('shelf', 113, 25, 3, 3), deco('shelf', 128, 18, 3, 3), deco('tank', 121.5, 37, 2, 4), deco('tank', 118.5, 37, 2, 4), deco('tank', 123, 25, 1, 3), deco('chain', 120, 11, 1, 6), deco('hook', 122, 9, 1, 4), deco('number', 113, 34.5, 2, 2, { text: '1' }),
     deco('map', 121, 9, 3, 2), deco('cables', 121, 16, 8, 1), deco('photos', 111.8, 9.4), deco('stripes', 111, 11, 3, 1),
     // ---- landing ----
-    lamp('landing', 'sconce', 103, 7.4, { r: 6 }), { type: 'nest', id: 'nest4', x: 100, y: 10 }, zone('zLanding', 98, 7, 107, 11), { type: 'exit', id: 'up', to: 'quarters', x: 92.5, y: 2.6, w: 5, h: 1.2 }, mark('mOut', 94, 4), mark('mRelief', 95, 10.9), mark('mRelief2', 97, 10.9), mark('mDoor', 105, 10.9), door('landVent', 'grate', 100, 6, 102, 7), zone('zTop', 110, 7, 116, 11), mark('mLever', 110.6, 9.4),
+    lamp('landing', 'sconce', 103, 7.4, { r: 6 }), { type: 'nest', id: 'nest4', x: 100, y: 10 }, zone('zLanding', 98, 7, 107, 11), { type: 'exit', id: 'up', to: 'quarters', x: 92.5, y: 2.6, w: 5, h: 1.2 }, mark('mOut', 94, 4), mark('mRelief', 95, 10.9), mark('mRelief2', 97, 10.9), mark('mDoor', 105, 10.9), mark('mMeet', 108.3, 10.9), door('landVent', 'grate', 100, 6, 102, 7), zone('zTop', 110, 7, 116, 11), mark('mLever', 110.6, 9.4),
     deco('lifering', 101.5, 9), deco('sign', 104.5, 8.6, 4, 1, { text: 'CREW ONLY' }), deco('vpipes', 91, 6, 1, 6), deco('locker', 105.5, 11, 2, 2), deco('boots', 102, 11),
   ],
   // They come down to see why the door is open. The way over their heads starts in the riser.
   spawns: {
+    tea: { type: 'human', kind: 'hand', id: 'tea', at: 'mRelief2', face: 1 },
     relief1: { type: 'human', kind: 'guard', id: 'relief1', at: 'mRelief2', job: 'guard', face: 1 },
     relief2: { type: 'human', kind: 'guard', id: 'relief2', at: 'mRelief', job: 'guard', face: 1 },
   },
@@ -142,7 +143,15 @@ export default {
     { when: 'zone:zCold', do: [['wait', 3], ['intercom', 'pa.tank.4']] },
     { when: 'zone:zHall', do: [['objective', 'obj.tank.door'], ['goal', 'mLever'], ['say', 'tank.guard'], ['music', 'fight']] },
     { when: 'zone:zTop', do: [['checkpoint']] },
-    { when: 'open:out', do: [['intercom', 'pa.tank.5'], ['alarm', true], ['goal', 'mOut'], ['off', 'hallE'], ['spawn', 'relief1'], ['spawn', 'relief2'], ['wait', 0.2], ['goto', 'relief1', 'mDoor'], ['goto', 'relief2', 'mDoor']] },
+    // The first thread: over the guard on the door, where he cannot see it coming.
+    { when: 'zone:zStrand', do: [['give', 'thread'], ['if', '!dead:yaw', [['say', 'quarters.thread'], ['objective', 'obj.quarters.thread'], ['flag', 'story.thread']]]] },
+    { when: 'held:yaw', do: [['flag', 'story.worn'], ['objective', 'obj.tank.door'], ['goal', 'mLever'], ['wait', 0.8], ['say', 'quarters.wear']] },
+    { when: 'dead:yaw', do: [['objective', 'obj.tank.door']] },
+    // Opened by a friend: somebody comes up with the tea and wants to talk. The guards only come after that.
+    { when: ['open:out', 'held:yaw'], do: [['flag', 'met'], ['alarm', false], ['goal', 'mOut'], ['die', 'hallE'], ['spawn', 'tea'], ['wait', 0.2], ['goto', 'tea', 'mMeet'], ['wait', 24], ['flag', 'relief']] },
+    { when: ['flag:met', '!held:yaw'], do: [['wait', 2], ['flag', 'relief']] },
+    { when: ['open:out', '!flag:met'], do: [['goal', 'mOut'], ['die', 'hallE'], ['flag', 'relief']] },
+    { when: 'flag:relief', do: [['intercom', 'pa.tank.5'], ['alarm', true], ['spawn', 'relief1'], ['spawn', 'relief2'], ['wait', 0.2], ['goto', 'relief1', 'mDoor'], ['goto', 'relief2', 'mDoor']] },
     { when: ['zone:zLanding', 'dead:relief1', 'dead:relief2'], do: [['alarm', false], ['music', 'breath'], ['wait', 1], ['say', 'tank.leave']] },
   ],
 };

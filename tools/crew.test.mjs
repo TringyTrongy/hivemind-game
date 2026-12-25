@@ -158,6 +158,39 @@ const TESTS = {
     const seen = arena(CORRIDOR(34), [man('h', 'tech', 12, 6, { face: 1 }), man('w', 'hand', 17, 6, { face: -1 })]); run(seen, 1.2, () => { place(seen, 8, 4.4); seen.byId('w').alert = 0; return { thread: true, ax: 12, ay: 5 }; });
     assert(seen.byId('h').host); assert(seen.byId('h').known, 'they saw the thread go in');
   },
+  'people talk to a host, and five nearly right answers are too many'() {
+    const mk = () => arena(CORRIDOR(40), [man('h', 'hand', 10, 6), man('nilo', 'hand', 12, 6, { face: -1 })]);
+    let sim = mk(), h = wear(sim, 'h'), log = run(sim, 32, {}, () => h.known);
+    const said = log.filter((e) => e.type === 'talk').length; assert(said >= 3 && said <= 6, said + ' exchanges'); assert(log.met > 20 && log.met < 32, 'known after ' + log.met);
+    assert(has(log, 'bark', (e) => e.key === 'crew.greet' && e.id === 'nilo') && has(log, 'bark', (e) => e.key === 'host.reply' && e.id === 'h') && has(log, 'bark', (e) => e.key === 'crew.host_suspect')); assert(has(log, 'host_known', (e) => e.why === 'talk'));
+    sim = mk(); h = wear(sim, 'h'); run(sim, 8, {}, (s, l) => has(l, 'talk')); log = run(sim, 25, () => ({ mx: h.x < 30 ? 1 : 0 })); assert(!h.known && h.suspect < 0.45, 'walking off keeps the cover: ' + h.suspect); assert(!has(log, 'talk'));
+  },
+  'a quick grab is silent, a long one is heard next door'() {
+    const wall = ['#'.repeat(40), ...Array(4).fill('#' + '.'.repeat(18) + '#' + '.'.repeat(19) + '#'), '#' + '.'.repeat(38) + '#', '#' + '.'.repeat(38) + '#', '#'.repeat(40)];
+    const mk = () => arena(wall, [man('v', 'hand', 14, 7), man('g', 'guard', 24, 7, { face: 1, job: 'guard' })]), v = (s) => s.byId('v'), g = (s) => s.byId('g');
+    let sim = mk(); place(sim, 12, 5); let log = run(sim, 2.5, (s) => ({ grab: true, ax: v(s).gone ? 0 : s.creature.x + (v(s).held ? 0.2 : 2), ay: v(s).held ? s.creature.y : 6 }), () => v(sim).gone); assert(v(sim).gone, 'eaten'); assert(has(log, 'gasp') && !has(log, 'scream')); assert(['idle'].includes(g(sim).state), g(sim).state);
+    sim = mk(); place(sim, 12, 5); sim.assist.noDamage = true; log = run(sim, 1.6, (s, i) => ({ grab: true, ax: 14 + Math.sin(i / 6), ay: v(s).held ? 3.4 : 6 })); assert(has(log, 'scream', (e) => e.held)); log = run(sim, 1.5); assert(!['idle', 'return'].includes(g(sim).state), g(sim).state);
+  },
+  'a knock on the ceiling brings a calm person under it'() {
+    const sim = arena(CORRIDOR(40, ''), [man('f', 'tech', 23, 6, { job: 'patrol', patrol: ['p1', 'p2'] }), { type: 'mark', id: 'p1', x: 30, y: 6 }, { type: 'mark', id: 'p2', x: 20, y: 6 }]), f = sim.byId('f'); sim.exposure = () => 0;
+    const at = 18, log = run(sim, 7, (s, i) => { place(s, at, 2.5); return { grab: i > 5 && i < 10, ax: at, ay: 0 }; }, () => Math.abs(f.x - at) < 0.9); assert.equal(log.filter((e) => e.type === 'knock').length, 1); assert(log.met < 6.5, f.state + ' at ' + f.x); assert.equal(f.state, 'look');
+  },
+  'scripted darkness: nobody sees, nobody asks about the bulb, everybody counts'() {
+    const mk = () => arena(CORRIDOR(40), [man('a', 'hand', 14, 6), man('b', 'cook', 17, 6, { face: -1 }), man('c', 'hand', 20, 6, { face: -1 }), { type: 'zone', id: 'z', x: 18, y: 4, w: 30, h: 6 }, { type: 'lamp', kind: 'tube', id: 'big', x: 17, y: 1.4, r: 12 }]);
+    const DARK = [['muster', 'z'], ['flag', 'blackout'], ['die', 'big'], ['wait', 5], ['flag', 'blackout', false], ['on', 'big'], ['rollcall', [['flag', 'fine']]]];
+    let sim = mk(); place(sim, 5, 2); sim.run(DARK); let log = run(sim, 7, hold(5, 2)); assert(sim.flags.fine); assert(!has(log, 'bark', (e) => e.key === 'crew.lamp_out'));
+    sim = mk(); place(sim, 13, 3); sim.run(DARK); log = run(sim, 4.8, (s) => { const a = s.byId('a'); if (a.gone) return hold(3, 2)(s); return { grab: true, ax: a.held ? s.creature.x : a.x, ay: a.held ? s.creature.y : 5 }; });
+    const upset = ['startle', 'flee', 'cower', 'alarm']; assert(sim.byId('a').gone); assert(!has(log, 'spotted'), 'unseen'); log = run(sim, 3.2, hold(3, 2)); assert(has(log, 'bark', (e) => e.key === 'crew.missing')); assert(upset.includes(sim.byId('b').state) && upset.includes(sim.byId('c').state), sim.byId('b').state + sim.byId('c').state);
+  },
+  'waking up: two seconds of peace, and nobody aims'() {
+    const sim = arena(CORRIDOR(40), [man('g', 'guard', 16, 6, { face: -1, job: 'guard' })]), g = sim.byId('g'); place(sim, 10, 4); sim.checkpoint(true); run(sim, 1.6, hold(10, 4)); assert.equal(g.state, 'attack');
+    sim.load(sim.saved); const log = run(sim, 1.9, hold(10, 4)); assert(!has(log, 'spotted') && !has(log, 'shot')); assert(sim.byId('g').state !== 'attack');
+  },
+  'let go in a crawl space, they come out by themselves'() {
+    const map = ['####################', '#..................#', '#..................#', '#.....##############', '#.....,,,,,,,,,,,,,#', '####################'], sim = arena(map, [man('d', 'hand', 3, 5)]), d = sim.byId('d');
+    run(sim, 0.2, hold(17, 1.6)); Object.assign(d, { x: 12, y: 5, loose: 1 }); run(sim, 8, hold(17, 1.6)); assert(d.x < 6.1 && !d.crawl, `${d.x} ${d.crawl}`);
+    const shut = arena([...map.slice(0, 4), '#.....#,,,,,,,,,,,,#', map[5]], [man('d', 'hand', 3, 5)]), e = shut.byId('d'); run(shut, 0.2, hold(17, 1.6)); Object.assign(e, { x: 12, y: 5, loose: 1 }); run(shut, 1, hold(17, 1.6)); assert(e.x < 6, 'put back: ' + e.x);
+  },
   'a burner’s tank goes up when hit from behind, not from in front'() {
     const hit = (dir) => { const sim = arena(CORRIDOR(34), [man('b', 'burner', 16, 6, { face: 1 })]); damageHuman(sim, sim.byId('b'), 1.2, 'prop', dir); return [run(sim, 1.5, hold(2, 5)), sim]; };
     const [back, sim] = hit(1); assert(when(back, 'tank_leak') === undefined); assert(when(back, 'explode') > 0.3, 'after a hiss'); assert(!sim.byId('b').alive);

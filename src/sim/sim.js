@@ -37,7 +37,7 @@ class Sim {
     this.stats = { eaten: 0, killed: 0, threaded: 0, spared: 0, deaths: 0, t: 0, memories: [], names: [], ...structuredClone(profile.stats || {}) };
     this.rules = (def.rules || []).map((r) => ({ ...r, done: false, was: false })); this.waiting = [];
     this.control = { mode: 'body', id: null, ids: [], strain: 0 }; this.objective = null; this.goal = null; this.trail = []; this.aimAt = { grab: null, thread: null };
-    this.alarm = false; this.engine = true; this.status = 'play'; this.exitTo = null; this.deadFor = 0; this.invulnerable = 0; this.lastNest = null; this.atNest = null; this.flash = 0; this.crowd = null; this.rovs = [];
+    this.alarm = false; this.engine = true; this.status = 'play'; this.exitTo = null; this.deadFor = 0; this.invulnerable = 0; this.lastNest = null; this.atNest = null; this.flash = 0; this.crowd = null; this.rovs = []; this.peace = 0; this.people = { x: 0, y: 0 };
     this.buildWorld(def);
     this.creature = { x: this.spawnAt.x, y: this.spawnAt.y, mass: 0, nodes: [], inNarrow: false };
     this.creatureSolid = creatureSolid(this);
@@ -116,7 +116,7 @@ class Sim {
 
   byId(id) { return this.index.get(id); }
   emit(type, x, y, more) { this.events.push({ type, x, y, ...more }); }
-  noise(x, y, loud) { hearNoise(this, x, y, loud); }
+  noise(x, y, loud, curious) { hearNoise(this, x, y, loud, curious); }
   run(list) { runActions(this, list); }
   has(power) { return this.powers.includes(power); }
   hurtProp(p, amount) { hurtProp(this, p, amount); }
@@ -268,6 +268,7 @@ class Sim {
     this.checkExits();
     if (this.tick % 10 === 0) this.explore();
     if (this.tick % 4 === 0) this.lookAround(input);
+    if (this.tick % 6 === 0) this.framePeople();
     this.aimCamera(input);
   }
   stepBody(input, pressed) {
@@ -298,19 +299,31 @@ class Sim {
     this.aimAt = { grab: idle || this.creature.grab ? null : at(pickTarget(this, input.ax, input.ay)), thread: idle || !this.has('thread') ? null : at(pickTarget(this, input.ax, input.ay, true)) };
   }
 
+  // Which way the people in sight are, so that the picture shows them and not the ceiling.
+  framePeople() {
+    const cr = this.creature, at = this.people;
+    let n = 0, x = 0, y = 0;
+    if (cr.alive && this.control.mode === 'body' && !this.crowd) for (const h of this.humans) {
+      if (!h.alive || h.gone || Math.hypot(h.x - cr.x, h.y - 1 - cr.y) > 10 || this.blocked(cr.x, cr.y, h.x, h.y - 1)) continue;
+      n++; x += h.x; y += h.y - 0.9;
+    }
+    at.x = n ? clamp((x / n - cr.x) * 0.35, -3, 3) : 0; at.y = n ? clamp((y / n - cr.y) * 0.35, -2.5, 2.5) : 0;
+  }
   aimCamera(input) {
     const cam = this.camera, k = damp(cam.override ? 3 : 7, DT);
     let { x, y, zoom } = this.cameraWish();
     if (this.crowd && !cam.override) zoom *= this.crowd.zoom(this.control.mode);
+    cam.meal = this.creature.eating ? 0.4 : Math.max(0, (cam.meal || 0) - DT); // closer for a meal, and a moment longer
+    if (cam.meal > 0 && !cam.override) zoom *= 1.22;
     if (input.ax !== undefined && !cam.override) { x += clamp((input.ax - x) * 0.12, -2, 2); y += clamp((input.ay - y) * 0.12, -1.2, 1.2); }
     if (cam.override && (cam.override.t -= DT) <= 0) cam.override = null;
-    cam.x += (x - cam.x) * k; cam.y += (y - cam.y) * k; cam.zoom += (zoom - cam.zoom) * damp(3, DT);
+    cam.x += (x - cam.x) * k; cam.y += (y - cam.y) * k; cam.zoom += (zoom - cam.zoom) * damp(cam.meal > 0 ? 8 : 3, DT);
   }
   cameraWish() {
     const cr = this.creature, { mode, id, rov } = this.control, hosts = mode === 'all' ? this.hosts() : mode === 'host' ? [this.byId(id)] : [], eye = rov && this.byId(rov);
     if (this.camera.override) return this.camera.override;
     if (eye) return { x: eye.x, y: eye.y, zoom: 1 };
-    if (!hosts.length) return { x: cr.x + cr.vx * 0.16, y: cr.y + cr.vy * 0.1, zoom: 1 - Math.max(0, cr.mass - 4) * 0.018 };
+    if (!hosts.length) return { x: cr.x + cr.vx * 0.16 + this.people.x, y: cr.y + cr.vy * 0.1 + this.people.y, zoom: 1 - Math.max(0, cr.mass - 4) * 0.018 };
     return { x: hosts.reduce((a, h) => a + h.x, 0) / hosts.length, y: hosts.reduce((a, h) => a + h.y - 1.2, 0) / hosts.length, zoom: mode === 'all' ? 0.85 : 1 };
   }
 }

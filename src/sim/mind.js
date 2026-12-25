@@ -9,7 +9,7 @@ import { useDevice } from './things.js';
 // `h.why` always holds the reason for the last change of mind, so the interface can explain it.
 
 const SENSE = 0.12;
-const CALM = new Set(['idle', 'patrol', 'return', 'called', 'notice', 'investigate', 'search']);
+const CALM = new Set(['idle', 'patrol', 'return', 'called', 'notice', 'investigate', 'search', 'greet']);
 const FRIGHT = new Set(['startle', 'attack', 'flee', 'cower', 'alarm']);
 const STEADY = new Set(['captain', 'suit']);
 const armed = (h) => !!h.weapon;
@@ -40,7 +40,7 @@ export function stepCrew(sim) {
   }
   if (sim.tick % 12) return;
   for (const l of sim.lamps) {
-    if (!isOut(l)) { if (c.dark.delete(l.id)) c.scars = c.scars.filter((s) => s.id !== l.id); } else if (!c.dark.has(l.id)) { c.dark.add(l.id); c.scars.push({ id: l.id, kind: 'lamp', x: l.x, y: l.y, r: Math.min(10, l.r + 2), t: sim.t }); }
+    if (!isOut(l)) { if (c.dark.delete(l.id)) c.scars = c.scars.filter((s) => s.id !== l.id); } else if (!c.dark.has(l.id)) { c.dark.add(l.id); if (!l.quiet) c.scars.push({ id: l.id, kind: 'lamp', x: l.x, y: l.y, r: Math.min(10, l.r + 2), t: sim.t }); }
   }
   for (const d of sim.doors) if (isHole(d) && !c.holes.has(d.id)) { c.holes.add(d.id); c.scars.push({ id: d.id, kind: 'vent', x: d.x, y: d.y, r: 7, t: sim.t }); }
   if (!sim.alarm || !c.alarmBy) return;
@@ -69,6 +69,9 @@ export function say(sim, h, key, gap = 6, urgent = false) {
 }
 
 const moodOf = (h) => (h.fear > 0.75 ? 'panicked' : FRIGHT.has(h.state) || h.alert > 0.6 ? 'alarmed' : h.fear > 0.3 || h.wary > 0.25 || h.alert > 0.3 ? 'uneasy' : 'calm');
+
+// After a scream nobody talks about the coffee for a while.
+export function silence(sim) { const c = crewOf(sim); c.talk = Math.max(c.talk, sim.t + 12); c.reply = null; }
 
 // Tells everyone in earshot what was seen. Only first-hand news travels, so it does not echo round the ship.
 function shout(sim, h, radius = 11) {
@@ -109,7 +112,7 @@ function planTo(sim, h, x, y) {
 // How clearly a point is seen: 0 not at all, up to 1. Dark hides, a lamp beam shows, arm's length always shows.
 function clarity(sim, h, x, y, light, hidden = 0) {
   const ex = h.x, ey = h.y - h.h * 0.85, dx = x - ex, dy = y - ey, d = Math.hypot(dx, dy);
-  if (d > H.sightLit || asleep(h)) return 0;
+  if (d > H.sightLit || asleep(h) || (sim.flags.blackout && d > ARMS_LENGTH)) return 0;
   const front = Math.sign(dx) === h.face, off = Math.abs(Math.atan2(dy, Math.abs(dx))), gaze = Math.abs(turnOf(Math.atan2(dy, dx) - h.aim));
   sight.why = d < 2.7 ? 'close' : 'light';
   if (h.lampOn && gaze < 0.45 && d < 12) { const lit = 0.8 * (1 - hidden); if (lit > light) { light = lit; sight.why = 'lamp'; } }
@@ -121,6 +124,7 @@ function clarity(sim, h, x, y, light, hidden = 0) {
   return touching ? 1 : clamp(1 - d / range, 0.04, 0.95);
 }
 const sight = { why: 'light' };
+const ARMS_LENGTH = 1.1;   // all that anybody sees while the flag `blackout` is up
 
 function sense(sim, h) {
   const cr = sim.creature;
@@ -130,7 +134,7 @@ function sense(sim, h) {
   h.seeing = false; h.seenT += SENSE;
   if (!asleep(h)) {
     let best = 0, tx = 0, ty = 0, who = null, why = null;
-    if (cr.alive) {
+    if (cr.alive && sim.t >= sim.peace) {
       const v = clarity(sim, h, cr.x, cr.y, sim.exposure(), cr.dim > 0.5 ? 1 : cr.dim);
       if (v) { best = v; tx = cr.x; ty = cr.y; why = sight.why === 'light' && cr.speed > 5 ? 'moving' : sight.why; }
     }
@@ -146,6 +150,7 @@ function sense(sim, h) {
       if (h.alert >= 1) { h.alert = 1; if (!FRIGHT.has(h.state)) react(sim, h, why); } else if (h.alert > 0.3 && CALM.has(h.state) && h.state !== 'notice') { h.why = why; heed(sim, h, tx, ty, armed(h) ? 'investigate' : 'stare', 'crew.hear', 0.8); sim.emit('noticed', h.x, h.y - h.h, { id: h.id, why }); }
     } else h.alert = Math.max(0, h.alert - SENSE * (FRIGHT.has(h.state) ? 0.06 : 0.22));
     if (CALM.has(h.state)) { if (h.scan) lookRound(sim, h); h.scan = !h.scan; }
+    if (FREE.has(h.state)) greetHost(sim, h);
   }
   h.mood = moodOf(h);
 }
@@ -159,12 +164,51 @@ function watchHost(sim, h, o) {
   let odd = 0;
   if (o.violent > 0) odd = 6;
   else if (sim.humans.some((b) => !b.alive && !b.gone && Math.hypot(b.x - o.x, b.y - o.y) < 1.9)) odd = 0.45; // standing over a body
-  if (!odd) { o.suspect = Math.max(0, o.suspect - SENSE * 0.06); return 0; }
+  if (!odd) { if (sim.t > (o.doubted || 0)) o.suspect = Math.max(0, o.suspect - SENSE * 0.06); return 0; }
   const before = o.suspect;
   o.suspect = Math.min(1, before + SENSE * odd);
   if (before < 0.45 && o.suspect >= 0.45) { o.suspectBy = h.id; say(sim, h, 'crew.host_suspect', 4, true); if (CALM.has(h.state) && o.suspect < 1) { heed(sim, h, o.x, chest(o), 'stare', null, 0.4); h.suspectOf = o.id; } sim.emit('host_suspect', o.x, o.y - o.h, { id: o.id, by: h.id }); }
   if (o.suspect >= 1) { blowCover(sim, o, h, o.violent > 0 ? 'violence' : 'body'); return 1; }
   return 0;
+}
+
+// ---- small talk with somebody the creature is wearing ----
+
+const FREE = new Set(['idle', 'patrol', 'return']); // nothing better to do than say hello
+const NEAR = 3, ANSWER = 2.2, LISTEN = 4.2, AGAIN = 6;
+const DOUBT = 0.2;           // what each nearly right answer costs
+
+// A calm person greets a friend standing close by. The state `greet` below waits for the answer.
+function greetHost(sim, h) {
+  if (h.fear >= 0.3 || h.kind === 'suit' || !h.onGround || sim.alarm || sim.crowd || sim.flags.party) return;
+  const o = sim.humans.find((q) => q.host && !q.known && q.alive && !q.gone && q.onGround && q.kind !== 'suit' && sim.t >= (q.talkT || 0) && Math.abs(q.x - h.x) < NEAR && Math.abs(q.y - h.y) < 0.6 && !sim.blocked(h.x, h.y - 1.4, q.x, q.y - 1.4));
+  if (!o) return;
+  enter(sim, h, 'greet'); h.talkTo = o.id; o.talkT = sim.t + AGAIN;
+  say(sim, h, o.suspect >= 0.45 ? 'crew.host_suspect' : 'crew.greet', 0, true);
+  sim.emit('greet', h.x, h.y - h.h, { id: h.id, to: o.id });
+}
+
+// Out comes something that is almost an answer. Five of those in a row are too many.
+function answer(sim, h, o) {
+  const before = o.suspect;
+  if (!sim.isDriven(o)) o.face = Math.sign(h.x - o.x) || o.face;
+  say(sim, o, 'host.reply', 0, true);
+  o.suspect = Math.min(1, before + DOUBT); o.doubted = sim.t + AGAIN + 2; o.suspectBy = h.id;
+  sim.emit('talk', o.x, o.y - o.h, { id: o.id, by: h.id, suspect: o.suspect });
+  if (before < 0.45 && o.suspect >= 0.45) sim.emit('host_suspect', o.x, o.y - o.h, { id: o.id, by: h.id });
+  if (o.suspect > 0.99) blowCover(sim, o, h, 'talk');
+}
+
+// Lights back on: is everybody still here? Whoever notices first says so, and then nobody stays.
+export function headCount(sim, ids) {
+  const all = ids.map((id) => sim.byId(id)).filter(Boolean), lost = all.filter((o) => o.gone || !o.alive || (o.held && !o.host)), here = all.filter((o) => !lost.includes(o) && !o.host && !FRIGHT.has(o.state));
+  if (!lost.length) return null;
+  const at = lost[0];
+  here.sort((a, b) => Math.abs(a.x - at.x) - Math.abs(b.x - at.x)).forEach((h, i) => {
+    h.friend = at.id; h.why = 'taken_friend'; h.lastSeen = { x: at.x, y: at.y - 1 }; h.wary = 0; frighten(h, 0.6);
+    heed(sim, h, at.x, at.y - 1, armed(h) ? 'investigate' : 'flee', i ? null : 'crew.missing', 0.9 + i * 0.2, true);
+  });
+  return at;
 }
 
 // From now on the crew know what this one is.
@@ -222,7 +266,8 @@ function lookRound(sim, h) {
 const clearLine = (sim, h, x, y) => { const ex = h.x, ey = h.y - h.h * 0.85, d = Math.hypot(x - ex, y - ey) || 1; return !sim.blocked(ex, ey, x - ((x - ex) / d) * 0.6, y - ((y - ey) / d) * 0.6); };
 
 // Called when something makes a sound. Loud: 0.3 a lever, 0.9 a lamp breaking, 1.6 a shot, 3 an explosion.
-export function onNoise(sim, x, y, loud) {
+// `curious`: a knock on a wall. Nothing to be afraid of, so people come and look.
+export function onNoise(sim, x, y, loud, curious = false) {
   const c = crewOf(sim);
   for (const h of sim.humans) {
     if (!h.alive || h.host || h.held || h.stun > 0 || h.gone) continue;
@@ -235,10 +280,18 @@ export function onNoise(sim, x, y, loud) {
     const lamp = sim.lamps.find((l) => l.broken && !c.dark.has(l.id) && Math.hypot(l.x - x, l.y - y) < 0.1);
     if (lamp) h.noticed.push(lamp.id);
     // A gun or a blast draws the armed and drives off the rest. Smaller sounds make people look, then go and look.
-    const next = armed(h) ? 'investigate' : loud > 1.2 && h.fear > 0.35 ? 'flee' : lamp && h.fear < 0.5 ? 'look' : 'stare';
+    const next = armed(h) ? 'investigate' : loud > 1.2 && h.fear > 0.35 ? 'flee' : (lamp || curious) && h.fear < 0.5 ? 'look' : 'stare';
     if (!h.seeing) h.lastSeen = { x, y };
     heed(sim, h, x, y, next, lamp ? 'crew.lamp_out' : 'crew.hear', loud > 1.2 ? 0.35 : 0.7);
+    if (curious && h.goal && h.state === 'notice') h.goal.floor = floorUnder(sim, x, y);
   }
+}
+
+// A knock can come from high up: people go and stand below it.
+function floorUnder(sim, x, y) {
+  const c = Math.floor(x);
+  for (let r = Math.floor(y) + 1; r < sim.grid.h; r++) if (!sim.solidAt(c, r - 1) && (sim.grid.stands(c, r) || sim.solidAt(c, r))) return r - 0.4;
+  return y;
 }
 
 // ---- changes of mind ----
@@ -271,7 +324,7 @@ function decide(sim, h) {
   const key = { host: 'crew.host_seen', thread: 'crew.friend_taken', taken_friend: 'crew.friend_taken', taken: 'crew.panic', hurt: 'crew.panic' }[h.why] || 'crew.see';
   if (h.kind === 'officer' && armed(h)) { say(sim, h, 'officer.order', 8, true); shout(sim, h, 18); } else { say(sim, h, key, 2.5, true); shout(sim, h); }
   if (armed(h) && !loseNerve(sim, h)) return enter(sim, h, 'attack');
-  sim.emit('scream', h.x, h.y - h.h, { id: h.id, kind: h.kind });
+  sim.emit('scream', h.x, h.y - h.h, { id: h.id, kind: h.kind }); silence(sim);
   enter(sim, h, 'flee');
   if (!armed(h) && h.fear > 0.8 && sim.rng() < 0.2) h.wait = 0.9; // frozen to the spot
 }
@@ -299,7 +352,7 @@ export function adopt(sim, h) {
     if (FRIGHT.has(h.was)) { h.state = h.was; return; }
     return react(sim, h, h.why || 'told');
   }
-  if (state === 'host') { h.reload = 0; h.burst = 0; h.wind = 0; h.suspect = 0; h.violent = 0; h.alert = 0; h.fear = 0; h.carry = null; h.was = state; if (sim.t - h.threadSeen < 1.2) blowCover(sim, h, null, 'thread'); return; }
+  if (state === 'host') { h.reload = 0; h.burst = 0; h.wind = 0; h.suspect = 0; h.violent = 0; h.alert = 0; h.fear = 0; h.carry = null; h.talkT = sim.t + 1.5; h.was = state; if (sim.t - h.threadSeen < 1.2) blowCover(sim, h, null, 'thread'); return; }
   if (state === 'dazed') { h.known = 0; h.suspect = 0; h.target = null; h.lastSeen = null; h.alert = 0; h.path = null; }
   h.was = state; h.t = 0;
 }
@@ -394,6 +447,14 @@ const STATES = {
     if (!h.path || !h.path.length) { h.path = null; h.timer = 1.5; }
   },
 
+  // Has said hello. Listens to the answer, and thinks about it.
+  greet(sim, h) {
+    const o = sim.byId(h.talkTo);
+    if (!o || !o.host || o.known || !o.alive || o.held || Math.abs(o.x - h.x) > NEAR + 1.5 || Math.abs(o.y - h.y) > 1.2 || h.t > LISTEN) return enter(sim, h, 'return');
+    lookAt(h, o.x, chest(o), 9); h.pose = h.t < 1.8 ? 'talk' : 'stand';
+    if (h.t >= ANSWER && !h.wait) { h.wait = 1; answer(sim, h, o); }
+  },
+
   notice(sim, h) {
     if (h.t < 0.12) { h.pose = 'stand'; return; }
     h.pose = 'stand'; lookAt(h, h.goal.x, h.goal.y, 9);
@@ -412,7 +473,7 @@ const STATES = {
   // Unarmed and curious: walks over, stands under it, looks up.
   look(sim, h) {
     if (h.wait <= 0) {
-      if (!planTo(sim, h, h.goal.x, h.goal.y)) return;
+      if (!planTo(sim, h, h.goal.x, h.goal.floor ?? h.goal.y)) return;
       if (follow(sim, h)) { lookAhead(sim, h); return; }
       h.wait = 2.8;
     }

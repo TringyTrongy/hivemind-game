@@ -5,10 +5,10 @@ import { startDive } from './diver.js';
 const LISTS = ['humans', 'props', 'doors', 'devices', 'lamps', 'hazards', 'movers', 'nests', 'waters', 'pickups', 'rovs'];
 const PLAIN = ['objective', 'alarm', 'engine', 'lastNest', 'goal', 't', 'tick'];
 const HUNTING = new Set(['notice', 'look', 'investigate', 'search', 'startle', 'attack', 'flee', 'cower', 'alarm']);
-const SAFE_AFTER = 1.5; // seconds without harm after coming back
+const SAFE_AFTER = 2; // seconds without harm after coming back, and without anybody taking notice
 
 export function saveSim(sim) {
-  const { x, y, mass, spent, lights } = sim.creature, s = { creature: { x, y, mass: mass + spent, lights: lights.map((l) => ({ ...l })) } };
+  const { x, y, mass, spent, lights, feast, meals } = sim.creature, s = { creature: { x, y, mass: mass + spent, lights: lights.map((l) => ({ ...l })), feast: feast || 0, meals: [...(meals || [])] } };
   for (const k of LISTS) s[k] = (sim[k] || []).map(copyThing);
   s.pickups = s.pickups.filter((p) => p.kind !== 'wisp');
   for (const k of PLAIN) s[k] = sim[k] ?? null;
@@ -30,9 +30,10 @@ export function loadSim(sim, data) {
   sim.shots = []; sim.trail = []; sim.reindex();
   sim.creature = makeCreature(sim, s.creature.x, s.creature.y, s.creature.mass);
   s.creature.lights.forEach((l, i) => { if (sim.creature.lights[i]) sim.creature.lights[i] = l; });
+  sim.creature.feast = s.creature.feast || 0; sim.creature.meals = s.creature.meals || [];
   if (sim.creature.mass < sim.floorMass) setMass(sim, sim.creature, sim.floorMass);
   sim.control = { mode: 'body', id: null, ids: sim.hosts().map((h) => h.id), strain: 0 };
-  sim.status = 'play'; sim.invulnerable = SAFE_AFTER; sim.camera.override = null; sim.prev = {}; sim.exposedAt = -1;
+  sim.status = 'play'; sim.invulnerable = SAFE_AFTER; sim.peace = sim.t + SAFE_AFTER; standDown(sim); sim.camera.override = null; sim.prev = {}; sim.exposedAt = -1;
   sim.refreshDoors();
   if (sim.level.playAs) startDive(sim, sim.level.playAs);
 }
@@ -52,8 +53,18 @@ function wakeUp(sim, h) {
   if (h.state === 'host') h.state = 'idle';
   // A fair start: nobody is in the middle of a hunt.
   if (HUNTING.has(h.state)) { h.state = 'return'; h.path = null; }
-  h.alert = 0; h.target = null; h.lastSeen = null; h.seenT = 99; h.reload = h.burst = h.wind = 0; h.was = h.state;
+  h.alert = 0; h.target = null; h.lastSeen = null; h.seenT = 99; h.reload = h.burst = h.wind = h.steady = 0; h.was = h.state; if (h.pose === 'aim' || h.pose === 'shoot') h.pose = 'stand';
   h.host = false; h.lent = 0;
+}
+
+// Nobody stands over the bed with a gun: whoever can see it goes back to their post if that is further off, and looks the other way.
+function standDown(sim) {
+  const cr = sim.creature, away = (o) => Math.hypot(o.x - cr.x, o.y - 1 - cr.y);
+  for (const h of sim.humans) {
+    if (!h.weapon || !h.alive || h.gone || h.calm || h.host || away(h) > 12 || sim.blocked(h.x, h.y - 1.4, cr.x, cr.y)) continue;
+    if (h.home && away(h.home) > away(h) + 1) { h.x = h.home.x; h.y = h.home.y; h.vx = h.vy = 0; h.path = null; }
+    h.face = Math.sign(h.x - cr.x) || 1; h.aim = h.face > 0 ? 0 : Math.PI;
+  }
 }
 
 function packBits(map) {

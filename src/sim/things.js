@@ -82,9 +82,19 @@ export function breakDoor(sim, d, dx = 0, dy = 0) {
 
 export function breakLamp(sim, l) {
   if (l.broken) return;
+  if (l.on && l.level > 0.2) dropLive(sim, l);
   l.broken = true; l.on = false; l.level = 0;
   sim.emit('lamp_break', l.x, l.y, { id: l.id, color: l.color }); sim.noise(l.x, l.y, 0.9);
   for (const h of sim.humans) if (h.alive && Math.hypot(h.x - l.x, h.y - l.y) < 9) h.fear = Math.min(1, h.fear + 0.25);
+}
+
+// A burning lamp torn down over water: the cable is live. The sea is too big to care.
+const DROPS = 8, LIVE = 2.5, PUDDLE = 160;
+function dropLive(sim, l) {
+  const w = sim.waters.find((o) => l.x > o.x0 && l.x < o.x1 && o.level > l.y && o.level - l.y < DROPS && o.level < o.y1 && (o.x1 - o.x0) * (o.y1 - o.level) < PUDDLE);
+  if (!w || sim.blocked(l.x, l.y + 0.3, l.x, w.level - 0.1)) return;
+  w.shock = Math.max(w.shock || 0, LIVE);
+  sim.emit('live_water', l.x, w.level, { id: w.id, lamp: l.id, time: LIVE });
 }
 
 // What a fast thing does to glass on its way.

@@ -1,7 +1,7 @@
 import { HUMAN as H, DT, clamp, damp } from '../config.js';
 import { moveBox } from './grid.js';
 import { jetAt, safeStep } from './nav.js';
-import { think, adopt, stepCrew, react, callTo, startGoto, onNoise, blowCover } from './mind.js';
+import { think, adopt, stepCrew, react, callTo, startGoto, onNoise, blowCover, silence } from './mind.js';
 import { stepSuit, suitDamage, suitSwing, stepRovs } from './foes.js';
 import { hurtCreature } from './creature.js';
 import { explode } from './things.js';
@@ -55,6 +55,8 @@ export function stepHumans(sim, input) {
     if (h.loose) unbury(sim, h);
     if (!h.alive) { h.pose = 'dead'; h.vx *= 0.9; fall(sim, h); continue; }
     if (h.state !== h.was) adopt(sim, h);
+    if (h.crawl && h.stun <= 0) { crawl(sim, h); continue; }
+    if (h.onGround && !h.crawl) { h.fitX = h.x; h.fitY = h.y; }
     if (h.kind === 'suit') stepSuit(sim, h);
     breathe(sim, h);
     h.want = 0; h.run = false; h.keep = false; h.climbing = 0;
@@ -70,11 +72,23 @@ export function stepHumans(sim, input) {
 // In a tendril's grip. Being whipped about shakes a weapon loose.
 function hang(sim, h) {
   h.pose = sim.creature.eating?.id === h.id ? 'eaten' : 'held'; h.loose = 1;
+  h.crawl = false; h.way = null;
   if (!h.alive) return;
+  outcry(sim, h);
   h.wasHeld = 1; h.fear = h.kind === 'captain' ? h.fear : 1; h.wind = 0;
   h.shaken = Math.max(0, h.shaken - DT * 0.3) + (Math.hypot(h.vx, h.vy) > 11 ? DT : 0);
   if (h.shaken > 0.25) dropWeapon(sim, h);
   struggle(sim, h);
+}
+
+// A grab knocks the breath out of people. Quick work stays silent; whoever dangles for longer than this is heard next door.
+const BREATH = 0.6;
+function outcry(sim, h) {
+  if (sim.creature.eating?.id === h.id || h.cried) return;
+  if ((h.breath = (h.breath || 0) + DT) < BREATH) return;
+  h.cried = true;
+  sim.emit('scream', h.x, h.y - 1.5, { id: h.id, kind: h.kind, held: true });
+  silence(sim); sim.noise(h.x, h.y - 1, 1.3);
 }
 
 // Someone with a gun does not hang there quietly. A good shake, a slam or a quick meal is the answer.
@@ -94,6 +108,30 @@ function unbury(sim, h) {
   h.loose = 0;
   const solid = sim.personSolidFor(h), c = Math.floor(h.x);
   for (let i = 0; i < 2 && solid(c, Math.floor(h.y - 0.01)); i++) h.y = Math.floor(h.y - 0.01);
+  h.breath = 0; h.cried = false;
+  h.crawl = h.alive && h.kind !== 'suit' && !solid(c, Math.floor(h.y - 0.05)) && solid(c, Math.floor(h.y - h.h + 0.1)); h.way = null;
+}
+
+// Let go in a place too low to stand in: on hands and knees to the nearest one with headroom.
+// Where there is no way out, they are put back where they last stood.
+const CRAWLS = 1.7;
+function crawl(sim, h) {
+  h.way = h.way || wayOut(sim, h); h.vx = h.vy = 0; h.pose = 'cower';
+  const p = h.way && h.way[0];
+  if (!p) { if (!h.way && h.fitX !== undefined) { h.x = h.fitX; h.y = h.fitY; } h.crawl = false; h.way = null; return; }
+  const dx = p.x - h.x, dy = p.y - h.y, d = Math.hypot(dx, dy), step = CRAWLS * DT;
+  if (dx) h.face = Math.sign(dx);
+  if (d <= step) { h.x = p.x; h.y = p.y; h.way.shift(); } else { h.x += (dx / d) * step; h.y += (dy / d) * step; }
+}
+
+function wayOut(sim, h) {
+  const g = sim.grid, solid = sim.personSolidFor(h), start = Math.floor(h.y - 0.05) * g.w + Math.floor(h.x), from = new Map([[start, -1]]), queue = [start];
+  for (let i = 0; i < queue.length && i < 600; i++) {
+    const k = queue[i], c = k % g.w, r = (k / g.w) | 0;
+    if (i && !solid(c, r - 1)) { const way = []; for (let q = k; q !== -1; q = from.get(q)) way.unshift({ x: (q % g.w) + 0.5, y: ((q / g.w) | 0) + 1 }); return way; }
+    for (const [x, y] of [[c, r + 1], [c - 1, r], [c + 1, r], [c, r - 1]]) { const n = y * g.w + x; if (x >= 0 && y > 0 && x < g.w && y < g.h && !from.has(n) && !solid(x, y)) { from.set(n, k); queue.push(n); } }
+  }
+  return null;
 }
 
 export function dropWeapon(sim, h) {
@@ -312,6 +350,6 @@ function blowTank(sim, h) {
 
 // ---- for the rest of the sim ----
 
-export function hearNoise(sim, x, y, loud) { onNoise(sim, x, y, loud); }
+export function hearNoise(sim, x, y, loud, curious) { onNoise(sim, x, y, loud, curious); }
 export function orderGoto(sim, h, x, y, state = 'scripted') { if (state === 'called') callTo(sim, h, x, y); else startGoto(sim, h, x, y, state); }
 export { blowCover };

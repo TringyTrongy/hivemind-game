@@ -40,8 +40,14 @@ d.box(138, 5, 143, 36).walk(138, 143, 13).ladder(141, 13, 36).box(138, 17, 140, 
 d.box(118, 24, 138, 26, ',').box(122, 26, 124, 28, ',').box(131, 26, 133, 28, ',').box(116, 28, 136, 36).box(136, 33, 138, 36).box(125, 35, 126, 36, '#').walk(128, 134, 32).ladder(128, 32, 36).box(116, 28, 119, 30, '#');
 d.walk(118, 121, 36).box(118, 37, 121, 43);
 
+// The birthday. Five seconds in which nobody sees anything, if nobody has been frightened before.
+const LIT = [['flag', 'blackout', false], ['on', 'mess'], ['on', 'cakeLight'], ['on', 'guestC'], ['flag', 'party', false]];
+const DARK = [['muster', 'zMess'], ['flag', 'blackout'], ['off', 'guestC'], ['die', 'cakeLight'], ['wait', 2.2], ['bark', 'dragan', 'party.dark'], ['wait', 2.8], ...LIT, ['wait', 0.4], ['rollcall', [['bark', 'nilo', 'party.light']]]];
+const SONG = [['bark', 'marisol', 'party.song'], ['wait', 2.8], ['bark', 'dragan', 'party.song2'], ['wait', 2.8], ['bark', 'nilo', 'party.wish'], ['wait', 1.6], ['if', ['calm:zMess', '!dead:nilo'], DARK, LIT]];
+const PARTY = [['flag', 'party'], ['bark', 'dragan', 'party.call'], ['goto', 'guestA', 'mCakeA'], ['goto', 'guestB', 'mCakeB'], ['goto', 'marisol', 'mCakeM'], ['wait', 1.4], ['die', 'mess'], ['wait', 2.4], ['if', ['calm:zMess', '!dead:nilo'], SONG, LIT]];
+
 export default {
-  id: 'quarters', deck: 2, name: 'Crew Quarters', theme: 'quarters', floorMass: 4, startMass: 4, maxMass: 8, drill: 0.85, unlock: ['reach', 'hum'],
+  id: 'quarters', deck: 2, name: 'Crew Quarters', theme: 'quarters', floorMass: 4, startMass: 4, maxMass: 8, drill: 0.85, unlock: ['reach', 'hum', 'thread'],
   ambient: [0.022, 0.018, 0.02], look: { dress: 0.9, haze: 0.6 },
   map: d.rows(), legend: {},
   entities: [
@@ -68,7 +74,7 @@ export default {
     // ---- cabin ----
     door('cabinVent', 'grate', 39, 13, 41, 14), zone('zCabin', 34, 7, 48, 13), lamp('cabinLamp', 'bulb', 43, 7.4, { r: 5.5 }), { type: 'memory', id: 'letter', key: 'mem.letter', x: 45.4, y: 11.6 }, deco('desk', 45, 13, 3, 1), deco('cot', 36.5, 13, 2, 1), deco('mirror', 42, 10), deco('photos', 46, 9.6), deco('plant', 47.4, 13), prop('chair', 43.4, 13), prop('bag', 35.4, 13),
     // ---- mess ----
-    door('messDoor', 'clear', 61, 21, 62, 24, { color: 'orange' }), door('messVent', 'grate', 63, 15, 64, 17), zone('zRafters', 64, 14, 94, 18), zone('zMess', 64, 18, 94, 24), mark('mMess', 66, 16),
+    door('messDoor', 'clear', 61, 21, 62, 24, { color: 'orange' }), door('messVent', 'grate', 63, 15, 64, 17), zone('zRafters', 64, 14, 94, 18), zone('zMess', 64, 18, 94, 24), mark('mMess', 66, 16), mark('mCakeA', 75.6, 23.5), mark('mCakeB', 84.6, 23.5), mark('mCakeM', 82.6, 23.5),
     device('panel', 'messLights', 66, 22.4, 'lights', [['toggle', 'mess']]), lamp('messA', 'bulb', 71, 18.4, { r: 8, circuit: 'mess' }), lamp('messB', 'bulb', 79, 18.4, { r: 8, circuit: 'mess' }), lamp('messC', 'bulb', 87, 18.4, { r: 8, circuit: 'mess' }), lamp('cakeLight', 'candle', 79, 22.4, { r: 5 }),
     cast('nilo', 77.4, 24, { face: 1 }), cast('dragan', 80.8, 24, { face: -1, job: 'idle' }), cast('marisol', 83, 24, { face: -1, job: 'idle' }), human('guestA', 'hand', 73, 24, { face: 1 }), human('guestB', 'hand', 87, 24, { face: -1, job: 'sit' }), human('guestC', 'guard', 91.4, 24, { face: -1, job: 'guard' }), device('alarm', 'messAlarm', 92.6, 21.8, 'ALARM', []), { type: 'memory', id: 'candles', key: 'mem.candles', x: 79, y: 20.6 },
     deco('table', 79, 24, 4, 1), deco('cake', 79, 23), deco('bunting', 75, 18, 6, 1), deco('bunting', 83, 18, 6, 1), deco('banner', 75, 20.6, 5, 1, { text: 'NILO 19' }), deco('table', 70, 24, 4, 1), deco('bench', 88, 24, 4, 1), deco('photos', 67.4, 21, 2, 1), deco('map', 91.5, 20.6, 3, 2), deco('window', 87.6, 21.4, 2, 1), deco('bottles', 70.4, 23), deco('dartboard', 85, 21),
@@ -104,8 +110,8 @@ export default {
   },
   rules: [
     { when: 'zone:zLaundry', do: [['say', 'quarters.warm'], ['wait', 6], ['intercom', 'pa.quarters.1']] },
-    { when: 'zone:zAbove', do: [['give', 'thread'], ['say', 'quarters.thread'], ['objective', 'obj.quarters.thread']] },
-    { when: 'held:linen', do: [['goal', 'mPanel'], ['wait', 0.8], ['say', 'quarters.wear'], ['wait', 4], ['say', 'quarters.door']] },
+    { when: 'zone:zAbove', do: [['if', '!flag:story.thread', [['say', 'quarters.thread']]], ['objective', 'obj.quarters.thread']] },
+    { when: 'held:linen', do: [['goal', 'mPanel'], ['wait', 0.8], ['if', '!flag:story.worn', [['say', 'quarters.wear']]], ['wait', 4], ['say', 'quarters.door']] },
     // Nobody left to wear? Somebody comes to see where the clean sheets are.
     { when: ['dead:linen', '!used:shutterPanel'], do: [['wait', 7], ['spawn', 'relief'], ['goto', 'relief', 'mLinenFloor']] },
     { when: ['dead:relief', '!used:shutterPanel'], do: [['say', 'self.small'], ['goal', 'mPipe'], ['wait', 12], ['spawn', 'relief2'], ['goto', 'relief2', 'mLinenFloor']] },
@@ -117,6 +123,8 @@ export default {
     // Her letter: in the cabin where it was hung up to dry, or in the head of whoever wrote it.
     { when: 'zone:zCabin', do: [['wait', 1], ['flag', 'letter']] }, { when: 'held:marisol', do: [['wait', 3], ['flag', 'letter']] }, { when: 'flag:letter', do: [['say', 'quarters.letter']] },
     { when: 'zone:zRafters', do: [['say', 'quarters.cake'], ['goal', 'mHood'], ['music', 'party']] },
+    { when: 'zone:zRafters', do: [['flag', 'guest']] }, { when: 'zonehost:zMess', do: [['flag', 'guest']] },
+    { when: ['flag:guest', 'calm:zMess', '!dead:nilo', '!dead:dragan'], do: [['wait', 1.5], ['if', ['calm:zMess', '!dead:nilo'], PARTY]] },
     { when: ['zone:zHood', '!open:damper'], do: [['goal', 'mDamper']] },
     { when: 'open:damper', do: [['objective', 'obj.quarters.down'], ['goal', 'mNook']] },
     { when: 'zonehost:zMess', do: [['say', 'quarters.cake'], ['goal', 'mHood']] },
