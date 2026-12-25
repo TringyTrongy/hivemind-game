@@ -24,9 +24,9 @@ export const MEMORIES = {
 
   'mem.ring': m(6, 'cosmin', 'Ring on a key hook', 'It hangs behind the chart room key,', 'where only an officer would find it.', 'Everyone aboard has found it.'),
   'mem.apology': m(6, 'hanneke', 'Index cards, numbered', '"1. It is not an animal. 2. It is part of one."', '"3. We have the smaller part."', '"4. Ask her again. 5. Ask her again."'),
-  'mem.coat': m(6, 'captain', 'Captain\'s coat, left pocket', 'A fishing licence for the river Tisza.', 'A list of fifty-two names, with birthdays,', 'soft from being taken out and folded back.'),
+  'mem.coat': m(6, 'captain', 'Captain\'s coat, left pocket', 'A fishing licence for the river Tisza.', 'A list of ninety-eight names, with birthdays,', 'soft from being taken out and folded back.'),
 
-  'mem.crewlist': m(7, 'anselm', 'Crew list, moon pool copy', 'Fifty-two names, typed.', 'Somebody has been ticking them off in pencil', 'as they came down the stairs.'),
+  'mem.crewlist': m(7, 'anselm', 'Crew list, moon pool copy', 'Ninety-eight names, typed.', 'Somebody has been ticking them off in pencil', 'as they came down the stairs.'),
   'mem.stool': m(7, 'anselm', 'Three-legged stool', 'One leg is short. He has wedged it', 'with a folded page of standing orders:', '"Doors to be opened on instruction only."'),
   'mem.ping': m(7, null, 'Speaker from the frame', 'One ping an hour, to say that it was working.', 'In all that water it was the only thing', 'that ever spoke first.'),
 };

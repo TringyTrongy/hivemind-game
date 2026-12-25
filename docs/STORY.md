@@ -4,7 +4,7 @@ One sentence: **it was torn because it would not let go.** So were they. The las
 
 ## The ship
 
-M.V. *Perpetua*, 94 metres. Built in Gdańsk in 1983 to lay telephone cable, sold four times, now does salvage and recovery for whoever pays. The crew call her Pet. 52 aboard: ship's crew, a small science party, and a hired security team who joined after the haul and do not like boats. Nobody has been paid for four months.
+M.V. *Perpetua*, 94 metres. Built in Gdańsk in 1983 to lay telephone cable, sold four times, now does salvage and recovery for whoever pays. The crew call her Pet. 98 aboard: ship's crew, a small science party, and a hired security team who joined after the haul and do not like boats. Nobody has been paid for four months.
 
 ## The job, and what was there
 

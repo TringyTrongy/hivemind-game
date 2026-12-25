@@ -34,7 +34,7 @@ export const INTERCOM = {
   'pa.weather.1': worried('Muster on the weather deck. Clip on.', 'Bríd will count you.'),
   'pa.weather.2': scared('Don\'t let in anybody who won\'t talk.', 'Don\'t let in anybody who won\'t stop.'),
   'pa.weather.3': worried('Lookout, I\'ve written it down properly this time.', 'Lights, both sides, keeping up. I believe you.'),
-  'pa.weather.4': scared('Mayday, mayday, mayday. Motor vessel Perpetua.', 'Fifty-two aboard. I\'ll confirm that number.'),
+  'pa.weather.4': scared('Mayday, mayday, mayday. Motor vessel Perpetua.', 'Ninety-eight aboard. I\'ll confirm that number.'),
   'pa.weather.5': scared('If you\'re on deck, don\'t come to the bridge.', 'I\'m sorry. The captain has locked the stair.'),
 
   'pa.bridge.1': scared('This is Winifred. I\'m still here.', 'I\'ll read the names again, in case.'),
