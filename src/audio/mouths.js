@@ -2,7 +2,7 @@ import { hash, clamp } from './dsp/core.js';
 import { VOICE_LOUD } from './dsp/catalog.js';
 import { throat } from './people.js';
 
-const RATE = 22050, CRIES = ['run', 'held', 'gasp', 'smothered', 'grunt', 'groan', 'short'], KEEP = 15;
+const RATE = 22050, CRIES = ['run', 'held', 'gasp', 'smothered', 'grunt', 'groan', 'short'], KEEP = 9;
 // The radio officer reads everything the speakers say. Later the colony does it with the same mouth.
 const INTERCOM = { ...throat({ id: 'win', name: 'Winifred Tan' }), breath: 0.2 }, MEMORY = { f0: 150, size: 1.02, breath: 0.6, edge: 0.15 };
 

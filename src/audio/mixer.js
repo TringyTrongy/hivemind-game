@@ -12,7 +12,7 @@ export class Mixer {
     this.master = g(1, this.clip);
     this.limiter = ctx.createDynamicsCompressor(); const l = this.limiter;
     l.threshold.value = -10; l.knee.value = 8; l.ratio.value = 12; l.attack.value = 0.002; l.release.value = 0.16;
-    this.trim = g(0.62, this.master); l.connect(this.trim); // the compressor adds make-up gain by itself; this takes it off again
+    this.trim = g(0.8, this.master); l.connect(this.trim); // the compressor adds make-up gain by itself; this takes it off again
     this.sum = g(1, l);
     this.world = g(); this.water = filter(ctx, 20000); this.world.connect(this.water); this.water.connect(this.sum);
     this.fx = g(1, this.world); this.voices = g(1, this.world); this.ambience = g(1); this.hushAmb = g(1, this.world); this.ambience.connect(this.hushAmb);

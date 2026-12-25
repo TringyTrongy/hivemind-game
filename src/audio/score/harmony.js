@@ -39,6 +39,7 @@ const PURE = [0, 12, 4, 16, -14, -2, -10, 2, 14, -16, -4, -12];
 const NATURAL = [0, 5, 4, -2, -14, -29, -49, 2, 41, 6, -31, -12];
 
 export const cents = (colour, root, pc) => (colour.natural ? NATURAL : PURE)[(pc - root + 12) % 12];
+export const SCALE = [0, 2, 4, 5, 7, 9, 10]; // D minor, the plain old one
 export const pcOf = (m) => ((Math.round(m) % 12) + 12) % 12;
 
 // Where each successive singer stands: [lowest, highest]. The first is a lone alto, then the choir grows down and up.
@@ -46,12 +47,12 @@ export const SEATS = [[60, 70], [50, 60], [64, 74], [43, 53], [55, 65], [67, 77]
 
 // Picks a pitch for every singer. Small steps, no crowding, everyone near the note that is theirs if the chord allows it.
 export function voiceLead(singers, chord) {
-  const taken = [], missing = new Set(chord);
+  const taken = [], missing = new Set(chord), wild = singers.length < 3 ? 3 : 1; // one voice alone has to wander, or it is only a tone
   for (const s of singers) {
     let best = s.note, cost = Infinity;
     for (let m = s.lo; m <= s.hi; m++) {
       const pc = pcOf(m); if (!chord.includes(pc)) continue;
-      let c = s.note ? Math.abs(m - s.note) * 0.9 : Math.abs(m - (s.lo + s.hi) / 2) * 0.25;
+      let c = Math.random() * wild + (m === s.note ? 0.8 + wild * 0.5 : 0) + (s.note ? Math.abs(m - s.note) * 0.9 : Math.abs(m - (s.lo + s.hi) / 2) * 0.25);
       if (s.note && Math.abs(m - s.note) > 5) c += 4;
       const away = Math.min((pc - s.home + 12) % 12, (s.home - pc + 12) % 12); c += away * 0.35;
       if (missing.has(pc)) c -= 1.6;

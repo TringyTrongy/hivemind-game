@@ -107,8 +107,9 @@ window.bench = {
   effects: (f) => { const { rows, cells } = effects(f); window.cells = cells; return rows; },
   sheet: (from, to) => sheet(window.cells.slice(from, to)),
   cellNames: () => window.cells.map((c) => c[0]), cellWav: (i) => wav([window.cells[i][1]], window.cells[i][2]),
-  async scene(name) { const [sim, sec, act, opts] = name.startsWith('bot_') ? botScene(name.slice(4)) : SCENES[name](); const r = await scene(sim, sec, act, opts); window.last = r; return r.info; },
+  async scene(full) { const only = full.startsWith('music:'), name = full.replace('music:', ''), [sim, sec, act, more] = name.startsWith('bot_') ? botScene(name.slice(4)) : SCENES[name](); const r = await scene(sim, sec, act, only ? { volumes: { effects: 0, voices: 0 } } : more); window.last = r; return r.info; },
   picture: () => sheet([[' ', mono(window.last.channels), RATE]], 1500, 420, 1), wav: () => wav(window.last.channels, RATE), names: () => Object.keys(SCENES),
+  mb: () => made && [...made.values()].reduce((o, r) => { const k = r.key.split(/[-#]/)[0], n = r.channels.reduce((a, c) => a + c.length * 4, 0) / 1048576; o[k] = +((o[k] || 0) + n).toFixed(2); return o; }, {}),
   slice: (a, b) => sheet([[a + '-' + b, mono(window.last.channels).slice(a * RATE, b * RATE), RATE]], 1500, 420, 1),
   // Strongest partials at a moment: to check that a chord is what the score says it is.
   partials: (at, top = 14) => { const m = spectrum(mono(window.last.channels), Math.round(at * RATE), 32768), out = []; for (let k = 40; k < 1500; k++) if (m[k] > m[k - 1] && m[k] >= m[k + 1]) { const a = Math.log(m[k - 1] + 1e-12), b = Math.log(m[k]), c = Math.log(m[k + 1] + 1e-12), f = (k + 0.5 * (a - c) / (a - 2 * b + c)) * RATE / 32768; out.push([f, m[k]]); } return out.sort((p, q) => q[1] - p[1]).slice(0, top).map(([f, v]) => `${f.toFixed(1)}Hz ${(69 + 12 * Math.log2(f / 440)).toFixed(2)} ${(20 * Math.log10(v)).toFixed(0)}dB`); },

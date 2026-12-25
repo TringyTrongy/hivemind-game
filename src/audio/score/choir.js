@@ -1,7 +1,7 @@
 import { clamp, semis, db } from '../dsp/core.js';
 import { Bank } from '../bank.js';
 import { pitchClass } from '../people.js';
-import { SEATS, HOME, ANSWER, cents, pcOf, voiceLead } from './harmony.js';
+import { SEATS, HOME, ANSWER, SCALE, cents, pcOf, voiceLead } from './harmony.js';
 
 const RATE = 22050, T = 6, PANS = [-0.7, -0.35, 0, 0.35, 0.7], PLACE = [2, 1, 3, 0, 4, 2, 3, 1, 4, 0, 2, 3];
 const LOOPS = [['hum', 45], ['hum', 52], ['hum', 59], ['hum', 66], ['open', 40], ['open', 47], ['open', 54], ['open', 61], ['open', 68], ['open', 75], ['worn', 47], ['worn', 57]];
@@ -43,13 +43,14 @@ export class Choir {
     this.colour = colour; this.tones = chord;
     voiceLead(this.singers, chord);
     for (const s of this.singers) { if (!s.note) s.note = s.next; s.move = now + Math.random() * spread; }
+    this.sighAt = now + spread + 1.5;
   }
   pitch(note, flaw = 0) { return note + (this.colour ? cents(this.colour, this.tones[0], pcOf(note)) / 100 : 0) + flaw / 100; }
 
   // Starts a note on a looped singer and returns what is needed to steer it.
   sing(note, { kind, gain, side, attack = 0.8, flaw = 0 }) {
     const l = this.loopFor(kind, note) || this.loopFor(kind === 'hum' ? 'open' : 'hum', note); if (!l) return null;
-    const ctx = this.ctx, src = ctx.createBufferSource(), g = ctx.createGain(), now = ctx.currentTime, unit = Bank.gain(l.s, -30);
+    const ctx = this.ctx, src = ctx.createBufferSource(), g = ctx.createGain(), now = ctx.currentTime, unit = Bank.gain(l.s, -28);
     src.buffer = l.s.buffer; src.loop = true; const base = l.m;
     src.playbackRate.value = semis(this.pitch(note, flaw) - base) * this.bend;
     g.gain.setValueAtTime(0, now); g.gain.setTargetAtTime(gain * unit, now, attack); src.connect(g); g.connect(side.in); src.start(now, Math.random() * T);
@@ -61,6 +62,8 @@ export class Choir {
   level(v, gain, time) { const now = this.ctx.currentTime; v.g.gain.cancelScheduledValues(now); v.g.gain.setTargetAtTime(gain * v.unit, now, time); }
   let(v, time) { if (!v || v.over) return; v.over = true; const now = this.ctx.currentTime; v.g.gain.cancelScheduledValues(now); v.g.gain.setTargetAtTime(0, now, time); try { v.src.stop(now + time * 7); } catch { /* already over */ } }
   hush(s, time = 0.5) { this.let(s.voice, time); s.voice = null; }
+  // After a silence they come back one at a time.
+  wakeAfter(t) { [...this.singers].sort(() => Math.random() - 0.5).forEach((s, i) => { s.wake = t + i * (0.7 + Math.random() * 0.9); }); }
   hushAll(time) { for (const s of this.singers) { this.hush(s, time); s.wake = this.ctx.currentTime + time * 3 + Math.random() * 4; } for (const h of this.hosts.values()) this.let(h.voice, time); this.dropLead(time); }
 
   // now: seconds. feel: { density 0..1, open 0..1 (mouths), gain, silent }
@@ -71,16 +74,23 @@ export class Choir {
       if (s.voice) {
         if (s.next !== s.note && now > s.move) { s.note = s.next; this.steer(s.voice, s.note, 0.1 + Math.random() * 0.14); }
         if (now > s.end || (feel.silent && !s.fresh)) { this.hush(s, feel.silent ? 0.25 : 0.55); s.fresh = false; s.wake = now + this.pause(n, feel); singing--; }
-        else if (Math.abs((s.level || 0) - each) > each * 0.12) { s.level = each; this.level(s.voice, each * (s.fresh ? 2 : 1), 0.9); }
+        else { const arc = each * (0.55 + 0.65 * Math.sin(Math.PI * clamp((now - s.from) / (s.end - s.from), 0, 1))); if (Math.abs((s.level || 0) - arc) > arc * 0.09) { s.level = arc; this.level(s.voice, arc * (s.fresh ? 2 : 1), 0.45); } } // every phrase swells and sinks
         continue;
       }
       if (now < s.wake || (!s.fresh && (feel.silent || singing >= allowed))) continue;
-      s.note = s.next || s.note || 62; s.level = each;
+      s.note = s.next || s.note || 62; s.level = each * 0.6;
       const kind = feel.open > (s.slot % 4) * 0.22 + 0.1 || s.fresh ? 'open' : 'hum';
-      s.voice = this.sing(s.note, { kind, gain: each * (s.fresh ? 2 : 1), side: s.pan, attack: s.fresh ? 0.35 : 0.7 + Math.random() * 0.6, flaw: s.flaw });
-      s.end = now + (s.fresh ? 6 : 6 + Math.random() * 7); singing++;
+      s.voice = this.sing(s.note, { kind, gain: each * (s.fresh ? 2 : 0.6), side: s.pan, attack: s.fresh ? 0.35 : 0.7 + Math.random() * 0.6, flaw: s.flaw });
+      s.from = now; s.end = now + (s.fresh ? 6 : 5 + Math.random() * 6); singing++;
     }
-    this.stepLead(now, feel);
+    this.sigh(now, feel); this.stepLead(now, feel);
+  }
+  // Every few seconds one voice leans on the note above or below its own and then gives way. This is where the ache is.
+  sigh(now, feel) {
+    if (now < (this.sighAt || 0) || this.colour?.natural) return; this.sighAt = now + 2.2 + Math.random() * 4.5;
+    const free = this.singers.filter((s) => s.voice && s.note === s.next && now - s.from > 1.6 && s.end - now > 3.2); if (!free.length || feel.silent) return;
+    const s = free[Math.floor(Math.random() * free.length)], up = Math.random() < 0.7; let n = s.note + (up ? 1 : -1); while (!SCALE.includes(pcOf(n))) n += up ? 1 : -1;
+    s.note = n; s.move = now + 1.1 + Math.random() * 1.3; this.steer(s.voice, n, 0.09); this.level(s.voice, (s.level || 1) * 1.15, 0.2);
   }
   // A lone voice rests a good while. In a crowd somebody is always singing.
   pause(n, feel) { const alone = 1 / Math.sqrt(n); return (0.8 + Math.random() * 2.2 + alone * (2.5 + Math.random() * 4)) * (1.4 - feel.density * 0.7); }

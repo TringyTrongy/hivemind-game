@@ -62,7 +62,7 @@ export class AudioEngine {
   setLevel(sim) {
     this.sim = sim; if (!this.running || !sim) return;
     try {
-      const theme = sim.level?.theme || 'lab'; this.theme = ENGINE_AT[theme] ? theme : 'lab'; this.engineOn = null; this.words = []; this.lastT = null;
+      const theme = sim.level?.theme || 'lab'; this.theme = ENGINE_AT[theme] ? theme : 'lab'; this.engineOn = null; this.words = []; this.lastT = null; this.ranBefore = null;
       this.player.silence(0.3); this.mouths.stop(); this.mouths.forgetAll(); this.mouths.scan = 0; this.body.reset(); this.mood.reset(); this.ambience.leave(); this.ambience.setLevel(this.theme); this.score.setLevel(this.theme, sim);
       const key = 'echo-' + this.theme, set = (s) => { if (s && this.theme === key.slice(5)) this.mixer.setRoom(s); };
       this.bank.forgetGroup('room', (k) => k === key); set(this.bank.ask({ key, type: 'echo', theme: this.theme, rate: this.ctx.sampleRate, group: 'room', then: set }, ROOM_RUSH));
@@ -81,14 +81,15 @@ export class AudioEngine {
       if (events?.length) hear(this, events);
       this.speakSoon(sim);
       this.score.frame(sim, this.mood, this.engineRuns && !paused, step); this.score.lean(this.body.bend || 1);
-      this.ambience.frame(this.engineRuns, step, { paused, stalk: this.mood.stalk });
+      this.ambience.frame(this.engineRuns, step, { paused, stalk: this.mood.stalk, still: this.score.solemn });
+      this.ranBefore = this.engineRuns;
       if (paused) this.player.sweep(); else { this.body.frame(sim, this.mood, step); this.mouths.prepare(sim, step); }
     } catch (e) { this.trouble(e); }
   }
 
   // Stopping the engine: it runs down for five seconds, and then there is more silence than anyone aboard has ever heard.
   engine(on) {
-    const was = this.engineRuns; this.engineOn = on; if ((this.sim.t || 0) < 0.6 || was === on) return;
+    const was = this.ranBefore ?? on; this.engineOn = on; if ((this.sim.t || 0) < 0.6 || was === on) return;
     if (on) { this.player.play('engine_start', { prio: 9, wet: 0.4 }); return; }
     this.player.silence(0.25); this.player.play('engine_die', { prio: 9, wet: 0.5 }); this.score.engineStopped(); this.ambience.silence(13); this.mood.reset();
   }

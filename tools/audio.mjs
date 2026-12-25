@@ -18,8 +18,10 @@ for (const name of want) {
     table(rows, ['name', 'sec', 'peak', 'max', 'centroid', 'low', 'dc', 'raw', 'ms', 'flags']); await writeFile(out + 'effects.json', JSON.stringify(rows, null, 1));
     for (let i = 0, n = 0; i < rows.length; i += 20, n++) await save(`sheet${f && '-' + f}-${n}.png`, await page.evaluate((k) => bench.sheet(k, k + 20), i));
     if (f) for (let i = 0; i < rows.length; i++) await save(rows[i].name.replace('#', '-') + '.wav', await page.evaluate((k) => bench.cellWav(k), i));
-  } else if (name === 'live') console.log('live', await page.evaluate(() => bench.live(25)));
-  else { const info = await page.evaluate((n) => bench.scene(n), name); scenes.push({ name, ...info }); if (info.complaints.length) console.log(name, info.complaints.join('\n')); await save(name + '.png', await page.evaluate(() => bench.picture())); await save(name + '.wav', await page.evaluate(() => bench.wav())); }
+  } else if (name === 'mb') console.log(await page.evaluate(() => Object.entries(bench.mb()).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join(', ')));
+  else if (name.startsWith('chord:')) console.log(name, await page.evaluate((t) => bench.partials(t), +name.slice(6)));
+  else if (name === 'live') console.log('live', await page.evaluate(() => bench.live(25)));
+  else { const info = await page.evaluate((n) => bench.scene(n), name); scenes.push({ name, ...info }); if (info.complaints.length) console.log(name, info.complaints.join('\n')); const file = name.replace(':', '-'); await save(file + '.png', await page.evaluate(() => bench.picture())); await save(file + '.wav', await page.evaluate(() => bench.wav())); }
 }
 if (scenes.length) table(scenes, ['name', 'sec', 'peak', 'max', 'avg', 'centroid', 'low', 'quiet', 'dc', 'nan', 'over', 'voices', 'singers', 'mb']);
 await b.close(); close();

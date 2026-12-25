@@ -2,6 +2,7 @@ import { Bank } from './bank.js';
 import { ramp } from './mixer.js';
 
 const RATE = 22050, BED = { lab: -40, quarters: -42, engine: -31, engine_dead: -47, hold: -39, weather: -30, bridge: -37, moonpool: -38, trench: -38 };
+const DARK = new Set(['quarters', 'hold', 'moonpool', 'trench', 'engine_dead']); // nothing up there to keep
 // What the ship says when nobody asks: [sound, average seconds between, gain, low-pass, share of echo].
 const SAYS = {
   lab: [['drip', 7, 0.8, 0, 0.6], ['pipe_tick', 19, 0.7, 3000, 0.5], ['hull_groan', 38, 0.5, 500, 0.5], ['lamp_flicker', 26, 0.4, 0, 0.3]],
@@ -22,14 +23,14 @@ export class Ambience {
     this.theme = theme; this.bank.forgetGroup('bed', (k) => k.startsWith('bed-' + theme)); this.due.clear();
     const rush = 98; this.request(theme, rush); if (theme === 'engine') this.request('engine_dead', 40); if (theme === 'quarters') this.bank.ask({ key: 'bed-quarters-tune', type: 'tune', rate: RATE, group: 'bed' }, 30);
   }
-  request(theme, rush) { return this.bank.ask({ key: 'bed-' + theme, type: 'bed', theme, rate: RATE, group: 'bed' }, rush); }
+  request(theme, rush) { return this.bank.ask({ key: 'bed-' + theme, type: 'bed', theme, T: 10, rate: DARK.has(theme) ? 16000 : RATE, group: 'bed' }, rush); }
   silence(seconds) { this.quietUntil = this.ctx.currentTime + seconds; }
 
-  frame(engine, dt, { paused = false, stalk = 0 } = {}) {
+  frame(engine, dt, { paused = false, stalk = 0, still = false } = {}) {
     if (!this.theme) return;
     const now = this.ctx.currentTime, quiet = now < this.quietUntil, place = this.theme === 'engine' && !engine ? 'engine_dead' : this.theme;
     this.bed(place, quiet ? 0 : paused ? 0.45 : 1);
-    if (quiet || paused) return;
+    if (quiet || paused || still) return;
     for (const [name, every, gain, cut, wet] of SAYS[place] || SAYS.lab) {
       if (!this.due.has(name)) this.due.set(name, now + every * (0.25 + Math.random()));
       if (now < this.due.get(name)) continue;

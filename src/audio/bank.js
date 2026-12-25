@@ -30,7 +30,7 @@ export class Bank {
   }
   pump() {
     if (this.closed || this.sync || !this.queue.length) return;
-    if (this.worker) { while (this.busy < 2 && this.queue.length) { const j = this.next(); this.busy++; j.sent = true; const { rush, sent, ...plain } = j; this.worker.postMessage(plain); } return; }
+    if (this.worker) { while (this.busy < 2 && this.queue.length) { const j = this.next(); this.busy++; j.sent = true; const { rush, sent, then, ...plain } = j; this.worker.postMessage(plain); } return; }
     if (!this.local || this.timer) return;
     this.timer = setTimeout(async () => {
       try { const { render } = await import('./dsp/render.js'); const j = this.next(); if (j) this.store(render(j)); } catch { /* a missing sound is only silence */ }
@@ -46,7 +46,7 @@ export class Bank {
       r.channels.forEach((c, i) => (buffer.copyToChannel ? buffer.copyToChannel(c, i) : buffer.getChannelData(i).set(c)));
       this.sounds.set(r.key, { key: r.key, buffer, loud: Math.max(QUIET, r.loud), peak: r.peak, group: job.group || 'fx' }); this.bytes += buffer.length * r.channels.length * 4;
     } catch { return; }
-    if (job.group === 'speech') { this.speech.push(r.key); if (this.speech.length > 16) this.forget(this.speech.shift()); }
+    if (job.group === 'speech') { this.speech.push(r.key); if (this.speech.length > 8) this.forget(this.speech.shift()); }
     job.then?.(this.sounds.get(r.key));
   }
   forget(key) { const s = this.sounds.get(key); if (!s) return; this.sounds.delete(key); this.bytes -= s.buffer.length * s.buffer.numberOfChannels * 4; }

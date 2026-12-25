@@ -9,7 +9,7 @@ const RATE = 22050;
 const LAYERS = {
   low: { job: { type: 'bowed', notes: [38, 38.16, 39.02], T: 7, bright: 0.7 }, loud: -27, rush: 60 },
   high: { job: { type: 'bowed', notes: [74.0, 75.05, 80.2], T: 7, bright: 1.3, body: [[900, 3, 0.7], [1700, 4, 1], [3100, 4, 0.7]] }, loud: -36, rush: 55 },
-  deep: { job: { type: 'deep', T: 12 }, loud: -29, rush: 65 },
+  deep: { job: { type: 'deep', T: 17, rate: 8000 }, loud: -29, rush: 65 },
 };
 const DEEP = { trench: 1, moonpool: 0.85, hold: 0.6, weather: 0.35, engine: 0.3, bridge: 0.3, lab: 0.22, quarters: 0.12 };
 const GHOST = [{ seed: 0.31, hue: 0.17, who: 'ghost a' }, { seed: 0.62, hue: 0.8, who: 'ghost b' }, { seed: 0.47, hue: 0.4, who: 'ghost c' }, { seed: 0.13, hue: 0.6, who: 'ghost d' }, { seed: 0.81, hue: 0.2, who: 'ghost e' }, { seed: 0.93, hue: 0.9, who: 'ghost f' }, { seed: 0.21, hue: 0.5, who: 'ghost g' }, { seed: 0.71, hue: 0.7, who: 'ghost h' }, { seed: 0.55, hue: 0.1, who: 'ghost i' }, { seed: 0.05, hue: 0.3, who: 'ghost j' }, { seed: 0.38, hue: 0.95, who: 'ghost k' }, { seed: 0.88, hue: 0.65, who: 'ghost l' }];
@@ -27,8 +27,11 @@ export class Score {
   }
   get colour() { return this.special ? SPECIAL[this.special.name] : COLOURS[this.theme] || COLOURS.lab; }
 
+  // At the moments that matter most the ship keeps quiet.
+  get solemn() { return ['home', 'choice', 'take', 'release'].includes(this.special?.name); }
+
   // Nobody sings before `seconds` have passed.
-  quiet(seconds, cut = 0.25) { const now = this.ctx.currentTime; this.quietUntil = Math.max(this.quietUntil, now + seconds); this.choir.hushAll(cut); this.chordEnds = now + seconds; }
+  quiet(seconds, cut = 0.25) { const now = this.ctx.currentTime; this.quietUntil = Math.max(this.quietUntil, now + seconds); this.choir.hushAll(cut); this.choir.wakeAfter(this.quietUntil); this.chordEnds = now + seconds; }
 
   cue(name) {
     const now = this.ctx.currentTime, go = (special, seconds) => { this.special = { name: special, until: now + seconds }; this.step = -1; this.chordEnds = 0; this.section = { on: true, until: now + seconds }; };
@@ -100,7 +103,7 @@ export class Score {
   feel(mood, now, dt) {
     if (now > this.section.until) { const on = !this.section.on; this.section = { on, until: now + (on ? 45 + Math.random() * 35 : 12 + Math.random() * 10) }; }
     const goal = this.section.on ? 1 : 0; this.swell = (this.swell ?? 0) + (goal - (this.swell ?? 0)) * (1 - Math.exp(-dt * 0.35));
-    const s = this.special?.name, n = this.choir.singers.length, fight = this.dive ? 0 : mood.fight, base = 0.2 + 0.55 * this.swell;
+    const s = this.special?.name, n = this.choir.singers.length, fight = this.dive ? 0 : mood.fight, tide = 0.5 + 0.5 * Math.sin(now * 0.27) * Math.sin(now * 0.113 + 1), base = 0.12 + 0.68 * this.swell * (0.45 + 0.55 * tide); // the crowd thins out and gathers again
     let density = Math.max(base * (1 - mood.stalk * 0.75), fight > 0.25 ? 0.5 + fight * 0.5 : 0, mood.release * 0.95);
     if (s) density = { dread: 0.6, home: 0.95, choice: 0.7, take: 1, release: 1, title: 0.8, pool: 1 }[s] ?? density;
     if (now < (this.lonely || 0)) density = 0.01 + 1 / Math.max(1, n);
@@ -108,13 +111,13 @@ export class Score {
   }
   nextChord(mood, now) {
     const c = this.colour, road = mood.fight > 0.45 && !this.special ? c.tense : c.calm; this.step = (this.step + 1) % road.length; if (Math.random() < 0.15 && road.length > 2) this.step = (this.step + 1) % road.length;
-    this.choir.chord(c, road[this.step], now, mood.fight > 0.4 ? 0.7 : 1.8); this.chordEnds = now + c.pace * (0.8 + Math.random() * 0.45) * (mood.fight > 0.45 ? 0.6 : 1);
+    this.choir.chord(c, road[this.step], now, mood.fight > 0.4 ? 0.7 : 1.8); this.chordEnds = now + c.pace * (0.6 + Math.random() * 0.35) * (mood.fight > 0.45 ? 0.6 : 1);
   }
   lead() { if (this.choir.tones) this.choir.chord(this.choir.colour, this.choir.tones, this.ctx.currentTime); }
 
   // Now and then a voice tries to remember the way home. The more people it knows, the further it gets.
   remember(sim, mood, now, feel) {
-    if (now < this.nextTune || feel.silent || mood.fight > 0.2 || mood.stalk > 0.4) return;
+    if (now < this.nextTune || feel.silent || !this.choir.singers.length || mood.fight > 0.2 || mood.stalk > 0.4) return;
     const eaten = sim.stats?.eaten || 0, notes = this.special?.name === 'take' ? 6 : this.special?.name === 'title' ? 4 : eaten < 1 ? 2 : eaten < 3 ? 3 : 4, home = this.colour.calm[0];
     this.step = 0; this.choir.chord(this.colour, home, now); this.chordEnds = now + 11;
     const lasts = this.choir.tune(now, { notes, delay: 1.5, up: this.choir.singers.length < 3 ? 0 : [0, 0, 12][Math.floor(Math.random() * 3)], kind: this.choir.singers.length < 3 ? 'hum' : 'open', gain: 1.35, stretch: 1 + Math.random() * 0.3, last: this.special?.name === 'take' ? 50 : null });
