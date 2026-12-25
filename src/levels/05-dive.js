@@ -1,5 +1,5 @@
 import { crew } from '../story/crew.js';
-import { drawMap, mark, zone, human, prop, lamp, deco, device } from './draw.js';
+import { drawMap, mark, zone, human, lamp, deco, device } from './draw.js';
 
 // The Dive, two days ago. You are Emrys in the suit, and there is nothing to fight. 640 metres in 116 rows:
 // the stage goes down, then four shelves joined by drops, each one darker. The lamp dies on the last drop.
@@ -49,7 +49,7 @@ const lineAt = (key, id) => ({ when: 'zone:' + id, do: [['say', key]] });
 export default {
   id: 'dive', deck: 4.5, name: 'The Dive', theme: 'trench', playAs: 'emrys',
   floorMass: 1, startMass: 1, unlock: [],
-  ambient: [0.014, 0.026, 0.046], look: { dress: 0, haze: 2.2, sway: 0 },
+  ambient: [0.02, 0.04, 0.064], look: { dress: 0, haze: 2.2, sway: 0 },
   map: solidify(d.rows()), legend: {},
   waters: [{ id: 'ocean', x0: 0, y0: 2, x1: W, y1: H, level: 2.6 }],
   entities: [
@@ -61,13 +61,13 @@ export default {
     zone('dark', 42, 83, 60, 85), zone('fall2', 42, 87, 60, 89), zone('fall3', 42, 92, 60, 94), zone('fall4', 42, 97, 60, 99), zone('ledge', 40, 100, 60, 107), zone('near', 33, 98, 39, 107), zone('frame', 19, 98, 29, 107),
     // Human light: the ship above, his lamp, and nothing else.
     lamp('ship', 'flood', 14.5, 4.3, { aim: 1.57, cone: 0.42, r: 26, color: [0.7, 0.86, 1] }), lamp('blue1', 'glow', 34, 7, { r: 28, color: [0.14, 0.4, 0.66] }), lamp('blue2', 'glow', 48, 20, { r: 26, color: [0.08, 0.24, 0.46] }), lamp('blue3', 'glow', 26, 24, { r: 22, color: [0.08, 0.22, 0.42] }),
-    lamp('smoke', 'glow', 13, 77, { r: 8, color: [1.6, 0.42, 0.12] }), lamp('smoke2', 'glow', 19.5, 78, { r: 6, color: [1.5, 0.36, 0.1] }),
+    lamp('blue4', 'glow', 50, 46, { r: 20, color: [0.05, 0.16, 0.3] }), lamp('blue5', 'glow', 12, 62, { r: 20, color: [0.03, 0.1, 0.2] }), lamp('smoke', 'glow', 13, 77, { r: 8, color: [1.6, 0.42, 0.12] }), lamp('smoke2', 'glow', 19.5, 78, { r: 6, color: [1.5, 0.36, 0.1] }),
     ...strays.map(([x, y, r, c, col], i) => glow('stray' + i, x, y, r, c, col)), ...wall.map(([x, y, r, c, col], i) => glow('many' + i, x, y, r, c, col)),
     glow('frame1', 25, 101.5, 6, 'frame'), glow('frame2', 23, 103, 4, 'frame', violet), glow('frame3', 27.4, 103, 4, 'frame', pale),
     device('touch', 'hook', 25, 103, 'HOOK THE LINE ON', [['flag', 'hooked']], { once: true, w: 3, h: 3 }),
     // Things that went down before him.
-    deco('chain', 14, 8, 1, 6), deco('anchor', 24, 34, 3, 3), deco('rocks', 9, 34, 4, 2), deco('rocks', 36, 34, 3, 2), deco('buoy', 32, 34, 2, 2), prop('bottle', 28.5, 33), prop('bucket', 19, 33),
-    deco('wreck', 35, 56, 15, 9), deco('porthole', 32, 52), deco('porthole', 39, 52), deco('telegraph', 37.5, 56, 1, 2), deco('net', 31, 48, 3, 3), deco('stain', 40, 53, 2, 2), prop('pot', 33, 56), prop('chair', 38.5, 56),
+    deco('chain', 14, 8, 1, 6), deco('anchor', 24, 34, 3, 3), deco('rocks', 9, 34, 4, 2), deco('rocks', 36, 34, 3, 2), deco('buoy', 32, 34, 2, 2), deco('buckets', 19, 34), deco('bottles', 28.5, 34),
+    deco('wreck', 35, 56, 15, 9), deco('porthole', 32, 52), deco('porthole', 39, 52), deco('telegraph', 37.5, 56, 1, 2), deco('net', 31, 48, 3, 3), deco('stain', 40, 53, 2, 2), deco('chair', 38.6, 56), deco('boots', 32.4, 56), deco('table', 34, 56, 2, 1),
     deco('vents', 13, 79, 4, 5), deco('vents', 19.5, 79, 3, 3), deco('bones', 29, 79, 8, 3), deco('rocks', 38, 79, 3, 2),
     deco('rocks', 52, 105, 5, 2), deco('rocks', 38, 105, 3, 2), deco('frame', 25, 105, 6, 5, { text: 'H-8' }), deco('growth', 25, 105, 7, 6), deco('growth', 31, 105, 3, 2), deco('colony', 8, 120, 14, 36, { z: -4 }),
   ],

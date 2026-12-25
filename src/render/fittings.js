@@ -20,7 +20,7 @@ const LAMPS = {
   screen(k) { k.paint([0.09, 0.1, 0.1], S.PAINT, 0.5).box(-0.42, -0.32, 0.84, 0.64, -0.25, 0.05).box(-0.1, 0.32, 0.2, 0.2, -0.2, 0); k.paint([1, 1, 1], S.SCREEN, 0.9, 0.55, 0.8).box(-0.35, -0.26, 0.7, 0.5, 0.05, 0.06); },
   candle(k) { k.paint([0.55, 0.5, 0.38], S.SMOOTH, 0.4).cyl(0, 0.05, 0, 0.045, 0.4, 'y', 0.055, 8); k.paint([1, 0.9, 0.7], S.GLOW, 0.5, 1).ball(0, -0.03, 0, 0.022, 0.06, 0.022, false, 6); },
 };
-const HALO = { tube: [2.2, 0.16], bulb: [1.7, 0.22], cage: [1.4, 0.2], flood: [2.4, 0.3], arc: [3.6, 0.55], red: [2, 0.4], sconce: [1.5, 0.16], screen: [1.4, 0.08], candle: [1, 0.25] };
+const HALO = { tube: [2.2, 0.16], bulb: [1.7, 0.22], cage: [1.4, 0.2], flood: [2.4, 0.3], arc: [3.6, 0.55], red: [2, 0.4], sconce: [1.5, 0.16], screen: [1.4, 0.08], candle: [1, 0.25], glow: [1.5, 0.3] };
 
 export class Lamps {
   constructor(sim, mats, staticKit) {
@@ -28,6 +28,7 @@ export class Lamps {
     this.data = new Float32Array(n * 2 * 4); this.tex = new THREE.DataTexture(this.data, n, 2, THREE.RGBAFormat, THREE.FloatType); mats.own.uLamps.value = this.tex;
     const kit = new Kit(), tag = [];
     list.forEach((l, i) => {
+      if (l.kind === 'glow') return; // light with no lamp to it: the lights of the deep
       const hang = Math.min(up(sim, l.x, l.y), 14), roof = hang < 13, turns = l.kind === 'flood' || l.kind === 'arc', from = kit.b.n;
       kit.at(l.x, l.y, Z, (k) => (LAMPS[l.kind] || LAMPS.bulb)(k, roof ? hang : 0.3));
       for (let j = from; j < kit.b.n; j++) tag.push(i, l.x, -l.y);

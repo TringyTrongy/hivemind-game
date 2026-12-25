@@ -127,7 +127,7 @@ export class People {
     if (!h.lampOn || h.gone) return;
     const s = h.kind === 'suit', aiming = h.pose === 'aim' || h.pose === 'shoot', a = aiming ? h.aim : (h.face > 0 ? 0.16 : Math.PI - 0.16) + 0.10 * Math.sin(this.shared.uniforms.uTime.value * 0.7 + p.seed * 20);
     const [x, y] = p.placed ? this.point(h, p, B.HEAD, s ? 0.22 : 0.18, s ? 2.27 : 1.695, 0) : [h.x, h.y - h.h];
-    this.shared.addLight({ x, y, color: h.host && !h.diver ? [0.35, 0.85, 1] : s ? [1, 0.80, 0.5] : [1, 0.92, 0.74], r: s ? 11 : 9, cone: 0.42, aim: a, intensity: s ? 1.5 : 1.0, soft: 0.12, z: 0.7, bodies: false });
+    this.shared.addLight({ x, y, color: h.host && !h.diver ? [0.35, 0.85, 1] : s ? [1, 0.80, 0.5] : [1, 0.92, 0.74], r: h.diver ? 15 : s ? 11 : 9, cone: h.diver ? 0.5 : 0.42, aim: a, intensity: h.diver ? 4 : s ? 1.5 : 1.0, soft: 0.12, z: 0.7, bodies: false });
   }
 
   dispose() { this.tex.dispose(); this.material.dispose(); for (const m of this.kinds.values()) m.geometry.dispose(); }
