@@ -9,7 +9,7 @@ export const walkthrough = [
   ['goto', 68, 12], ['grab', 'switchVent'], ['eat', 'sparks'], ['use', 'labBreaker'], ['goto', 75, 15],
   ['grab', 'vent4'], ['goto', 'mLab'], ['ambush', 'labGuard', turned('labGuard', 1, 80, 88)],
   ['eat', 'pilar'], ['throwAt', 'any', 'boothGlass'], ['eat', 'oddny'], ['pick', 'mem.tape'],
-  ['grab', 'boothHatch'], ['goto', 'nest2'], ['goto', 99, 30], ['ambush', 'coldGuard', turned('coldGuard', -1, 80, 97)], ['eat', 'coldTech'],
+  ['grab', 'boothHatch'], ['goto', 'nest2'], ['goto', 99, 28], ['ambush', 'coldGuard', turned('coldGuard', -1, 80, 97)], ['eat', 'coldTech'],
   ['goto', 'nest3'], ['grab', 'riserLow'], ['goto', 133, 26], ['maybe', ['wait', turned('hallGuard', -1, 116, 126), 25]], ['grab', 'riserMid'], ['eat', 'hallGuard'],
   ['goto', 116, 3], ['grab', 'riserTop'], ['eat', 'yaw'], ['use', 'doorLever'], ['wait', 'open:out'], ['goto', 'nest4'], ['wait', 1], ['goto', 'mOut'], ['goto', 'up'],
 ];

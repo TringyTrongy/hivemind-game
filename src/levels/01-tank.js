@@ -7,7 +7,7 @@ import { cast } from './cast.js';
 //   tank hall (4-36) > night office (39-50) > washdown (52-78) > wet lab (80-106)         |
 //        |  floor drain                          duct above it all          | booth hatch | (110-131)
 //   bilge (18-46) ------------- cable crawl --------------- cold store (76-106) --> foot of the sample hall
-const W = 137, H = 46;
+const W = 137, H = 42;
 const d = drawMap(W, H);
 
 // Tank hall: a dark room built round one big glass box.
@@ -27,16 +27,16 @@ d.box(80, 13, 106, 26).box(80, 13, 84, 14, '#').box(98, 13, 106, 15, '#');
 d.walk(84, 95, 19).ladder(86, 19, 26).box(95, 19, 106, 20, '#').box(103, 19, 105, 20);
 d.box(106, 16, 110, 19);
 // Hatch in the booth floor, a pocket to rest in, the cold store.
-d.box(98, 26, 100, 31, ',').box(100, 28, 105, 30, ',');
-d.box(76, 31, 106, 39).box(76, 31, 80, 33, '#').box(86, 31, 89, 34, '#').box(94, 38, 101, 39, '#').box(83, 35, 86, 39, '#').box(106, 34, 110, 39);
+d.box(98, 26, 100, 29, ',').box(100, 27, 105, 28, ',');
+d.box(76, 29, 106, 37).box(76, 29, 80, 31, '#').box(86, 29, 89, 32, '#').box(94, 36, 101, 37, '#').box(83, 33, 86, 37, '#').box(106, 32, 110, 37);
 d.walk(98, 100, 26).walk(103, 105, 19).walk(6, 8, 26); // hatches people can walk over
 // Under the deck: the way round behind everything.
-d.box(6, 26, 8, 31).box(5, 31, 30, 38).box(18, 31, 30, 33, '#').box(12, 36, 17, 38, '#').box(30, 35, 76, 37, ',').box(38, 34, 45, 38, ',').box(68, 26, 69, 35, 'n');
+d.box(6, 26, 8, 29).box(5, 29, 30, 36).box(18, 29, 30, 31, '#').box(12, 34, 17, 36, '#').box(30, 31, 76, 33, ',').box(38, 30, 45, 35, ',').box(55, 29, 60, 31, ',').box(68, 26, 69, 31, 'n');
 // Sample hall: thirty-four high, shelves of jars, one way out at the top.
-d.box(110, 5, 131, 39).box(110, 5, 112, 7, '#').box(124, 5, 131, 8, '#').box(110, 27, 112, 33, '#');
-d.walk(116, 131, 32).ladder(129, 32, 39).walk(110, 125, 25).ladder(118, 25, 32).walk(116, 131, 18).ladder(123, 18, 25).walk(110, 131, 11).ladder(128, 11, 18);
+d.box(110, 5, 131, 37).box(110, 5, 112, 7, '#').box(124, 5, 131, 8, '#').box(110, 27, 112, 31, '#');
+d.walk(116, 131, 32).ladder(129, 32, 37).walk(110, 125, 25).ladder(118, 25, 32).walk(116, 131, 18).ladder(123, 18, 25).walk(110, 131, 11).ladder(128, 11, 18);
 // A riser behind the hall wall, up over the ceiling, and down on whoever holds the door.
-d.box(132, 3, 134, 37, ',').box(131, 35, 132, 37, ',').box(131, 21, 132, 23, ',').box(115, 3, 134, 4, ',').box(115, 3, 117, 5, ',');
+d.box(132, 3, 134, 35, ',').box(131, 33, 132, 35, ',').box(131, 21, 132, 23, ',').box(115, 3, 134, 4, ',').box(115, 3, 117, 5, ',');
 // The landing and the stair up.
 d.box(98, 7, 110, 11).box(90, 2, 98, 11).box(90, 9, 93, 11, '#').box(95, 2, 98, 4, '#');
 
@@ -44,7 +44,7 @@ export default {
   id: 'tank', deck: 1, name: 'The Tank', theme: 'lab', floorMass: 3, startMass: 3, unlock: ['reach', 'hum'],
   ambient: [0.012, 0.022, 0.028], look: { dress: 0.8, haze: 0.8, wet: 0.9 },
   map: d.rows(),
-  waters: [{ id: 'tank', x0: 11, y0: 12, x1: 23, y1: 24, level: 13 }, { id: 'bilge', x0: 5, y0: 31, x1: 30, y1: 38, level: 36.4 }],
+  waters: [{ id: 'tank', x0: 11, y0: 12, x1: 23, y1: 24, level: 13 }, { id: 'bilge', x0: 5, y0: 29, x1: 30, y1: 36, level: 34.4 }],
   entities: [
     // ---- tank hall ----
     { type: 'spawn', x: 15, y: 17 },
@@ -80,27 +80,27 @@ export default {
     prop('crate', 88.5, 26), prop('monitor', 84.6, 19), prop('toolbox', 85.4, 19), prop('chair', 90.6, 26), prop('crate', 87.4, 26), prop('extinguisher', 80.6, 26),
     door('boothGlass', 'glass', 95, 20, 96, 26), door('boothVent', 'grate', 103, 19, 105, 20), cast('oddny', 103.4, 26, { face: 1 }), zone('zBooth', 96, 20, 106, 26),
     lamp('boothLamp', 'bulb', 100, 20.4, { r: 4.5 }), lamp('tapeScreen', 'screen', 104.8, 24, { r: 4 }), { type: 'memory', id: 'tape', key: 'mem.tape', x: 105.2, y: 22 },
-    door('boothHatch', 'grate', 98, 26, 100, 27), door('shortcut', 'heavy', 107, 16, 108, 19), mark('mHatch', 99, 28),
+    door('boothHatch', 'grate', 98, 26, 100, 27), door('shortcut', 'heavy', 107, 16, 108, 19), mark('mHatch', 99, 27.5),
     deco('aquarium', 82.5, 26, 3, 2), deco('microscope', 88, 24.8), deco('desk', 91.5, 26, 3, 1), deco('shelf', 87.5, 23.4, 3, 2), deco('tank', 94, 26, 1, 3), deco('cot', 92.5, 19, 2, 1), deco('blanket', 92.5, 19),
     deco('rack', 101, 26, 2, 3), deco('desk', 104.6, 26, 2, 1), deco('sign', 97.5, 22, 2, 1, { text: 'QUIET' }), deco('chart', 98, 19), deco('cylinders', 101.5, 19, 2, 2),
     // ---- cold store ----
-    { type: 'nest', id: 'nest2', x: 103, y: 29 }, zone('zCold', 76, 31, 106, 39),
-    lamp('coldA', 'tube', 82, 31.3, { r: 7, color: [0.6, 0.85, 1] }), lamp('coldB', 'tube', 97.5, 31.3, { r: 5.5, color: [0.6, 0.85, 1] }), lamp('coldC', 'cage', 108, 34.4, { r: 5 }),
-    human('coldTech', 'tech', 78.5, 39, { job: 'work', face: -1 }), human('coldGuard', 'guard', 92, 39, { job: 'patrol', patrol: ['cg1', 'cg2'] }), mark('cg1', 87.5, 38.5), mark('cg2', 104.5, 38.5),
-    prop('crate', 91, 39), prop('barrel', 81.5, 39), prop('crate', 98.6, 38), prop('fish', 88, 39), prop('barrel', 103.5, 39),
-    deco('fridge', 77.5, 39, 2, 2), deco('shelf', 81.5, 39, 2, 3), deco('meat', 92, 32.8, 4, 2), deco('autopsy', 97, 38, 3, 1), deco('cylinders', 90.6, 39, 2, 2), deco('sign', 104, 33.8, 3, 1, { text: 'SAMPLES' }), deco('fan', 91.5, 34, 2, 2),
+    { type: 'nest', id: 'nest2', x: 103, y: 27.5 }, zone('zCold', 76, 29, 106, 37),
+    lamp('coldA', 'tube', 82, 29.3, { r: 7, color: [0.6, 0.85, 1] }), lamp('coldB', 'tube', 97.5, 29.3, { r: 5.5, color: [0.6, 0.85, 1] }), lamp('coldC', 'cage', 108, 32.4, { r: 5 }),
+    human('coldTech', 'tech', 78.5, 37, { job: 'work', face: -1 }), human('coldGuard', 'guard', 92, 37, { job: 'patrol', patrol: ['cg1', 'cg2'] }), mark('cg1', 87.5, 36.5), mark('cg2', 104.5, 36.5),
+    prop('crate', 91, 37), prop('barrel', 81.5, 37), prop('crate', 98.6, 36), prop('fish', 88, 37), prop('barrel', 103.5, 37),
+    deco('fridge', 77.5, 37, 2, 2), deco('shelf', 81.5, 37, 2, 3), deco('meat', 92, 30.8, 4, 2), deco('autopsy', 97, 36, 3, 1), deco('cylinders', 90.6, 37, 2, 2), deco('sign', 104, 31.8, 3, 1, { text: 'SAMPLES' }), deco('fan', 91.5, 32, 2, 2),
     // ---- under the deck ----
-    { type: 'memory', id: 'report', key: 'mem.report', x: 14.5, y: 35.4 }, lamp('bilgeLamp', 'red', 9, 31.4, { r: 5 }), door('crawl', 'grate', 30, 35, 31, 37), door('crawlB', 'grate', 75, 35, 76, 37),
-    prop('barrel', 24, 38), prop('crate', 27, 38), deco('pump', 21, 38, 2, 2), deco('pipes', 24, 34, 8, 1), deco('chain', 13, 33, 1, 3), deco('buckets', 15, 36), { type: 'egg', id: 'bilgeEgg', x: 41.5, y: 37 },
+    { type: 'memory', id: 'report', key: 'mem.report', x: 14.5, y: 33.4 }, lamp('bilgeLamp', 'red', 9, 29.4, { r: 5 }), door('crawl', 'grate', 30, 31, 31, 33), door('crawlB', 'grate', 75, 31, 76, 33),
+    prop('barrel', 24, 36), prop('crate', 27, 36), deco('pump', 21, 36, 2, 2), deco('pipes', 24, 32, 8, 1), deco('chain', 13, 31, 1, 3), deco('buckets', 15, 34), { type: 'egg', id: 'bilgeEgg', x: 41.5, y: 34 },
     // ---- sample hall ----
-    { type: 'nest', id: 'nest3', x: 108.3, y: 38 }, zone('zHall', 110, 26, 131, 39), mark('mHall', 113, 37), mark('mTop', 115, 9),
-    lamp('hallA', 'flood', 111.5, 33.4, { aim: 0.9, r: 12 }), lamp('hallB', 'cage', 130.6, 27, { r: 6.5 }), lamp('hallC', 'cage', 110.4, 20, { r: 6 }), lamp('hallD', 'tube', 125.5, 11.6, { r: 6.5 }), lamp('hallE', 'bulb', 118.5, 5.4, { r: 7 }),
+    { type: 'nest', id: 'nest3', x: 108.3, y: 36 }, zone('zHall', 110, 26, 131, 37), mark('mHall', 113, 35), mark('mTop', 115, 9),
+    lamp('hallA', 'flood', 111.5, 31.4, { aim: 0.9, r: 12 }), lamp('hallB', 'cage', 130.6, 27, { r: 6.5 }), lamp('hallC', 'cage', 110.4, 20, { r: 6 }), lamp('hallD', 'tube', 125.5, 11.6, { r: 6.5 }), lamp('hallE', 'bulb', 118.5, 5.4, { r: 7 }),
     human('packer', 'hand', 124, 32, { job: 'work', face: 1 }), human('hallGuard', 'guard', 114, 25, { job: 'patrol', patrol: ['hg1', 'hg2'] }), mark('hg1', 111.5, 24.5), mark('hg2', 124, 24.5),
     human('labeller', 'tech', 126.5, 18, { job: 'work', face: 1 }), cast('yaw', 113.2, 11, { face: 1 }),
-    prop('crate', 126, 32), prop('crate', 127.4, 32), prop('barrel', 119, 25), prop('crate', 121, 18), prop('monitor', 119, 11), prop('toolbox', 117.5, 32), prop('barrel', 114, 39), prop('crate', 124, 39), prop('crate', 125.2, 39),
-    door('riserLow', 'grate', 131, 35, 132, 37), door('riserMid', 'grate', 131, 21, 132, 23), door('riserTop', 'grate', 115, 4, 117, 5),
+    prop('crate', 126, 32), prop('crate', 127.4, 32), prop('barrel', 119, 25), prop('crate', 121, 18), prop('monitor', 119, 11), prop('toolbox', 117.5, 32), prop('barrel', 114, 37), prop('crate', 124, 37), prop('crate', 125.2, 37),
+    door('riserLow', 'grate', 131, 33, 132, 35), door('riserMid', 'grate', 131, 21, 132, 23), door('riserTop', 'grate', 115, 4, 117, 5),
     device('lever', 'doorLever', 110.6, 9.4, 'door release', [['open', 'out']]), door('out', 'bulk', 108, 7, 109, 11),
-    deco('shelf', 121, 32, 5, 3), deco('shelf', 113, 25, 3, 3), deco('shelf', 128, 18, 3, 3), deco('tank', 121.5, 39, 2, 5), deco('tank', 118.5, 39, 2, 4), deco('tank', 128, 25, 1, 3), deco('chain', 120, 8, 1, 6), deco('hook', 122, 8, 1, 4), deco('number', 113, 36, 2, 2, { text: '1' }),
+    deco('shelf', 121, 32, 5, 3), deco('shelf', 113, 25, 3, 3), deco('shelf', 128, 18, 3, 3), deco('tank', 121.5, 37, 2, 4), deco('tank', 118.5, 37, 2, 4), deco('tank', 128, 25, 1, 3), deco('chain', 120, 8, 1, 6), deco('hook', 122, 8, 1, 4), deco('number', 113, 34.5, 2, 2, { text: '1' }),
     deco('ladder', 111, 11), deco('map', 121, 9, 3, 2), deco('cables', 121, 16, 8, 1), deco('photos', 111.8, 9.4), deco('stripes', 111, 11, 3, 1),
     // ---- landing ----
     lamp('landing', 'sconce', 103, 7.4, { r: 6 }), { type: 'nest', id: 'nest4', x: 100, y: 10 }, zone('zLanding', 98, 7, 107, 11), { type: 'exit', id: 'up', to: 'quarters', x: 92.5, y: 2.6, w: 5, h: 1.2 }, mark('mOut', 94, 4), mark('mLever', 110.6, 9.4),

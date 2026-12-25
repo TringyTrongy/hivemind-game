@@ -49,7 +49,7 @@ It plays a *generous* game of "what could be opened by now": it floods the space
 
 A bot plays the deck through `sim.step()` with the inputs a player has. It says how long it took, what hurt it, where it died, and draws the surroundings when it is stuck. `-v` prints every intent and the important events. `--sloppy` plays five times with a hand that shakes, late buttons, pauses and lapses; a deck should pass all five with few deaths. A first-time player takes about three times as long as the bot.
 
-The plan is `src/levels/walk/<id>.js`, which exports `walkthrough`, a list of intents. After a death the bot goes on from the intent that was running at the last checkpoint.
+The plan is `src/levels/walk/<id>.js`, which exports `walkthrough`, a list of intents. Export more lists under other names (`claws`, `disguise`, `lonely`) to prove that the other ways through work too; `--way claws` plays just that one, `--mass 12` starts as big as a player who ate the deck before. After a death the bot goes on from the intent that was running at the last checkpoint.
 
 | Intent | |
 |---|---|

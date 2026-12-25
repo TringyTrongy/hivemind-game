@@ -147,6 +147,7 @@ export class Bot {
   *goto(a, b, opt) {
     const human = typeof a === 'string' && this.sim.byId(a)?.face, o = typeof a === 'string' ? b : opt, near = o?.near ?? (human ? 2.5 : 0.75);
     const p = this.point(a, b), cell = { c: Math.floor(p.x), r: Math.floor(p.y) };
+    if (near <= 1 && this.sim.grid.solid(cell.c, cell.r)) throw new Stuck(`(${cell.c}, ${cell.r}) is inside a wall`);
     if (o?.dim) this.dimming = true;
     try {
       yield* this.travel((c, r) => (near <= 1 ? c === cell.c && r === cell.r : Math.hypot(c + 0.5 - p.x, r + 0.5 - p.y) < near - 0.4), () => Math.hypot(this.cr.x - p.x, this.cr.y - p.y) < near, typeof a === 'string' ? a : `(${a}, ${b})`);
