@@ -45,8 +45,10 @@ html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; 
 [data-device="touch"] .lesson { bottom: auto; top: calc(4.9em + env(safe-area-inset-top)); }
 
 .choir { position: absolute; left: 50%; bottom: calc(5.4em + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(40em, 86vw); text-align: center; opacity: 0; transition: opacity .5s; text-wrap: balance; }
-.choir.show { opacity: 1; }
-.choir b, .scene b { display: block; font: 700 .72em/1.4 var(--plate); letter-spacing: .1em; color: #ffb765; text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 7px #000; }
+.choir.show { opacity: 1; } .choir > *, .lesson > * { position: relative; }
+/* A breath of dark behind words that may stand before a bright wall. */
+.choir::before, .lesson::before { content: ""; position: absolute; inset: -.9em 6%; background: radial-gradient(closest-side, rgba(3, 9, 12, .62), rgba(3, 9, 12, .4) 55%, transparent); } .lesson::before { inset: -.7em -2em; }
+.choir b, .scene b { display: block; font: 700 .72em/1.4 var(--plate); letter-spacing: .1em; color: #ffd9a3; text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 7px #000; }
 .ours p, .ours span { font: 300 1.36em/1.45 var(--self); letter-spacing: .12em; color: var(--ghost); text-shadow: 0 0 2px rgba(0, 0, 0, .9), 0 1px 4px #000, 0 0 .5em rgba(40, 130, 180, .9), 0 0 2em rgba(40, 90, 190, .7); }
 .ours p span { font-size: 1em; display: inline-block; opacity: 0; animation: found .7s cubic-bezier(.2, .7, .2, 1) forwards; }
 @keyframes found { from { opacity: 0; transform: translateY(.35em); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
@@ -98,6 +100,8 @@ html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; 
 [data-device="touch"] .host { bottom: auto; top: calc(2.6em + env(safe-area-inset-top)); padding: .4em .7em; font-size: .92em; background: rgba(8, 14, 16, .5); } [data-device="touch"] .can { display: none; }
 [data-device="touch"] .paper { right: auto; left: calc(1.3em + env(safe-area-inset-left)); top: calc(7.4em + env(safe-area-inset-top)); max-height: 46vh; font-size: .86em; width: min(18em, 30vw); }
 [data-device="touch"] .choir { width: min(40em, calc(100vw - 440px * var(--thumb))); } [data-device="touch"] .pa { width: min(30em, calc(100vw - 27em)); } [data-device="touch"] .corner { max-width: 15em; }
+
+[data-device="touch"] .play:has(.paper.show:not(.aside)) .lesson { left: 60%; }
 
 /* ---- cards and black ---- */
 .menu .deckcard { visibility: hidden; } .deckcard { position: absolute; left: calc(7vw + env(safe-area-inset-left)); bottom: 21%; opacity: 0; pointer-events: none; }

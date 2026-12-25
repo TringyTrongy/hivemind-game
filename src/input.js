@@ -52,6 +52,8 @@ export class Input {
     addEventListener('keydown', (e) => {
       if (e.repeat) { if (this.enabled && this.isGameKey(e.code)) e.preventDefault(); return; }
       this.onAny(); this.setDevice('mouse');
+      // A direction pressed early, behind the black before a deck, counts as soon as the body is yours.
+      if (!this.enabled && !e.metaKey && !e.ctrlKey && MOVES.some((a) => controlsFor(a, this.settings).includes(e.code))) this.held.add(e.code);
       if (!this.enabled || e.metaKey || (e.ctrlKey && !e.code.startsWith('Control'))) return;
       if (this.isGameKey(e.code)) e.preventDefault();
       this.press(e.code);
