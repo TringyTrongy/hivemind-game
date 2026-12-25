@@ -11,7 +11,7 @@ const rightWall = (y) => Math.round(59 + 1.4 * wave(y, 4) - Math.min(3, y / 34))
 
 // The walls of the trench. The left one ends at the Sill: past it there is no wall, and no bottom.
 for (let y = 6; y < H; y++) d.box(0, y, leftWall(y), y + 1, '#').box(rightWall(y), y, W, y + 1, '#');
-d.box(0, 0, W, 4, '#').box(9, 0, 20, 4, '.'); // the hull and its moon pool
+d.box(0, 0, W, 4, '#').box(9, 1, 20, 4, '.'); // the hull and its moon pool
 
 // A shelf of rock from one wall out to `tip`: a walkable top with single steps, thinner toward the end.
 function shelf(tip, top, wall, thick) {
@@ -42,7 +42,7 @@ const emrys = crew('emrys'), cold = [0.25, 0.85, 1], violet = [0.5, 0.42, 1], pa
 const glow = (id, x, y, r, circuit, color = cold) => lamp(id, 'glow', x, y, { r, color, circuit, on: false });
 // The first lights stand alone. In the chimney they come one after another, and under the Sill they are a wall.
 const strays = [[37, 73, 3, 'far1', violet], [46, 82, 3, 'far2'], [55, 86, 3, 'far3', pale], [45.5, 90, 3.5, 'far4', violet], [54, 93, 3, 'far4'], [47, 96, 3.5, 'far5'], [53.5, 99, 3.5, 'far5', pale], [44, 100, 3, 'far6', violet], [36, 99.5, 3, 'far6']];
-const wall = Array.from({ length: 16 }, (_, i) => [2.5 + ((i * 5.3) % 12), 88 + i * 2.1, 5 + (i % 3) * 1.5, 'wall' + (i % 4), [cold, violet, pale][i % 3]]);
+const wall = Array.from({ length: 16 }, (_, i) => [3.5 + ((i * 5.3) % 11), 90 + i * 1.9, 5 + (i % 3) * 1.5, 'wall' + (i % 4), [cold, violet, pale][i % 3]]);
 
 const lineAt = (key, id) => ({ when: 'zone:' + id, do: [['say', key]] });
 

@@ -6,8 +6,8 @@ import { drawMap, mark, zone, door, human, prop, lamp, deco, device } from './dr
 //   lift shaft (12) -> cargo deck, double hatch (42-48), two consoles -> hold one -> THE WELL (56-84), open sea
 //   -> hold two -> up behind the barricade (97) -> the crane (105-114), its load through the big door (126) -> lobby -> tower
 //
-// High road for the bold: the container wall (52), the derrick (56-66), a long jump, the crane boom (78-120).
-const W = 152, H = 46, DECK = 30, SEA = 38.4;
+// High road for the bold: the container wall (52), the derrick (56-69), a jump, the crane boom (77-120).
+const W = 168, H = 46, DECK = 30, SEA = 38.4;
 const d = drawMap(W, H, '~');
 
 d.box(4, DECK, 56, H, '#').box(84, DECK, W, H, '#');
@@ -17,21 +17,23 @@ d.box(6, 37, 21, 45, '.').box(17, 42, 21, 45, '#').box(12, DECK, 16, 37);
 d.box(20, 24, 28, 30, '#').box(21, 27, 28, 30, '.').box(23, 21, 27, 24, '#').box(31, 27, 34, 30, '#');
 d.box(36, 8, 38, 30, '%').walk(34, 41, 13);
 d.box(51, 22, 56, 30, '#').box(53, 16, 56, 22, '#');
-d.box(38, 32, 55, 44, '.').box(42, DECK, 48, 32, '.').box(46, 39, 50, 44, '#').box(38, 41, 41, 44, '#').box(55, 34, 56, 37);
+d.box(38, 32, 55, 44, '.').walk(42, 48, DECK).box(42, 31, 48, 32, '.').box(46, 39, 50, 44, '#').box(38, 41, 41, 44, '#').box(55, 34, 56, 37);
 // The Well: two containers hanging on chains, a derrick above.
-d.box(65, 31, 68, 34, '#').box(75, 33, 78, 36, '#').walk(56, 66, 14);
+d.box(65, 31, 68, 34, '#').box(75, 33, 78, 36, '#').walk(56, 69, 12);
 // Hold two, a ladder to the deck, a hatch behind the guards.
-d.box(86, 32, 108, 44, '.').box(84, 34, 86, 37, '.').walk(95, 103, 38).ladder(92, DECK, 44).box(102, DECK, 106, 32, '.').box(86, 41, 89, 44, '#');
+d.box(86, 32, 120, 44, '.').box(110, 38, 113, 44, '#').box(113, 41, 116, 44, '#').box(84, 34, 86, 37, '.').walk(95, 103, 38).ladder(96, 38, 44).ladder(92, DECK, 44).walk(102, 106, DECK).box(102, 31, 106, 32, '.').box(86, 41, 89, 44, '#');
 d.box(97, 29, 99, 30, '#');
 // The crane: a lattice tower, a cab, a boom.
-d.box(109, 17, 111, 30, '%').box(105, 11, 115, 17, '#').box(106, 12, 114, 16, '.').box(105, 13, 106, 15, '.').ladder(113, 16, DECK).walk(78, 121, 10);
+d.box(109, 11, 111, 30, '%').box(105, 15, 115, 21, '#').box(106, 16, 114, 20, '.').box(105, 17, 106, 19, '.').ladder(113, 20, DECK).walk(77, 121, 10);
 // Superstructure: the big door, a lobby, and the outside of the bridge tower.
-d.box(126, 3, 146, DECK, '#').box(126, 25, 128, 30, '.').box(128, 21, 143, 30, '.').box(143, 25, 146, 28, '.').box(133, 21, 137, 23, '#').box(144, 12, 146, 15, '~').box(145, 18, 146, 21, '~');
+d.box(126, 3, 146, DECK, '#').box(126, 25, 128, 30, '.').box(128, 21, 143, 30, '.').box(143, 25, 146, 28, '.').box(133, 21, 137, 23, '#').box(144, 12, 146, 15, '~').box(144, 19, 146, 22, '~').box(145, 5, 146, 8, '~').walk(146, 151, 10);
+d.box(161, 9, 163, DECK, '%').walk(159, 165, 9);
 
 const who = (id) => { const c = crew(id); return { name: c.name, named: true, voice: 'taken.' + id, job: c.job || 'idle', ...(c.weapon === undefined ? {} : { weapon: c.weapon }) }; };
 // Two consoles want two people. With fewer than two left on the cargo deck the sea does it instead.
 const cargo = ['brid', 'deck1', 'deck2', 'lindiwe'];
 const seaOpens = cargo.map((left) => ({ when: ['!open:hatch', ...cargo.filter((id) => id !== left).map((id) => 'dead:' + id)], do: [['wait', 5], ['thunder'], ['shake', 1], ['open', 'hatch'], ['goal', 'well']] }));
+const foredeck = ['halvard', 'rig1', 'rig2', 'ibrahim', 'pavlo', 'line2', 'line3', 'joaquim'];
 // A console stays lit for a moment, so that two of them can be pressed together or one right after the other.
 const lit = (flag) => [['flag', flag, true], ['wait', 1.6], ['flag', flag, false]];
 
@@ -42,34 +44,35 @@ export default {
   map: d.rows(), legend: {},
   waters: [{ id: 'sea', x0: 56, y0: 36, x1: 84, y1: H, level: SEA }, { id: 'sea0', x0: 0, y0: 36, x1: 4, y1: H, level: SEA }],
   entities: [
-    { type: 'spawn', x: 8.5, y: 43 }, { type: 'exit', id: 'out', to: 'bridge', x: 149, y: 4, w: 6, h: 2 },
-    { type: 'nest', id: 'n1', x: 14, y: 41 }, { type: 'nest', id: 'n2', x: 43, y: 42.6 }, { type: 'nest', id: 'n3', x: 87.3, y: 39.6 }, { type: 'nest', id: 'n4', x: 131, y: 28.4 },
-    mark('up', 14, 29), mark('group', 44, 28), mark('hatchview', 45, 31), mark('well', 58, 35), mark('wellview', 70, 27), mark('holdtwo', 88, 35), mark('behind', 104, 31), mark('cab', 108, 14), mark('slam', 122.2, 27), mark('bigdoor', 124, 26), mark('tower', 148.5, 8),
-    mark('net0', 2.6, 29), mark('net1', 57, 34.6), mark('net2', 83, 34.6), mark('w1', 30, 30), mark('w2', 50, 30), mark('i1', 99, 44), mark('i2', 106, 44), mark('g1', 88, 30), mark('g2', 95, 30), mark('g3', 107, 30), mark('g4', 119, 30),
+    { type: 'spawn', x: 8.5, y: 43 }, { type: 'exit', id: 'out', to: 'bridge', x: 148.5, y: 3.5, w: 5, h: 1.4 },
+    { type: 'nest', id: 'n1', x: 14, y: 41 }, { type: 'nest', id: 'n2', x: 43, y: 42.6 }, { type: 'nest', id: 'n3', x: 87.3, y: 39.6 }, { type: 'nest', id: 'n4', x: 131, y: 28.4 }, { type: 'nest', id: 'n5', x: 92, y: 9.2 },
+    mark('up', 14, 29), mark('group', 44, 28), mark('hatchview', 45, 31), mark('well', 58, 35), mark('wellview', 70, 27), mark('holdtwo', 88, 35), mark('behind', 104, 31), mark('cab', 108, 18), mark('slam', 122.2, 27), mark('bigdoor', 124, 26), mark('tower', 148.5, 6),
+    mark('net0', 2.6, 29), mark('net1', 57, 34.6), mark('net2', 83, 34.6), mark('w1', 39, 30), mark('w2', 50, 30), mark('g1', 88, 30), mark('g2', 95, 30), mark('g3', 107, 30), mark('g4', 119, 30),
     zone('z.deck', 8, 20, 22, 30), zone('z.rail', 1, 24, 12, 30), zone('z.chorus', 23, 12, 38, 30), zone('z.hold1', 39, 33, 55, 44), zone('z.well', 56, 10, 62, 37), zone('z.sea0', 0, 39.4, 4, 46), zone('z.sea1', 56, 39.4, 70, 46), zone('z.sea2', 70, 39.4, 84, 46),
-    zone('z.hold2', 86, 32, 108, 44), zone('z.line', 84, 24, 97, 30), zone('z.fore', 102, 18, 126, 32), zone('z.plate', 116, 27, 119, 30), zone('z.lobby', 128, 21, 143, 30), zone('z.tower', 146, 8, 152, 30),
-    door('store', 'plank', 27, 27, 28, 30), door('hatch', 'bulk', 42, 30, 48, 32), door('shell', 'grate', 55, 34, 56, 37), door('weld', 'plank', 102, 30, 106, 31), door('cabwin', 'glass', 105, 13, 106, 15), door('big', 'bulk', 126, 25, 128, 30), door('vent', 'grate', 145, 25, 146, 28),
+    zone('z.hold2', 86, 32, 120, 44), zone('z.line', 84, 24, 97, 30), zone('z.fore', 102, 18, 126, 32), zone('z.plate', 116, 27, 119, 30), zone('z.lobby', 128, 21, 143, 30), zone('z.climb', 146, 22, 168, 30), zone('z.tower', 146, 3, 152, 10),
+    door('store', 'plank', 27, 27, 28, 30), door('hatch', 'bulk', 42, 31, 48, 32), door('shell', 'grate', 55, 34, 56, 37), door('weld', 'plank', 102, 31, 106, 32), door('cabwin', 'glass', 105, 17, 106, 19), door('big', 'bulk', 126, 25, 128, 30), door('vent', 'grate', 145, 25, 146, 28),
     // Cargo deck: the count is wrong.
-    human('lindiwe', 'hand', 8, 30, { ...who('lindiwe'), face: -1 }), human('brid', 'officer', 44, 30, { ...who('brid'), face: -1 }), human('deck1', 'hand', 37, 30, { job: 'work' }), human('deck2', 'tech', 49, 30, { job: 'patrol', patrol: ['w2', 'w1'] }),
+    human('lindiwe', 'hand', 8, 30, { ...who('lindiwe'), face: -1 }), human('brid', 'officer', 44, 30, { ...who('brid'), weapon: null, face: -1 }), human('deck1', 'hand', 37, 30, { job: 'work' }), human('deck2', 'tech', 49, 30, { job: 'patrol', patrol: ['w2', 'w1'] }),
     // Hold two: people who have had enough, and one who is still welding.
-    human('halvard', 'guard', 90, 44, { ...who('halvard'), job: 'sit' }), human('rig1', 'hand', 95, 44, { job: 'idle' }), human('rig2', 'tech', 99, 38, { job: 'work' }), human('ibrahim', 'burner', 103, 44, { ...who('ibrahim'), patrol: ['i1', 'i2'] }),
+    human('halvard', 'guard', 90, 44, { ...who('halvard'), job: 'sit' }), human('rig1', 'hand', 95, 44, { job: 'idle' }), human('rig2', 'tech', 99, 38, { job: 'work' }), human('ibrahim', 'burner', 105, 44, { ...who('ibrahim'), job: 'work' }),
     // The barricade.
     human('pavlo', 'guard', 100, 30, { ...who('pavlo'), job: 'guard', face: -1 }), human('line2', 'guard', 101.5, 30, { job: 'guard', face: -1 }), human('line3', 'guard', 118, 30, { job: 'patrol', patrol: ['g4', 'g3'] }),
-    human('joaquim', 'hand', 109, 16, { ...who('joaquim'), face: -1 }),
+    human('wing', 'guard', 148.5, 10, { job: 'guard' }), human('stow1', 'guard', 48, 39, { job: 'guard', face: -1 }), human('stow2', 'hand', 53, 44, { job: 'work' }),
+    human('joaquim', 'hand', 109, 20, { ...who('joaquim'), face: -1 }),
     // Light: masts, work lamps, one arc that owns the deck in front of the barricade.
-    lamp('l0', 'cage', 9, 37.5, { r: 6 }), lamp('l1', 'cage', 5.4, 28.8, { r: 5 }), lamp('m1', 'flood', 37, 13.6, { aim: 1.15, sweep: 0.35, period: 9, r: 21, circuit: 'mast' }), lamp('m2', 'flood', 35, 13.6, { aim: 2.2, r: 18, circuit: 'mast' }), lamp('l2', 'cage', 51, 25, { r: 6 }),
-    lamp('l3', 'cage', 52, 32.6, { r: 7 }), lamp('s1', 'flood', 84.6, 29.4, { aim: 2.75, sweep: 0.3, period: 8, r: 24, cone: 0.24 }), lamp('l4', 'red', 66.5, 34.4, { r: 5 }), lamp('l5', 'red', 60, 14.6, { r: 5 }),
-    lamp('l6', 'bulb', 90, 32.6, { r: 7 }), lamp('l7', 'cage', 101, 38.6, { r: 6 }),
-    lamp('arc1', 'arc', 98, 28.5, { aim: Math.PI - 0.05, cone: 0.24, r: 15, circuit: 'barricade' }), lamp('f1', 'flood', 104.6, 17.4, { aim: 2.45, r: 20 }), lamp('f2', 'flood', 114.5, 17.4, { aim: 0.95, sweep: 0.25, period: 10, r: 18 }), lamp('l8', 'bulb', 110, 12.5, { r: 6 }), lamp('l9', 'red', 121, 10.6, { r: 5 }), lamp('l10', 'sconce', 125.5, 23, { r: 6 }),
-    lamp('l11', 'bulb', 139, 21.6, { r: 7 }), lamp('l12', 'red', 146.5, 11, { r: 5 }),
+    lamp('l0', 'cage', 9, 37.5, { r: 6 }), lamp('l1', 'cage', 5.4, 28.8, { r: 5 }), lamp('m1', 'flood', 37, 13.6, { aim: 1.15, sweep: 0.35, period: 9, r: 21, circuit: 'mast' }), lamp('m2', 'flood', 35, 13.6, { aim: 2.2, r: 18, circuit: 'mast' }), lamp('l2', 'cage', 50.5, 24, { r: 6 }),
+    lamp('l3', 'cage', 52, 32.6, { r: 7 }), lamp('s1', 'flood', 84.6, 29.4, { aim: 2.75, sweep: 0.3, period: 8, r: 24, cone: 0.24 }), lamp('l4', 'red', 66.5, 34.4, { r: 5 }), lamp('l5', 'red', 60, 12.6, { r: 5 }),
+    lamp('l6', 'bulb', 96, 32.6, { r: 6.5 }), lamp('arc2', 'arc', 78.2, 10.7, { aim: Math.PI - 0.06, cone: 0.15, sweep: 0.1, period: 7, r: 25, circuit: 'boom' }), lamp('l7', 'cage', 101, 38.6, { r: 6 }),
+    lamp('arc1', 'arc', 98, 28.5, { aim: Math.PI - 0.05, cone: 0.24, r: 15, circuit: 'barricade' }), lamp('f1', 'flood', 105.6, 21.4, { aim: 2.45, r: 20 }), lamp('f2', 'flood', 114.4, 21.4, { aim: 0.95, sweep: 0.25, period: 10, r: 18 }), lamp('l8', 'bulb', 110, 16.5, { r: 6 }), lamp('l9', 'red', 121, 10.6, { r: 5 }), lamp('l10', 'sconce', 125.5, 23, { r: 6 }),
+    lamp('l11', 'bulb', 139, 21.6, { r: 7 }), lamp('l12', 'red', 150.6, 11, { r: 5 }), lamp('arc3', 'arc', 160.6, 13, { aim: Math.PI, cone: 0.13, sweep: 0.55, period: 8, r: 17, circuit: 'towerlamp' }), lamp('l13', 'cage', 160.6, 28, { r: 6 }),
     // Consoles, the crane and its load.
     device('panel', 'con.a', 35.2, 28.8, 'HATCH A', lit('ha')), device('panel', 'con.b', 50.4, 28.8, 'HATCH B', lit('hb')),
-    device('breaker', 'brk.mast', 33, 26.4, 'MAST LAMPS', [['toggle', 'mast']]), device('breaker', 'brk.arc', 107.4, 35, 'BARRICADE LAMP', [['toggle', 'barricade']]),
-    device('panel', 'slew', 107.6, 14.8, 'SLEW', lit('slew')), device('lever', 'brake', 103.5, 11.4, 'CRANE BRAKE', [['flag', 'swing']], { once: true }),
-    { type: 'mover', id: 'load', kind: 'load', x: 100, y: 20.5, w: 4, h: 3, to: 'slam', speed: 13 },
+    device('breaker', 'brk.mast', 33, 26.4, 'MAST LAMPS', [['toggle', 'mast']]), device('breaker', 'brk.arc', 119.4, 35, 'BARRICADE LAMP', [['toggle', 'barricade']]),
+    device('panel', 'slew', 107.6, 18.8, 'SLEW', lit('slew')), device('lever', 'brake', 103.5, 11.4, 'CRANE BRAKE', lit('slew')),
+    { type: 'mover', id: 'load', kind: 'load', x: 100, y: 22.5, w: 4, h: 3, to: 'slam', speed: 13 },
     // Keepsakes
-    { type: 'memory', id: 'm1', key: 'mem.logbook', x: 22.6, y: 29 }, { type: 'memory', id: 'm2', key: 'mem.chess', x: 107, y: 43 }, { type: 'memory', id: 'm3', key: 'mem.glove', x: 79, y: 9 },
-    prop('crate', 18.5, 30), prop('barrel', 30, 30), prop('crate', 32, 27), prop('toolbox', 40, 30), prop('crate', 48, 39), prop('barrel', 53, 44), prop('crate', 66, 31), prop('crate', 94, 30), prop('barrel', 95.4, 30), prop('fuel', 96.3, 30), prop('crate', 98, 29), prop('crate', 97, 38), prop('fuel', 104.5, 44), prop('gascan', 100.5, 44), prop('chair', 90.8, 44), prop('crate', 121, 30), prop('extinguisher', 112, 16), prop('chair', 135, 30), prop('bag', 140, 30),
+    { type: 'memory', id: 'k1', key: 'mem.logbook', x: 22.6, y: 29 }, { type: 'memory', id: 'k2', key: 'mem.chess', x: 118.5, y: 43 }, { type: 'memory', id: 'k3', key: 'mem.glove', x: 79, y: 9 },
+    prop('crate', 18.5, 30), prop('barrel', 30, 30), prop('crate', 32, 27), prop('toolbox', 40, 30), prop('crate', 49.3, 39), prop('barrel', 53, 44), prop('crate', 66, 31), prop('crate', 94, 30), prop('barrel', 95.4, 30), prop('fuel', 96.3, 30), prop('crate', 98, 29), prop('crate', 97, 38), prop('fuel', 104.5, 44), prop('gascan', 100.5, 44), prop('chair', 90.8, 44), prop('crate', 121, 30), prop('extinguisher', 111.6, 20), prop('chair', 135, 30), prop('bag', 140, 30),
   ],
   rules: [
     { when: 'flag:bolt', once: false, do: [['flag', 'bolt', false], ['thunder'], ['wait', 10.5], ['flag', 'bolt', true]] },
@@ -80,6 +83,8 @@ export default {
     { when: ['threads>=1', '!open:hatch', 'flag:ha'], do: [['say', 'weather.levers']] },
     { when: ['flag:ha', 'flag:hb'], do: [['shake', 0.5], ['open', 'hatch'], ['camera', 'hatchview', 0.9, 2.5], ['intercom', 'pa.weather.2'], ['goal', 'well']] },
     ...seaOpens,
+    // The plate wants somebody standing on it. If nobody is left who could, a wave takes the load.
+    { when: ['!flag:swing', ...foredeck.map((id) => 'dead:' + id)], do: [['wait', 6], ['thunder'], ['flag', 'swing']] },
     { when: 'eaten:brid', do: [['wait', 3], ['say', 'weather.count']] },
     { when: 'zone:z.well', do: [['camera', 'wellview', 0.72, 3], ['say', 'weather.lightning'], ['goal', 'holdtwo']] },
     { when: 'zone:z.sea0', once: false, do: [['wash', 'net0']] }, { when: 'zone:z.sea1', once: false, do: [['wash', 'net1']] }, { when: 'zone:z.sea2', once: false, do: [['wash', 'net2']] },
@@ -88,8 +93,9 @@ export default {
     { when: 'zone:z.fore', do: [['say', 'weather.crane'], ['goal', 'cab']] },
     { when: ['flag:slew', 'zoneany:z.plate'], do: [['flag', 'swing']] },
     { when: 'flag:swing', do: [['music', 'crane'], ['camera', 'bigdoor', 0.75, 4], ['thunder'], ['wait', 0.5], ['toggle', 'load'], ['wait', 1.75], ['break', 'big'], ['shake', 1], ['thunder'], ['wait', 0.4], ['toggle', 'load'], ['intercom', 'pa.weather.4'], ['goal', 'tower'], ['objective', 'obj.weather.up']] },
-    { when: 'zone:z.lobby', do: [['music', 'breath'], ['say', 'weather.climb']] },
-    { when: 'zone:z.tower', do: [['say', 'weather.leave'], ['intercom', 'pa.weather.5']] },
+    { when: 'zone:z.lobby', do: [['music', 'breath'], ['intercom', 'pa.weather.5']] },
+    { when: 'zone:z.climb', do: [['say', 'weather.climb'], ['music', 'weather']] },
+    { when: 'zone:z.tower', do: [['say', 'weather.leave']] },
   ],
   start: [['scene', 'title.weather'], ['say', 'weather.arrive'], ['goal', 'up'], ['wait', 5], ['flag', 'bolt']],
 };
