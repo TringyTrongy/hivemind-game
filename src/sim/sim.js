@@ -21,6 +21,7 @@ const BUTTONS = ['grab', 'thread', 'surge', 'dim', 'hum', 'use', 'fire', 'shed',
 const IDLE = { mx: 0, my: 0, ax: 0, ay: 0 };
 const DEAD_FOR = 1.6;        // seconds between dying and the last nest
 const SPIRAL = 15;
+const MERCY = 5, MERCY_ENDS = 14; // most steps of mercy; this many tiles further on it is over
 const NEST_REACH = 1.6, NEST_LEAVE = 5;
 const EXTRA_LIGHTS = 2;      // the assist option
 const CARRY = 2;             // this many lights more than the deck asks for come along from the last one
@@ -37,7 +38,7 @@ class Sim {
     this.stats = { eaten: 0, killed: 0, threaded: 0, spared: 0, deaths: 0, t: 0, memories: [], names: [], ...structuredClone(profile.stats || {}) };
     this.rules = (def.rules || []).map((r) => ({ ...r, done: false, was: false })); this.waiting = [];
     this.control = { mode: 'body', id: null, ids: [], strain: 0 }; this.objective = null; this.goal = null; this.trail = []; this.aimAt = { grab: null, thread: null };
-    this.alarm = false; this.engine = true; this.status = 'play'; this.exitTo = null; this.deadFor = 0; this.invulnerable = 0; this.lastNest = null; this.atNest = null; this.flash = 0; this.crowd = null; this.rovs = []; this.peace = 0; this.people = { x: 0, y: 0 };
+    this.alarm = false; this.engine = true; this.status = 'play'; this.exitTo = null; this.deadFor = 0; this.invulnerable = 0; this.lastNest = null; this.atNest = null; this.flash = 0; this.crowd = null; this.rovs = []; this.peace = 0; this.mercy = 0; this.diedFrom = null; this.people = { x: 0, y: 0 };
     this.buildWorld(def);
     this.creature = { x: this.spawnAt.x, y: this.spawnAt.y, mass: 0, nodes: [], inNarrow: false };
     this.creatureSolid = creatureSolid(this);
@@ -237,15 +238,19 @@ class Sim {
   load(data) { if (data !== this.saved) this.savedAtNest = null; loadSim(this, data); } // a save from outside: the nests of this run are not its own
   checkpoint(quiet, at = null) {
     this.saved = this.save(); this.again = 0;
+    const from = this.diedFrom;
+    if (from && Math.hypot(this.creature.x - from.x, this.creature.y - from.y) > MERCY_ENDS) { this.mercy = 0; this.diedFrom = null; }
     if (at) Object.assign(this.saved.creature, { x: at.x, y: at.y });
     if (quiet || this.atNest) this.savedAtNest = this.saved;
     if (!quiet) this.emit('checkpoint', this.creature.x, this.creature.y);
   }
+  // Whoever keeps dying on the same stretch meets a crew that is slower to aim, a little more each time (`ease` in humans.js).
   // Dying three times within moments of waking up means that it is a bad place to wake up in: then back to the last nest.
   respawn() {
     this.again = this.t - this.saved.t < SPIRAL ? (this.again || 0) + 1 : 0;
     if (this.again >= 3 && this.savedAtNest) { this.saved = this.savedAtNest; this.again = 0; }
-    this.load(this.saved); this.emit('respawn', this.creature.x, this.creature.y);
+    if (this.diedFrom) this.mercy = Math.min(MERCY, this.mercy + 1);
+    this.load(this.saved); this.diedFrom = { x: this.creature.x, y: this.creature.y }; this.emit('respawn', this.creature.x, this.creature.y);
   }
 
   // ---- one tick ----

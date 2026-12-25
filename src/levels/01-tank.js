@@ -44,7 +44,7 @@ d.box(132, 3, 134, 16, ',').box(131, 13, 132, 15, ',').box(132, 20, 134, 35, ','
 d.box(98, 7, 110, 11).box(90, 2, 98, 11).box(90, 9, 93, 11, '#').box(95, 2, 98, 4, '#');
 
 export default {
-  id: 'tank', deck: 1, name: 'The Tank', theme: 'lab', floorMass: 3, startMass: 3, maxMass: 7, drill: 1.2, unlock: ['reach', 'hum'],
+  id: 'tank', deck: 1, name: 'The Tank', theme: 'lab', floorMass: 3, startMass: 3, maxMass: 7, drill: 1.35, unlock: ['reach', 'hum'],
   ambient: [0.012, 0.022, 0.028], look: { dress: 0.8, haze: 0.8, wet: 0.9 },
   map: d.rows(),
   waters: [{ id: 'puddle', x0: 89, y0: 36, x1: 94, y1: 37, level: 36.5 }, { id: 'tank', x0: 11, y0: 12, x1: 23, y1: 24, level: 13 }, { id: 'bilge', x0: 5, y0: 29, x1: 30, y1: 36, level: 34.4 }],
@@ -111,7 +111,7 @@ export default {
     deco('shelf', 121, 32, 5, 3), deco('shelf', 113, 25, 3, 3), deco('shelf', 128, 18, 3, 3), deco('tank', 121.5, 37, 2, 4), deco('tank', 118.5, 37, 2, 4), deco('tank', 123, 25, 1, 3), deco('chain', 120, 11, 1, 6), deco('hook', 122, 9, 1, 4), deco('number', 113, 34.5, 2, 2, { text: '1' }),
     deco('map', 121, 9, 3, 2), deco('cables', 121, 16, 8, 1), deco('photos', 111.8, 9.4), deco('stripes', 111, 11, 3, 1),
     // ---- landing ----
-    lamp('landing', 'sconce', 103, 7.4, { r: 6 }), { type: 'nest', id: 'nest4', x: 100, y: 10 }, zone('zLanding', 98, 7, 107, 11), { type: 'exit', id: 'up', to: 'quarters', x: 92.5, y: 2.6, w: 5, h: 1.2 }, mark('mOut', 94, 4), mark('mRelief', 95, 10.9), mark('mRelief2', 97, 10.9), mark('mDoor', 105, 10.9), mark('mMeet', 108.3, 10.9), door('landVent', 'grate', 100, 6, 102, 7), zone('zTop', 110, 7, 116, 11), mark('mLever', 110.6, 9.4),
+    lamp('landing', 'sconce', 103, 7.4, { r: 6 }), { type: 'nest', id: 'nest4', x: 100, y: 10 }, zone('zLanding', 98, 7, 107, 11), { type: 'exit', id: 'up', to: 'quarters', x: 92.5, y: 2.6, w: 5, h: 1.2 }, mark('mOut', 94, 4), mark('mRelief', 95, 10.9), mark('mRelief2', 97, 10.9), mark('mDoor', 105, 10.9), mark('mMeet', 109.6, 10.9), door('landVent', 'grate', 100, 6, 102, 7), zone('zTop', 110, 7, 116, 11), mark('mLever', 110.6, 9.4),
     deco('lifering', 101.5, 9), deco('sign', 104.5, 8.6, 4, 1, { text: 'CREW ONLY' }), deco('vpipes', 91, 6, 1, 6), deco('locker', 105.5, 11, 2, 2), deco('boots', 102, 11),
   ],
   // They come down to see why the door is open. The way over their heads starts in the riser.
@@ -151,7 +151,7 @@ export default {
     { when: ['open:out', 'held:yaw'], do: [['flag', 'met'], ['alarm', false], ['goal', 'mOut'], ['die', 'hallE'], ['spawn', 'tea'], ['wait', 0.2], ['goto', 'tea', 'mMeet'], ['wait', 24], ['flag', 'relief']] },
     { when: ['flag:met', '!held:yaw'], do: [['wait', 2], ['flag', 'relief']] },
     { when: ['open:out', '!flag:met'], do: [['goal', 'mOut'], ['die', 'hallE'], ['flag', 'relief']] },
-    { when: 'flag:relief', do: [['intercom', 'pa.tank.5'], ['alarm', true], ['spawn', 'relief1'], ['spawn', 'relief2'], ['wait', 0.2], ['goto', 'relief1', 'mDoor'], ['goto', 'relief2', 'mDoor']] },
+    { when: 'flag:relief', do: [['intercom', 'pa.tank.5'], ['alarm', true], ['spawn', 'relief1'], ['wait', 0.2], ['goto', 'relief1', 'mDoor'], ['wait', 5], ['spawn', 'relief2'], ['wait', 0.2], ['goto', 'relief2', 'mDoor']] },
     { when: ['zone:zLanding', 'dead:relief1', 'dead:relief2'], do: [['alarm', false], ['music', 'breath'], ['wait', 1], ['say', 'tank.leave']] },
   ],
 };

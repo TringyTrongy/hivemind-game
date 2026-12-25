@@ -53,6 +53,7 @@ function wakeUp(sim, h) {
   if (h.state === 'host') h.state = 'idle';
   // A fair start: nobody is in the middle of a hunt.
   if (HUNTING.has(h.state)) { h.state = 'return'; h.path = null; }
+  h.wary = Math.min(h.wary, 0.3); h.fear = Math.min(h.fear, 0.3);
   h.alert = 0; h.target = null; h.lastSeen = null; h.seenT = 99; h.reload = h.burst = h.wind = h.steady = 0; h.was = h.state; if (h.pose === 'aim' || h.pose === 'shoot') h.pose = 'stand';
   h.host = false; h.lent = 0;
 }

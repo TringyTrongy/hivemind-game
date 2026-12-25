@@ -59,7 +59,7 @@ const dress = [
 
 export default {
   id: 'weather', deck: 5, name: 'The Weather Deck', theme: 'weather',
-  floorMass: 6, startMass: 6, maxMass: 9, drill: 0.75, unlock: ['reach', 'hum', 'thread', 'surge', 'dim'],
+  floorMass: 6, startMass: 6, maxMass: 9, drill: 1.05, unlock: ['reach', 'hum', 'thread', 'surge', 'dim'],
   ambient: [0.014, 0.02, 0.034], look: { rain: 1, sway: 1, haze: 1.8, horizon: 37, wet: 1 },
   map: d.rows(), legend: {},
   waters: [{ id: 'sea', x0: 56, y0: 36, x1: 84, y1: H, level: SEA }, { id: 'sea0', x0: 0, y0: 36, x1: 4, y1: H, level: SEA }],
@@ -77,7 +77,7 @@ export default {
     // Hold two: people who have had enough, and one who is still welding.
     human('halvard', 'guard', 90, 44, { ...who('halvard'), job: 'sit' }), human('rig1', 'hand', 93.4, 44, { job: 'smoke', face: -1 }), human('rig2', 'tech', 99, 38, { job: 'work' }), human('ibrahim', 'burner', 105, 44, { ...who('ibrahim'), job: 'work' }),
     // The barricade.
-    human('pavlo', 'guard', 100, 30, { ...who('pavlo'), job: 'guard', face: -1 }), human('line2', 'guard', 101.5, 30, { job: 'guard', face: -1 }), human('line3', 'guard', 118, 30, { job: 'patrol', patrol: ['g4', 'g3'] }),
+    human('pavlo', 'guard', 100, 30, { ...who('pavlo'), weapon: 'pistol', job: 'guard', face: -1 }), human('line2', 'guard', 101.5, 30, { weapon: 'pistol', job: 'guard', face: -1 }), human('line3', 'guard', 118, 30, { job: 'patrol', patrol: ['g4', 'g3'] }),
     human('lob1', 'guard', 137.4, 30, { job: 'guard', face: -1 }), human('lob2', 'guard', 140, 30, { job: 'guard', face: -1, pal: 'lob1' }), human('lob3', 'officer', 133.6, 30, { job: 'patrol', patrol: ['lm1', 'lm2'], face: -1 }), human('lob4', 'hand', 142, 30, { job: 'idle', face: -1 }), mark('lm1', 130.4, 29.5), mark('lm2', 135.4, 29.5), human('wing2', 'guard', 150.4, 10, { job: 'guard', face: 1, pal: 'wing' }), human('hawk', 'guard', 54.5, 16, { job: 'guard' }), human('wing', 'guard', 148.5, 10, { job: 'guard' }), human('stow1', 'guard', 48, 39, { job: 'guard', face: -1 }), human('stow2', 'hand', 53, 44, { job: 'work' }),
     human('joaquim', 'hand', 109, 20, { ...who('joaquim'), face: -1 }),
     // Light: masts, work lamps, one arc that owns the deck in front of the barricade.

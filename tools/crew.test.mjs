@@ -5,6 +5,7 @@ import { orderGoto, damageHuman } from '../src/sim/humans.js';
 import { findPath, canStand } from '../src/sim/nav.js';
 import { breakLamp } from '../src/sim/things.js';
 import { makeRng } from '../src/sim/rng.js';
+import { LEVELS } from '../src/levels/index.js';
 
 const LEGEND = { S: { type: 'spawn' }, W: { type: 'door', kind: 'clear', color: 'white', id: 'white' }, O: { type: 'door', kind: 'clear', color: 'orange', id: 'orange' }, L: { type: 'lamp', kind: 'tube' }, V: { type: 'door', kind: 'grate', id: 'vent', under: ',' }, A: { type: 'alarm', id: 'box' }, P: { type: 'panel', id: 'console' } };
 const man = (id, kind, x, y, more) => ({ type: 'human', id, kind, x, y, ...more });
@@ -182,9 +183,19 @@ const TESTS = {
     sim = mk(); place(sim, 13, 3); sim.run(DARK); log = run(sim, 4.8, (s) => { const a = s.byId('a'); if (a.gone) return hold(3, 2)(s); return { grab: true, ax: a.held ? s.creature.x : a.x, ay: a.held ? s.creature.y : 5 }; });
     const upset = ['startle', 'flee', 'cower', 'alarm']; assert(sim.byId('a').gone); assert(!has(log, 'spotted'), 'unseen'); log = run(sim, 3.2, hold(3, 2)); assert(has(log, 'bark', (e) => e.key === 'crew.missing')); assert(upset.includes(sim.byId('b').state) && upset.includes(sim.byId('c').state), sim.byId('b').state + sim.byId('c').state);
   },
+  'the birthday on deck 2: five seconds of dark, one guest fewer, everybody runs'() {
+    const sim = createSim(LEVELS.find((l) => l.id === 'quarters'), { seed: 7 }), up = (s) => { place(s, 84.5, 15.5); return {}; }; for (const h of sim.humans) if (h.x < 62) h.gone = !(h.alive = false);
+    let log = run(sim, 40, up, () => sim.flags.blackout); assert(log.met > 5, 'the candles go out'); const from = sim.t, b = sim.byId('guestB');
+    log = run(sim, 4.5, (s) => (b.gone ? up(s) : { grab: true, ax: b.held ? s.creature.x : b.x, ay: b.held ? s.creature.y : b.y - 1 })); assert(b.gone && !has(log, 'spotted') && !has(log, 'scream'), 'eaten, unseen'); assert(sim.flags.blackout && sim.t - from < 5);
+    log = run(sim, 4, (s) => { place(s, 66.5, 15.2); return {}; }); assert(!sim.flags.blackout && has(log, 'rollcall', (e) => e.missing === 'guestB')); for (const id of ['nilo', 'dragan', 'marisol', 'guestA']) assert(['flee', 'alarm', 'cower'].includes(sim.byId(id).state), id + ' ' + sim.byId(id).state);
+  },
   'waking up: two seconds of peace, and nobody aims'() {
     const sim = arena(CORRIDOR(40), [man('g', 'guard', 16, 6, { face: -1, job: 'guard' })]), g = sim.byId('g'); place(sim, 10, 4); sim.checkpoint(true); run(sim, 1.6, hold(10, 4)); assert.equal(g.state, 'attack');
     sim.load(sim.saved); const log = run(sim, 1.9, hold(10, 4)); assert(!has(log, 'spotted') && !has(log, 'shot')); assert(sim.byId('g').state !== 'attack');
+  },
+  'dying again and again in one place slows the crew down, moving on ends that'() {
+    const sim = arena(CORRIDOR(60), [man('g', 'guard', 58, 6)]), die = () => { sim.status = 'dead'; sim.deadFor = 9; sim.creature.alive = false; run(sim, 0.1); }; place(sim, 4, 4); sim.checkpoint(true);
+    die(); assert.equal(sim.mercy, 0, 'once is nothing'); die(); die(); assert.equal(sim.mercy, 2); sim.checkpoint(true); assert.equal(sim.mercy, 2, 'same place'); place(sim, 30, 4); sim.checkpoint(true); assert.equal(sim.mercy, 0);
   },
   'let go in a crawl space, they come out by themselves'() {
     const map = ['####################', '#..................#', '#..................#', '#.....##############', '#.....,,,,,,,,,,,,,#', '####################'], sim = arena(map, [man('d', 'hand', 3, 5)]), d = sim.byId('d');

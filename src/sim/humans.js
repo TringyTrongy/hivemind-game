@@ -163,8 +163,8 @@ function fall(sim, h) {
   if (hit.floor && vy > 15.8 && h.alive && h.kind !== 'suit') damageHuman(sim, h, (vy - 13.5) * 0.6, 'fall');
 }
 
-// How long the crew takes over everything: the assist option, and how rattled or seasoned they are on this deck (`drill` in the level).
-export const ease = (sim) => (sim.assist.slowCrew ? 1.5 : 1) * (sim.level.drill || 1);
+// How long the crew takes over everything: the assist option, mercy after several deaths, and how rattled or seasoned they are on this deck (`drill` in the level).
+export const ease = (sim) => (sim.assist.slowCrew ? 1.5 : 1) * (sim.level.drill || 1) * (1 + 0.35 * sim.mercy);
 const pace = (sim, h) => (sim.assist.slowCrew && !h.host ? 0.7 : 1) * (h.run ? H.run : H.walk) * (h.kind === 'suit' ? (h.wet ? 0.3 : 0.55) : h.swim ? 0.6 : h.carry ? 0.8 : 1);
 
 function move(sim, h) {

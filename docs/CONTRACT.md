@@ -222,3 +222,17 @@ Files: `humans.js` bodies, weapons, damage. `mind.js` senses, decisions, speech.
 - `['scene', key]`: `title.*` is a card over the picture, anything else stops the clock and is typed on black. When the last deck exits, the interface adds the tally (it reads the flags `ending.take` and `ending.release`) and the credits.
 - What crosses from deck to deck: mass (lent lights included), powers, stats, and flags whose name contains `:` or starts with `story.`. Other flags stay on their deck.
 - A checkpoint is kept only as long as the level's map, legend, rules and entities are unchanged; otherwise the deck starts from its beginning.
+
+## Additions: last round (sim and levels)
+
+**Small talk** (mind.js). A calm person within 3 tiles of a host nobody suspects goes into the state `greet` (pose `talk`): `crew.greet`, 2.2 s later the host says `host.reply`, `suspect` grows by 0.2, next exchange after 6 s. From 0.45 the line is `crew.host_suspect`; at 1 the cover is blown (`host_known`, why `talk`). Not while the alarm rings, nor while the flag `party` is up. Events: `greet(id, to)`, `talk(id, by, suspect)`.
+**Breath**. A grab gives `gasp(id, held)`. Someone alive in the air for 0.6 s without being eaten screams: `scream(id, held)` with a noise of 1.3. Idle chatter then rests for 12 s.
+**Knock**. A wall let go of within 0.18 s: `knock(x, y)`. Calm unarmed people come and stand under it (`look`), armed ones investigate.
+**Feast** (feast.js). Third meal within 14 s: `creature.feast` = 8 s; every meal without room for a light adds 4 (at most 16). Speed x1.25, eating x0.5, reach +2, people are bowled over, lamps within 7 tiles turn cold (not `arc`). Events: `feast(start, time, who: [last three names])`, `feast_end`. Kept in saves.
+**Live water**. A burning lamp broken above a small body of water: `live_water(id, lamp, time)`, `waters[].shock` = 2.5, then the known `shock` events.
+**Darkness on purpose**. Action `['die', lampOrCircuit]`: lamps go out without anybody wondering, event `lamp_die(id, kind)`. The flag `blackout` makes everybody blind beyond arm's length.
+**Other actions**: `['if', condition, list, otherwise]`, `['muster', zone]` remembers who is there, `['rollcall', listIfComplete]` counts them again: someone missing gives `crew.missing` and a flight; event `rollcall(missing: id|null)`. Condition `calm:ZONE`: nobody in there is upset.
+**Chains**. Level field `pulls: { group: doorId }`: every manned station opens that door a little, event `haul(id, n, of)`.
+**Bodies**. `h.crawl`: on hands and knees out of a place too low to stand in (pose `cower`). A hard throw that does not kill stuns for 2.5 s.
+**Waking up**. 2 s without harm (`invulnerable`) and without anybody noticing the body (`sim.peace`); armed people in sight go back to their post and look away. After a second death on the same stretch `sim.mercy` (0..5) slows the aim of the crew until the body is saved 14 tiles further on.
+**Camera**. `sim.camera` leans toward the people in sight (`sim.people`) and comes closer (x1.22) while eating and 0.4 s after. The meal stays visible until late: draw the legs until `eating.k` = 0.7.
