@@ -118,7 +118,7 @@ export const SCENES = {
     mood: 'calm',
     hi: [
       [NONE, 'WITH ALL HANDS'],
-      [NONE, 'Made by Viswes with Claude'],
+      [NONE, 'Made by TringyTrongy with Claude'],
       [NONE, 'Inspired by the reverse-horror genre,'],
       [NONE, 'and by the siphonophores, who are many, and are one.'],
       [NONE, 'Drawn with three.js. Every sound and picture is made by code.'],
