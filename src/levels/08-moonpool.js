@@ -61,11 +61,11 @@ export default {
 
     // Whoever is still alive. Those without a name are always here.
     calm('store1', 'hand', 14, 15, { job: 'sit' }), calm('store2', 'cook', 15.6, 15, { job: 'sit', face: -1 }), crew('dragan', 20, 15, { job: 'sit' }), crew('marisol', 21.4, 15, { job: 'sit', face: -1 }), crew('nilo', 22.8, 15, { face: -1 }),
-    calm('prep1', 'tech', 38, 15, { job: 'work' }), crew('farida', 33, 15, { face: 1 }), crew('emrys', 34.4, 15, { job: 'sit', face: 1 }), crew('zainab', 41, 15, { job: 'sit' }),
+    calm('prep1', 'tech', 38, 15, { job: 'work' }), crew('farida', 33, 15, { face: 1 }), crew('emrys', 34.4, 15, { job: 'sit', face: 1 }), crew('carys', 35.6, 15, { kind: 'hand', weapon: null, face: -1 }), crew('zainab', 41, 15, { job: 'sit' }),
     calm('gal1', 'hand', 61.5, 15, { job: 'sit' }), crew('rui', 62.9, 15, { face: -1 }), crew('sione', 64, 15, { face: -1 }), crew('lindiwe', 70.5, 15, { face: 1 }),
     crew('arul', 82.5, 28, { job: 'sit', face: -1 }), crew('ruta', 81.6, 28, { face: 1 }),
     human('gun1', 'guard', 96.5, 28, { job: 'guard', face: -1 }), human('gun2', 'guard', 99, 28, { job: 'guard', face: -1 }), cast('hollis', 101, 28, { job: 'guard', face: -1 }), crew('halvard', 103, 28, { weapon: null, face: -1 }),
-    crew('anselm', 116.4, 28, { job: 'sit', face: 1 }), crew('brid', 111, 28, { face: 1 }), crew('hanneke', 126, 21, { face: 1 }), crew('captain', 138.6, 28, { weapon: null, face: -1 }), crew('win', 140, 28, { face: -1 }), crew('cosmin', 141.4, 28, { face: -1 }), crew('imke', 142.6, 28, { face: -1 }),
+    crew('anselm', 116.4, 28, { job: 'sit', face: 1 }), crew('brid', 111, 28, { face: 1 }), crew('hanneke', 126, 21, { face: 1 }), crew('captain', 138.6, 28, { weapon: null, face: -1 }), crew('nazim', 137.4, 28, { face: -1 }), crew('win', 140, 28, { face: -1 }), crew('cosmin', 141.4, 28, { face: -1 }), crew('imke', 142.6, 28, { face: -1 }),
 
     // Light: a last few lamps of theirs, and more and more of ours from below
     lamp('l1', 'candle', 18, 14, { r: 5 }), lamp('l2', 'cage', 29, 7.6, { r: 6 }), lamp('l3', 'bulb', 44, 7.6, { r: 6 }), lamp('b1', 'tube', 51, 24.4, { color: 'cold', r: 9 }), lamp('b2', 'tube', 63, 24.4, { color: 'cold', r: 8 }), lamp('b3', 'tube', 73, 24.4, { color: 'cold', r: 9 }), lamp('l4', 'cage', 62, 8.6, { r: 6 }), lamp('l5', 'cage', 79, 8.6, { r: 6 }), lamp('l6', 'red', 83.4, 23, { r: 5 }),
@@ -99,8 +99,9 @@ export default {
     { when: 'flag:under', do: [['goal', 'g.home']] },
     { when: ['flag:under', 'threads>=1'], do: [['say', 'hands.hold']] },
     { when: 'zone:z.deep', do: [['say', 'hands.home'], ['music', 'home']] },
-    { when: ['zone:z.home', 'threads>=1'], do: [['flag', 'ending.take'], ['scene', 'end.hold'], ['wait', 9], ['scene', 'credits'], ['wait', 1], ['exit', null]] },
-    { when: ['zone:z.home', 'threads<=0', 'flag:let1', '!flag:ending.take'], do: [['flag', 'ending.release'], ['scene', 'end.letgo'], ['wait', 9], ['scene', 'credits'], ['wait', 1], ['exit', null]] },
-    { when: ['zone:z.home', 'threads<=0', '!flag:let1', '!flag:ending.take'], do: [['flag', 'ending.alone'], ['scene', 'end.alone'], ['wait', 9], ['scene', 'credits'], ['wait', 1], ['exit', null]] },
+    // The scene stops the clock; the interface adds the last card and the credits after the exit.
+    { when: ['zone:z.home', 'threads>=1'], do: [['flag', 'ending.take'], ['scene', 'end.hold'], ['wait', 2.5], ['exit', null]] },
+    { when: ['zone:z.home', 'threads<=0', 'flag:let1', '!flag:ending.take'], do: [['flag', 'ending.release'], ['scene', 'end.letgo'], ['wait', 2.5], ['exit', null]] },
+    { when: ['zone:z.home', 'threads<=0', '!flag:let1', '!flag:ending.take'], do: [['flag', 'ending.alone'], ['scene', 'end.alone'], ['wait', 2.5], ['exit', null]] },
   ],
 };
