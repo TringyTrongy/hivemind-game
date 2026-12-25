@@ -21,25 +21,25 @@ d.box(12, 25, 60, 46, '#').box(17, 17, 63, 26, '#').box(8, 5, 64, 18, '#').box(3
 d.box(3, 90, 16, 99).box(17, 92, 30, 99).box(31, 92, 44, 99).box(45, 92, 50, 99);
 d.box(16, 96, 17, 99).box(30, 96, 31, 99).box(44, 96, 45, 99);
 d.box(4, 86, 50, 89).box(8, 89, 11, 90).box(50, 74, 58, 99).box(58, 96, 59, 99).box(59, 93, 68, 99);
-d.walk(50, 58, 84).ladder(54, 84, 99).walk(50, 54, 91);
+d.walk(50, 58, 84).ladder(54, 84, 99).walk(50, 54, 91).walk(55, 58, 79);
 
 // Chart room: a duct in the ceiling, a gallery, the flag locker with the next ladder.
 d.box(22, 77, 49, 84).box(49, 81, 50, 84).box(10, 73, 21, 84).box(21, 81, 22, 84);
-d.box(21, 74, 50, 76, ',').box(35, 76, 37, 77, ',').walk(31, 42, 80).ladder(42, 80, 84);
+d.box(21, 74, 50, 76, ',').box(35, 76, 37, 77, ',').box(22, 77, 25, 79, '#').walk(31, 42, 80).ladder(42, 80, 84);
 d.box(12, 72, 17, 73).walk(12, 17, 71).ladder(14, 71, 84);
 
 // Radio room, the landing before it, the stair after it, and the walkways outside.
-d.box(11, 61, 20, 71).box(20, 68, 21, 71).box(21, 61, 46, 71).box(46, 67, 47, 71).box(47, 61, 61, 71);
+d.box(11, 61, 20, 71).box(20, 68, 21, 71).box(21, 61, 46, 71).box(41, 61, 46, 63, '#').box(46, 67, 47, 71).box(47, 61, 61, 71);
 d.walk(22, 31, 65).ladder(31, 65, 71).box(10, 66, 11, 69).box(54, 60, 59, 61).walk(54, 59, 59).ladder(56, 59, 71);
 d.walk(2, 10, 71).walk(1, 10, 59).ladder(5, 59, 71);
 
 // The barricade floor.
-d.box(11, 51, 61, 59).box(44, 51, 45, 55, '#').box(10, 54, 11, 58).box(22, 48, 53, 50, ',').box(22, 50, 24, 51, ',').box(51, 50, 53, 51, ',');
+d.box(11, 51, 61, 59).box(11, 51, 14, 53, '#').box(57, 51, 61, 53, '#').box(44, 51, 45, 55, '#').box(10, 54, 11, 58).box(22, 48, 53, 50, ',').box(22, 50, 24, 51, ',').box(51, 50, 53, 51, ',');
 d.walk(26, 34, 55).ladder(34, 55, 59).box(14, 47, 19, 51);
 
 // The winch house. Ducts run up both sides and across the top. The Suit is too tall for the way in and cannot step over the sill
 // of the vent, so both are safe places to pull at its hose from.
-d.box(13, 39, 22, 46).box(22, 41, 23, 46).box(23, 42, 25, 46).box(25, 44, 26, 46).box(26, 31, 55, 46);
+d.box(13, 39, 22, 46).box(22, 41, 23, 46).box(23, 42, 25, 46).box(25, 44, 26, 46).box(26, 31, 55, 46).box(26, 31, 28, 32, '#').box(53, 31, 55, 32, '#');
 d.box(17, 38, 19, 39, ',').box(17, 36, 25, 38, ',').box(23, 28, 25, 38, ',').box(23, 28, 58, 30, ',').box(56, 28, 58, 44, ',').box(25, 32, 26, 35, ',').box(55, 32, 56, 35, ',').box(55, 41, 56, 44, ',');
 d.walk(26, 35, 37).walk(45, 55, 37).ladder(29, 37, 46).ladder(51, 37, 46).box(38, 30, 42, 31, ',');
 d.walk(14, 19, 46).ladder(16, 46, 59);
@@ -47,8 +47,8 @@ d.box(47, 26, 51, 31).walk(47, 51, 25).ladder(49, 25, 37);
 
 // The captain's passage, its red door, the grate over it.
 d.box(20, 19, 54, 25).box(33, 19, 34, 22, '#').box(33, 19, 34, 21, ',').box(22, 18, 27, 19).walk(22, 27, 17).ladder(24, 17, 25);
-// The wheelhouse, its wings, the lift trunk.
-d.box(9, 7, 63, 17).box(8, 11, 9, 15).box(63, 11, 64, 15).walk(1, 8, 16).walk(64, 71, 16).box(56, 17, 60, 25);
+// The wheelhouse with the helm on its step, the wings, the lift trunk.
+d.box(9, 7, 63, 17).box(9, 7, 12, 10, '#').box(12, 7, 16, 8, '#').box(60, 7, 63, 10, '#').box(56, 7, 60, 8, '#').box(43, 16, 55, 17, '#').box(8, 11, 9, 15).box(63, 11, 64, 15).walk(1, 8, 16).walk(64, 71, 16).box(56, 17, 60, 25);
 
 export default {
   id: 'bridge', deck: 6, name: 'The Bridge', theme: 'bridge',
@@ -57,8 +57,8 @@ export default {
   map: d.rows(), legend: {},
   entities: [
     { type: 'spawn', x: 5.5, y: 97 }, { type: 'exit', id: 'out', to: 'moonpool', x: 58, y: 24, w: 4, h: 2 },
-    { type: 'nest', id: 'n1', x: 11.5, y: 97.6 }, { type: 'nest', id: 'n2', x: 56.5, y: 82.6 }, { type: 'nest', id: 'n3', x: 12.5, y: 69.6 }, { type: 'nest', id: 'n4', x: 58.5, y: 69.6 },
-    { type: 'nest', id: 'n5', x: 2, y: 57.8 }, { type: 'nest', id: 'n6', x: 19.5, y: 44.6 }, { type: 'nest', id: 'n7', x: 44, y: 23.6 },
+    { type: 'nest', id: 'n1', x: 11.5, y: 97.6, r: 8 }, { type: 'nest', id: 'n2', x: 56.5, y: 82.6, r: 8 }, { type: 'nest', id: 'n3', x: 12.5, y: 69.6, r: 8 }, { type: 'nest', id: 'n4', x: 58.5, y: 69.6, r: 7 },
+    { type: 'nest', id: 'n5', x: 2, y: 57.8, r: 9 }, { type: 'nest', id: 'n6', x: 19.5, y: 44.6, r: 6 }, { type: 'nest', id: 'n7', x: 44, y: 23.6, r: 8 },
     // Where the hum leads, where cameras look, where people walk
     mark('g.stair', 54, 88), mark('g.locker', 14, 82), mark('g.radio', 25, 69), mark('g.stair2', 56, 60), mark('g.boat', 16, 49), mark('g.arena', 40, 43), mark('g.trunk', 49, 34), mark('g.red', 34, 23), mark('g.wheel', 48, 15), mark('g.out', 58, 22),
     mark('v.tower', 36, 12), mark('v.sea', 66, 13), mark('v.hoist', 40, 38), mark('v.keys', 34, 67),
@@ -87,25 +87,25 @@ export default {
     cast('carys', 46, 46, { job: 'patrol', patrol: ['su1', 'su2'], face: -1 }), human('winchman', 'tech', 30.6, 37, { job: 'work', face: 1 }), human('winchg', 'guard', 31, 46, { job: 'guard', face: -1 }), human('flyg', 'guard', 50, 37, { job: 'patrol', patrol: ['fly1', 'fly2'] }),
     // The captain's passage and the wheelhouse
     cast('hanneke', 37, 25, { job: 'idle', face: 1, calm: true }),
-    cast('nazim', 52, 17, { job: 'work', face: 1, calm: true }), cast('captain', 46.5, 17, { weapon: null, job: 'idle', face: 1, calm: true }),
+    cast('nazim', 52, 16, { job: 'work', face: 1, calm: true }), cast('captain', 46.5, 16, { weapon: null, job: 'idle', face: 1, calm: true }),
 
     // Light: warm pools with dark between them, harsher the higher you get, then almost nothing at the top
     lamp('l1', 'cage', 14.5, 90.6, { r: 6 }), lamp('l2', 'bulb', 23.5, 92.6, { r: 7 }), lamp('l3', 'sconce', 33, 95, { r: 5 }), lamp('l4', 'bulb', 47.5, 92.5, { r: 6 }), lamp('l5', 'cage', 24, 86.5, { r: 5 }), lamp('l6', 'red', 51, 86, { r: 5 }), lamp('l6b', 'bulb', 66, 93.6, { r: 5 }),
     lamp('l7', 'bulb', 28, 77.6, { r: 7 }), lamp('l8', 'bulb', 44, 77.6, { r: 7 }), lamp('l9', 'sconce', 37, 82, { r: 4 }), lamp('l10', 'cage', 19, 73.6, { r: 6 }), lamp('l11', 'screen', 24, 81, {}), lamp('l11b', 'cage', 56, 74.6, { r: 6 }),
     lamp('l12', 'bulb', 16, 61.6, { r: 6 }), lamp('l13', 'bulb', 26, 61.6, { r: 6 }), lamp('l14', 'screen', 39.5, 69, { r: 5 }), lamp('l15', 'screen', 36, 68, { r: 4 }), lamp('l16', 'sconce', 44, 64, { r: 6 }), lamp('kA', 'red', 23, 62.6, { r: 3, on: false }), lamp('kB', 'red', 45.4, 67.2, { r: 3, on: false }), lamp('l17', 'cage', 52, 61.6, { r: 7 }),
     lamp('search', 'arc', 9.6, 49, { aim: 2.1, sweep: 0.6, period: 9, cone: 0.17, r: 24, circuit: 'search' }),
-    lamp('arc4', 'arc', 36, 51.5, { aim: 0.34, cone: 0.2, r: 26, circuit: 'arc4' }), lamp('l18', 'red', 30, 51.6, { r: 6 }), lamp('l19', 'cage', 20, 51.5, { r: 6 }), lamp('l20', 'bulb', 56, 51.6, { r: 5 }),
-    lamp('l21', 'sconce', 14, 42, { r: 5 }), lamp('l22', 'flood', 27, 31.6, { aim: 0.95, r: 20 }), lamp('l23', 'cage', 33, 38.6, { r: 6 }), lamp('l24', 'cage', 47, 38.6, { r: 6 }), lamp('l25', 'red', 52, 31.6, { r: 6 }),
+    lamp('arc4', 'arc', 36, 51.5, { aim: 0.34, cone: 0.2, r: 26, circuit: 'arc4' }), lamp('l18', 'red', 30, 51.6, { r: 6 }), lamp('l19', 'cage', 20, 51.5, { r: 6 }), lamp('l20', 'bulb', 54, 51.6, { r: 5 }),
+    lamp('l21', 'sconce', 14, 42, { r: 5 }), lamp('l22', 'flood', 28.6, 31.6, { aim: 0.95, r: 20 }), lamp('l23', 'cage', 33, 38.6, { r: 6 }), lamp('l24', 'cage', 47, 38.6, { r: 6 }), lamp('l25', 'red', 51.5, 31.6, { r: 6 }),
     lamp('l26', 'sconce', 50, 21, { r: 5 }), lamp('l27', 'sconce', 37, 21.5, { r: 5 }), lamp('l28', 'candle', 28, 23.6, { r: 4 }),
-    lamp('i1', 'screen', 30, 13.4, { r: 4, circuit: 'instruments' }), lamp('i2', 'screen', 37, 13.4, { r: 4, circuit: 'instruments' }), lamp('i3', 'screen', 44, 13.4, { r: 5, circuit: 'instruments' }), lamp('i4', 'sconce', 49, 13, { r: 5, circuit: 'instruments' }), lamp('i5', 'screen', 53.5, 13.4, { r: 5, circuit: 'instruments' }), lamp('i6', 'red', 60, 7.6, { r: 5, circuit: 'instruments' }), lamp('i7', 'sconce', 17, 12, { r: 4 }), lamp('mast', 'red', 34.4, 2, { r: 8 }), lamp('deckl', 'cage', 2, 83.4, { r: 6 }),
+    lamp('i1', 'screen', 30, 13.4, { r: 4, circuit: 'instruments' }), lamp('i2', 'screen', 37, 13.4, { r: 4, circuit: 'instruments' }), lamp('i3', 'screen', 44, 13.4, { r: 5, circuit: 'instruments' }), lamp('i4', 'sconce', 49, 13, { r: 5, circuit: 'instruments' }), lamp('i5', 'screen', 53.5, 13.4, { r: 5, circuit: 'instruments' }), lamp('i6', 'red', 58, 8.6, { r: 5, circuit: 'instruments' }), lamp('i7', 'sconce', 17, 12, { r: 4 }), lamp('mast', 'red', 34.4, 2, { r: 8 }), lamp('deckl', 'cage', 2, 83.4, { r: 6 }),
 
     // Hands-on things
     device('radio', 'mic', 39.5, 69.4, 'SHIP\'S ADDRESS', [['flag', 'mic'], ['say', 'bridge.mouth'], ['intercom', 'pa.bridge.3'], ['goto', 'bar1', 'low1'], ['goto', 'bar2', 'low2'], ['goto', 'barb', 'low3'], ['open', 'shutter'], ['goal', 'g.stair2']], { once: true }),
     device('breaker', 'brk4', 59.4, 56, 'FLOODLIGHT', [['off', 'arc4']], { undo: [['on', 'arc4']] }), device('panel', 'hatchp', 20.5, 57, 'BOAT DECK HATCH', [['open', 'h2']]),
     device('panel', 'planksp', 42.4, 57, 'BARRICADE', [['break', 'planks']]),
     device('lever', 'hoist', 32.5, 35.4, 'CHAIN HOIST', [['break', 'clamp'], ['camera', 'v.hoist', 0.9, 1.2]], { once: true }), device('panel', 'trunkp', 54, 35.5, 'TRUNK HATCH', [['open', 'trunk'], ['goal', 'g.trunk']]),
-    device('panel', 'knock', 34.6, 23.4, 'CALL THE BRIDGE', [['say', 'bridge.door'], ['wait', 1.4], ['open', 'red']]),
-    device('panel', 'wheel', 50, 15.6, 'THE WHEEL', [['flag', 'turned']], { once: true }), device('lever', 'wheel2', 50, 14.4, 'THE WHEEL', [['flag', 'turned']], { once: true, enabled: false }),
+    device('panel', 'knock', 34.6, 23.4, 'CALL THE BRIDGE', [['wait', 1.4], ['open', 'red']]),
+    device('panel', 'wheel', 50, 14.6, 'THE WHEEL', [['flag', 'turned']], { once: true }), device('lever', 'wheel2', 50, 13.6, 'THE WHEEL', [['flag', 'turned']], { once: true, enabled: false }),
 
     // Things to throw
     prop('bag', 7, 99), prop('crate', 13.5, 99), prop('chair', 27, 99), prop('bottle', 20, 99), prop('toolbox', 47, 99), prop('bag', 20, 89), prop('bag', 23, 89), prop('bucket', 33, 89), prop('crate', 62, 99), prop('fuel', 64, 99),
@@ -124,7 +124,7 @@ export default {
     deco('sacks', 39.5, 59, 2, 1), deco('crib', 22, 59), deco('sign', 48, 54, 3, 1, { text: 'HOLD HERE' }), deco('stripes', 45.6, 59, 1, 1), deco('bench', 14, 59, 2, 1), deco('axe', 20.5, 54), deco('lifeboat', 6, 45, 8, 3), deco('davit', 2, 45), deco('lifeboat', 65, 45, 8, 3), deco('davit', 70, 45),
     deco('suitrack', 18, 46, 2, 2), deco('bench', 14.5, 46, 2, 1), deco('chain', 40, 31, 1, 4), deco('chain', 36, 31, 1, 6), deco('chain', 44, 31, 1, 3), deco('winch', 32, 37, 2, 1), deco('capstan', 45.6, 46), deco('cable', 50, 33, 6, 1), deco('stripes', 40, 46, 6, 1), deco('number', 31, 43, 2, 2, { text: '4T' }), deco('bell', 53, 46, 2, 3),
     deco('photos', 47, 22, 3, 1), deco('plant', 41, 25), deco('bookshelf', 51.5, 25, 2, 3), deco('porthole', 44, 21.5), deco('sign', 35, 20.8, 2, 1, { text: 'MASTER' }), deco('bunk', 27, 25, 3, 1), deco('desk', 30.5, 25, 2, 1), deco('portrait', 25.6, 22), deco('mirror', 21.5, 22),
-    deco('wheel', 50, 17), deco('telegraph', 47.8, 17), deco('binnacle', 53.6, 17), deco('console', 30, 17, 3, 1), deco('console', 37, 17, 3, 1), deco('console', 44, 17, 2, 1), deco('console', 56, 17, 1, 1), deco('periscope', 33, 7, 1, 4), deco('window', 20, 11, 8, 3), deco('window', 33, 11, 8, 3), deco('window', 46, 11, 8, 3), deco('window', 57, 11, 6, 3), deco('chart', 20, 17, 3, 1), deco('shipbell', 41, 8), deco('rail', 4, 16, 7, 1), deco('rail', 68, 16, 7, 1), deco('clock', 28, 9),
+    deco('wheel', 50, 16), deco('telegraph', 48.2, 16), deco('binnacle', 53.6, 16), deco('console', 30, 17, 3, 1), deco('console', 37, 17, 3, 1), deco('console', 44.4, 16, 2, 1), deco('periscope', 33, 7, 1, 4), deco('window', 20, 11, 8, 3), deco('window', 33, 11, 8, 3), deco('window', 46, 11, 8, 3), deco('window', 57, 11, 6, 3), deco('chart', 20, 17, 3, 1), deco('shipbell', 41, 8), deco('rail', 4, 16, 7, 1), deco('rail', 68, 16, 7, 1), deco('clock', 28, 9),
   ],
   start: [['scene', 'title.bridge'], ['say', 'bridge.arrive'], ['objective', 'obj.bridge.radio'], ['music', 'bridge'], ['goal', 'g.stair'], ['wait', 7], ['intercom', 'pa.bridge.1'], ['flag', 'storm']],
   rules: [
@@ -146,7 +146,7 @@ export default {
     { when: 'dead:carys', do: [['say', 'bridge.carys'], ['music', 'bridge'], ['wait', 1.5], ['open', 'trunk'], ['goal', 'g.trunk'], ['objective', 'obj.bridge.door']] },
     { when: 'held:carys', do: [['say', 'bridge.carys'], ['music', 'bridge'], ['open', 'trunk'], ['goal', 'g.trunk'], ['objective', 'obj.bridge.door']] },
     { when: 'zone:z.passage', do: [['objective', 'obj.bridge.door'], ['goal', 'g.red'], ['music', 'quiet']] },
-    { when: 'zone:z.hanneke', do: [['say', 'bridge.hanneke']] },
+    { when: 'zone:z.hanneke', do: [['say', 'bridge.hanneke'], ['wait', 7], ['say', 'bridge.door']] },
     { when: 'zone:z.red', do: [['goal', 'g.wheel']] },
     { when: 'zone:z.bridge', do: [['say', 'bridge.captain'], ['objective', 'obj.bridge.helm'], ['goal', 'g.wheel']] },
     { when: ['zone:z.near', '!dead:captain'], do: [['scene', 'captain']] },

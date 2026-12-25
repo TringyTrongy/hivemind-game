@@ -84,7 +84,7 @@ function stepLamps(sim) {
   for (const n of sim.nests) {
     if (!n.on) continue;
     n.awake = Math.min(1, n.awake + DT * 0.6);
-    for (const l of sim.lamps) if (Math.hypot(l.x - n.x, l.y - n.y) < 13 * n.awake) l.taken = Math.min(1, l.taken + DT * 0.8);
+    for (const l of sim.lamps) if (Math.hypot(l.x - n.x, l.y - n.y) < n.r * n.awake) l.taken = Math.min(1, l.taken + DT * 0.8);
   }
 }
 

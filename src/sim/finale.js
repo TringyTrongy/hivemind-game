@@ -13,7 +13,7 @@ const CALL = 13;        // from how far a group of stations pulls people in
 const JUMP = 3.6;       // a new mind lights up the ones this near to it
 const FRIENDS = 9;      // nobody shoots while a friend is in sight; with two this near
 const DOUBT = 1.3;      // for this many seconds, the gun goes down
-const SINK = 2.5;       // how fast the body goes down in the open sea; people manage 2
+const SINK = 2.1;       // how fast the body goes down in the open sea; people manage 2
 
 export class Crowd {
   constructor(sim) {
@@ -31,6 +31,8 @@ export class Crowd {
   step(input, pressed) {
     const { sim } = this, cr = sim.creature;
     if (pressed.release && sim.control.mode !== 'host') { this.letGo(input); pressed.release = false; }
+    if (pressed.all) { this.lead(input, 'all'); pressed.all = false; }
+    if (pressed.cycle) { this.lead(input, 'host'); pressed.cycle = false; }
     this.spread();
     this.persuade();
     for (const g of this.groups) if (!sim.flags[g]) this.staff(g);
@@ -39,6 +41,8 @@ export class Crowd {
     return deep ? { ...input, mx: input.mx * (SINK / 13), my: input.my * (SINK / 13), surge: false } : input;
   }
 
+  // A crowd needs more room in the picture, and the sea more still.
+  zoom(mode) { return this.sim.flags.under ? 0.68 : mode === 'body' && this.sim.stats.held > 4 ? 0.86 : 1; }
   followers() { return this.sim.humans.filter((h) => h.host && !h.station && h.id !== this.leader()).sort((a, b) => a.joined - b.joined); }
   leader() { const c = this.sim.control; return c.mode === 'body' ? null : c.id; }
 
@@ -63,12 +67,17 @@ export class Crowd {
     for (const n of this.next) if ((n.t -= DT) <= 0) { const o = this.sim.byId(n.id); if (o && this.willing(o)) this.sim.takeHost(o); }
     this.next = this.next.filter((n) => n.t > 0);
   }
-  // One at a time: the one under the aim, or the nearest.
-  letGo(input) {
+  // The one under the aim, or the nearest to the body.
+  pick(input) {
     const { sim } = this, cr = sim.creature, near = (h, x, y) => Math.hypot(h.x - x, h.y - 1 - y), hosts = sim.hosts();
-    if (!hosts.length) return;
-    const aimed = hosts.filter((h) => near(h, input.ax, input.ay) < 2).sort((a, b) => near(a, input.ax, input.ay) - near(b, input.ax, input.ay))[0];
-    sim.releaseHost(aimed || hosts.sort((a, b) => near(a, cr.x, cr.y) - near(b, cr.x, cr.y))[0]);
+    const first = (x, y, max) => hosts.filter((h) => near(h, x, y) < max).sort((a, b) => near(a, x, y) - near(b, x, y))[0];
+    return first(input.ax, input.ay, 2) || first(cr.x, cr.y, Infinity);
+  }
+  letGo(input) { const h = this.pick(input); if (h) this.sim.releaseHost(h); }
+  // With twenty minds nobody wants to go round them all: these keys go into one person, or put one in front, and back.
+  lead(input, mode) {
+    const { sim } = this, was = sim.control, h = was.mode === 'body' ? this.pick(input) : sim.byId(was.id), ids = sim.hosts().map((o) => o.id);
+    sim.control = h && was.mode !== mode ? { mode, id: h.id, ids } : { mode: 'body', id: null, ids };
   }
   gave(h, died) {
     const { sim } = this;
@@ -179,8 +188,8 @@ export class Crowd {
 
   watchPool() {
     const { sim } = this, p = this.pool;
-    if (!p) return;
     sim.stats.held = sim.hosts().length; sim.stats.freed = this.freed().length;
+    if (!p) return;
     if (sim.flags.open && !sim.flags.under && sim.creature.inWater && sim.creature.y > p.y + p.under) sim.run([['flag', 'under']]);
   }
   // Walk to the edge, step off, and go down after the light.

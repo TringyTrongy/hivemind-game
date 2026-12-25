@@ -56,7 +56,7 @@ class Sim {
     else if (d.type === 'lamp') { o = makeLamp(d); this.lamps.push(o); }
     else if (d.type === 'steam' || d.type === 'flame' || d.type === 'spark') { o = makeHazard(d); this.hazards.push(o); }
     else if (d.type === 'mover') { o = { ...d, a: { x: d.x, y: d.y }, vx: 0, vy: 0, on: !!d.auto, toB: !!d.auto, speed: d.speed || 2.5 }; this.movers.push(o); }
-    else if (d.type === 'nest') { o = { id: d.id, x: d.x, y: d.y, awake: 0, on: false }; this.nests.push(o); }
+    else if (d.type === 'nest') { o = { id: d.id, x: d.x, y: d.y, r: d.r || 13, awake: 0, on: false }; this.nests.push(o); }
     else if (d.type === 'memory' || d.type === 'egg') { o = { id: d.id, kind: d.type, x: d.x, y: d.y, vx: 0, vy: 0, ttl: Infinity, value: 1, key: d.key }; this.pickups.push(o); }
     else if (d.type === 'rov') { o = makeRov(this, d); this.rovs.push(o); }
     else if (d.type === 'spawn') { this.spawnAt = { x: d.x, y: d.y }; return null; }
@@ -254,6 +254,7 @@ class Sim {
     const cam = this.camera, rov = this.control.rov && this.byId(this.control.rov), who = rov ? { x: rov.x, y: rov.y + 1.2 } : this.control.mode === 'host' ? this.byId(this.control.id) : null;
     let x = who ? who.x : this.creature.x + this.creature.vx * 0.16, y = who ? who.y - 1.2 : this.creature.y + this.creature.vy * 0.1, zoom = 1 - Math.max(0, this.creature.mass - 4) * 0.018;
     if (this.control.mode === 'all') { const hs = this.hosts(); x = hs.reduce((a, h) => a + h.x, 0) / hs.length; y = hs.reduce((a, h) => a + h.y - 1, 0) / hs.length; zoom = 0.85; }
+    if (this.crowd) zoom *= this.crowd.zoom(this.control.mode);
     if (input.ax !== undefined && !cam.override) { x += clamp((input.ax - x) * 0.12, -2, 2); y += clamp((input.ay - y) * 0.12, -1.2, 1.2); }
     if (cam.override) { x = cam.override.x; y = cam.override.y; zoom = cam.override.zoom; if ((cam.override.t -= DT) <= 0) cam.override = null; }
     const k = damp(cam.override ? 3 : 7, DT);
