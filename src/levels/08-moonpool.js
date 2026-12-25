@@ -46,7 +46,7 @@ export default {
   map: d.rows(), legend: {},
   waters: [{ id: 'bilge', x0: 49, y0: 15, x1: 76, y1: 25, level: 19 }, { id: 'sea', x0: 0, y0: 28, x1: W, y1: H, level: SEA }],
   entities: [
-    { type: 'spawn', x: 6, y: 3 }, { type: 'nest', id: 'n1', x: 5, y: 13.4, r: 8 }, { type: 'nest', id: 'n2', x: 74.5, y: 23.4, r: 9 }, { type: 'nest', id: 'n3', x: 86.5, y: 26.6, r: 7 }, { type: 'nest', id: 'n4', x: 107.6, y: 26.6, r: 6 },
+    { type: 'spawn', x: 6, y: 3 }, { type: 'nest', id: 'n1', x: 5, y: 13.4, r: 8 }, { type: 'nest', id: 'n2', x: 74.5, y: 23.4, r: 9 }, { type: 'nest', id: 'n3', x: 86.5, y: 26.6, r: 7 }, { type: 'nest', id: 'n4', x: 109, y: 16.6, r: 6 },
     mark('g.store', 17, 13), mark('g.prep', 36, 13), mark('g.gallery', 51, 13), mark('g.stairs', 80, 13), mark('g.lamps', 95, 25), mark('g.hall', 113, 25), mark('g.pool', 126, 29), mark('g.home', 126, 98), mark('v.pool', 126, 25), mark('g.bilge', 63, 23), mark('hide1', 108.6, 27.5), mark('hide2', 145.5, 27.5), mark('w1', 111, 27), mark('w2', 141, 27),
     zone('z.store', 11, 8, 25, 15), zone('z.prep', 27, 7, 46, 15), zone('z.gallery', 47, 8, 56, 15), zone('z.bilge', 49, 18, 76, 25), zone('z.stairs', 76, 8, 84, 28), zone('z.lamps', 84, 17, 105, 28), zone('z.hall', 106, 5, 147, 28), zone('z.deep', 60, 60, 150, 70), zone('z.home', 90, 95, 150, 105),
     { ...zone('z.pool', 119, 28, 133, 30), pool: true, under: 8 },
