@@ -1,6 +1,14 @@
 import { HUMAN as H, DT, clamp, damp } from '../config.js';
 import { moveBox } from './grid.js';
-import { findPath } from './nav.js';
+import { jetAt, safeStep } from './nav.js';
+import { think, adopt, stepCrew, react, callTo, startGoto, onNoise, blowCover } from './mind.js';
+import { stepSuit, suitDamage, suitSwing, stepRovs } from './foes.js';
+import { hurtCreature } from './creature.js';
+import { explode } from './things.js';
+import { beCalm } from './finale.js';
+
+// The bodies of the crew: what they are made of, how they move, shoot, get hurt and are driven.
+// What they think is in mind.js. The diving suit and the ROV are in foes.js.
 
 const KINDS = {
   hand: { hp: 2, clear: ['white'] }, cook: { hp: 2, clear: ['white'] }, tech: { hp: 2, clear: ['white', 'orange'] },
@@ -8,214 +16,274 @@ const KINDS = {
   guard: { hp: 4, clear: ['white', 'orange'], weapon: 'carbine' }, burner: { hp: 5, clear: ['white', 'orange'], weapon: 'torch' },
   suit: { hp: 14, clear: ['white', 'orange', 'navy'], weapon: 'claw', w: 1.1, h: 2.3 }, captain: { hp: 5, clear: ['white', 'orange', 'navy', 'red'], weapon: 'pistol' },
 };
-const GUNS = { pistol: { every: 0.8, spread: 0.12, dmg: 0.5, speed: 34 }, carbine: { every: 0.28, spread: 0.07, dmg: 0.4, speed: 42 } };
+
+// `settle`: how long the aim takes to come to rest before a first shot. `every`: between bullets. `burst`: how many before a reload.
+export const GUNS = {
+  pistol: { every: 1.0, spread: 0.13, dmg: 0.5, speed: 34, settle: 0.8, burst: [4, 4], reload: 2.2, hostEvery: 0.45 },
+  carbine: { every: 0.12, spread: 0.06, dmg: 0.4, speed: 42, settle: 0.55, burst: [3, 5], reload: 1.7, hostEvery: 0.2 },
+};
 
 export function makeHuman(sim, d) {
-  const k = KINDS[d.kind] || KINDS.hand;
+  const k = KINDS[d.kind] || KINDS.hand, kind = d.kind || 'hand', face = d.face || 1, job = d.job || 'idle';
   return {
-    id: d.id, kind: d.kind || 'hand', name: d.name || null, x: d.x, y: d.y, vx: 0, vy: 0, face: d.face || 1, w: k.w || H.w, h: k.h || H.h,
-    hp: k.hp, alive: true, state: d.job === 'patrol' ? 'patrol' : 'idle', job: d.job || 'idle', fear: 0, alert: 0, pose: 'stand', phase: 0, aim: 0,
-    lampOn: d.kind === 'guard' || d.kind === 'suit', host: false, threaded: false, bark: null, clear: d.clear || k.clear, weapon: d.weapon === undefined ? k.weapon || null : d.weapon,
-    flash: 0, voice: d.voice || null, patrol: d.patrol || [], leg: 0, home: { x: d.x, y: d.y }, path: null, think: sim.rng() * 0.3, cool: 0, timer: 0, held: false, stun: 0,
-    lastSeen: null, onGround: false, climbing: false, known: 0, named: !!d.named, a: 0,
+    id: d.id, kind, name: d.name || null, x: d.x, y: d.y, vx: 0, vy: 0, face, w: k.w || H.w, h: k.h || H.h,
+    hp: k.hp, alive: true, state: job === 'patrol' ? 'patrol' : 'idle', job, fear: 0, alert: 0, pose: 'stand', phase: 0, aim: face > 0 ? 0 : Math.PI,
+    lampOn: kind === 'guard' || kind === 'suit', host: false, threaded: false, bark: null, clear: d.clear || k.clear, weapon: d.weapon === undefined ? k.weapon || null : d.weapon,
+    flash: 0, voice: d.voice || null, patrol: d.patrol || [], leg: 0, home: { x: d.x, y: d.y, face }, path: null, think: sim.rng() * 0.12, cool: 0, timer: 0, held: false, stun: 0,
+    lastSeen: null, onGround: false, climbing: 0, known: 0, named: !!d.named, a: 0,
+    // Mind (mind.js)
+    was: null, job0: job, t: 0, mood: 'calm', wary: 0, seeing: false, seenT: 99, target: null, why: null, next: null, steady: 0, burst: 0, reload: 0, hush: 2 + sim.rng() * 6,
+    noticed: [], pal: d.pal || null, caller: null, stay: 0, goal: null, plan: null, spots: null, tries: 0, idleT: sim.rng() * 6, wait: 0, carry: job === 'carry' ? d.carries || 'crate' : null,
+    // Body
+    calm: !!d.calm, want: 0, run: false, keep: false, swim: false, air: 1, stuckT: 0, stuckX: d.x, stuckY: d.y, wasHeld: 0, shaken: 0,
+    // Hosts: how strange they look to the others, and how recently they did something violent
+    suspect: 0, violent: 0, threadSeen: -9,
+    // Burner, suit
+    tank: kind === 'burner' ? 1 : 0, fuse: 0, wind: 0, hose: 1, open: false, turn: 0, recover: 0,
   };
 }
 
 export function stepHumans(sim, input) {
+  stepCrew(sim);
+  stepRovs(sim, input);
   for (const h of sim.humans) {
-    if (h.gone) continue;
-    h.flash = Math.max(0, h.flash - DT * 12); h.cool -= DT; h.stun = Math.max(0, h.stun - DT);
+    if (h.gone || h.diver) continue;
+    h.flash = Math.max(0, h.flash - DT * 12); h.cool -= DT; h.stun = Math.max(0, h.stun - DT); h.violent = Math.max(0, h.violent - DT);
     if (h.bark && (h.bark.t -= DT) <= 0) h.bark = null;
-    if (h.held) { h.pose = 'held'; continue; }
+    if (h.fuse > 0 && (h.fuse -= DT) <= 0) { blowTank(sim, h); if (h.gone) continue; }
+    if (h.held) { hang(sim, h); continue; }
     if (!h.alive) { h.pose = 'dead'; h.vx *= 0.9; fall(sim, h); continue; }
-    let want = 0, run = false;
-    if (h.stun > 0) { h.pose = h.state === 'dazed' ? 'dazed' : 'fall'; }
-    else if (h.host && sim.isDriven(h)) { want = driveHost(sim, h, input); run = Math.abs(input.mx) > 0.6; }
-    else if (h.host) { h.pose = 'stand'; }
-    else [want, run] = think(sim, h);
-    walk(sim, h, want, run);
+    if (h.state !== h.was) adopt(sim, h);
+    if (h.kind === 'suit') stepSuit(sim, h);
+    breathe(sim, h);
+    h.want = 0; h.run = false; h.keep = false; h.climbing = 0;
+    if (h.stun > 0) h.pose = h.state === 'dazed' || sim.creature.thread?.id === h.id ? 'dazed' : 'fall';
+    else if (h.wasHeld) { h.wasHeld = 0; react(sim, h, 'taken'); } else if (sim.crowd?.drive(h)); // the last deck: hosts walk with the body
+    else if (h.host && sim.isDriven(h)) driveHost(sim, h, input);
+    else if (h.host) { h.pose = 'stand'; h.aim = h.face > 0 ? 0 : Math.PI; } else if (h.calm) beCalm(sim, h);
+    else think(sim, h);
+    if (h.alive && !h.held) move(sim, h);
   }
+}
+
+// In a tendril's grip. Being whipped about shakes a weapon loose.
+function hang(sim, h) {
+  h.pose = sim.creature.eating?.id === h.id ? 'eaten' : 'held';
+  if (!h.alive) return;
+  h.wasHeld = 1; h.fear = h.kind === 'captain' ? h.fear : 1; h.wind = 0;
+  h.shaken = Math.max(0, h.shaken - DT * 0.3) + (Math.hypot(h.vx, h.vy) > 11 ? DT : 0);
+  if (h.shaken > 0.25) dropWeapon(sim, h);
+}
+
+export function dropWeapon(sim, h) {
+  if (!h.weapon || h.weapon === 'claw' || h.weapon === 'torch') return;
+  const gun = sim.add({ type: 'prop', kind: 'gun', id: `gun-${h.id}-${sim.tick}`, x: h.x, y: h.y - h.h / 2, w: 0.8, h: 0.2 });
+  if (gun) { gun.y = h.y - h.h * 0.5; gun.vx = h.vx * 0.4 + h.face * 2; gun.vy = -3; gun.by = h.id; h.gun = { id: gun.id, weapon: h.weapon }; }
+  h.weapon = null; h.reload = 0; h.burst = 0;
+  sim.emit('disarm', h.x, h.y - 1, { id: h.id });
+}
+
+// ---- moving ----
+
+// Everything that carries this person: floors, and any rung of the ladder they are in front of.
+function support(sim, h) {
+  if (!h.alive || h.stun > 0 || h.kind === 'suit') return sim.grid.stands;
+  const c0 = Math.floor(h.x), g = sim.grid;
+  return (c, r) => g.stands(c, r) || (c === c0 && g.ladder(c, r));
 }
 
 function fall(sim, h) {
-  const water = sim.waterAt(h.x, h.y - h.h * 0.6);
-  h.vy = Math.min(water ? 2 : 22, h.vy + H.gravity * (water ? 0.1 : 1) * DT);
-  const vy = h.vy, hit = moveBox(sim.personSolidFor(h), sim.grid.stands, h, DT);
+  const deep = sim.waterAt(h.x, h.y - h.h * 0.6), wet = deep || sim.waterAt(h.x, h.y - h.h * 0.3);
+  h.swim = !!deep && h.alive && h.kind !== 'suit' && h.stun <= 0;
+  if (h.swim) h.vy += (clamp(h.lift || 0, -1, 1) * 2 - h.vy) * damp(5, DT);
+  else h.vy = Math.min(wet ? (h.kind === 'suit' ? 5 : 2) : 22, h.vy + H.gravity * (wet ? 0.25 : 1) * DT);
+  const vy = h.vy, hit = moveBox(sim.personSolidFor(h), support(sim, h), h, DT);
   h.onGround = hit.floor;
-  if (hit.floor && vy > 13) { sim.emit('fall_body', h.x, h.y); if (h.alive) damageHuman(sim, h, (vy - 11) * 0.5, 'fall'); }
+  if (hit.floor && vy > 9) sim.emit('fall_body', h.x, h.y, { id: h.id, power: clamp(vy / 22, 0, 1) });
+  // Four rows down is a jump. More than that hurts.
+  if (hit.floor && vy > 15.8 && h.alive && h.kind !== 'suit') damageHuman(sim, h, (vy - 13.5) * 0.6, 'fall');
 }
 
-function walk(sim, h, want, run) {
-  const speed = (run ? H.run : H.walk) * (h.kind === 'suit' ? 0.55 : 1);
-  h.vx += (want * speed - h.vx) * damp(14, DT);
-  if (want) h.face = Math.sign(want);
-  if (h.climbing) {
-    h.vx = 0; h.y += h.climbing * H.climb * DT; h.vy = 0; h.phase += DT * 6; h.pose = 'climb';
-    return;
-  }
-  const c = Math.floor(h.x + Math.sign(h.vx) * (h.w / 2 + 0.12)), r = Math.floor(h.y - 0.1);
-  if (h.onGround && Math.abs(h.vx) > 0.4 && sim.personBlocked(h, c, r) && !sim.personBlocked(h, c, r - 1) && !sim.personBlocked(h, c, r - 2)) h.vy = -8.5;
+const pace = (h) => (h.run ? H.run : H.walk) * (h.kind === 'suit' ? (h.wet ? 0.3 : 0.55) : h.swim ? 0.6 : h.carry ? 0.8 : 1);
+
+function move(sim, h) {
+  if (h.climbing) return climb(sim, h);
+  const dir = Math.sign(h.want);
+  h.vx += (h.want * pace(h) - h.vx) * damp(h.onGround || h.swim ? 14 : 5, DT);
+  if (dir && !h.keep && h.kind !== 'suit') h.face = dir;
+  const c = Math.floor(h.x + dir * (h.w / 2 + 0.2)), r = Math.floor(h.y - 0.1);
+  if (dir && (h.onGround || h.swim) && (h.hop || (sim.personBlocked(h, c, r) && !sim.personBlocked(h, c, r - 1) && !sim.personBlocked(h, c, r - 2)))) h.vy = -8.5;
+  h.hop = false;
   fall(sim, h);
-  const s = Math.abs(h.vx);
-  if (s > 0.3 && h.onGround) {
+  const s = Math.abs(h.vx), busy = h.pose === 'aim' || h.pose === 'shoot';
+  if (h.swim) { h.phase += DT * (2 + s * 2); if (!busy && h.alive && h.stun <= 0) h.pose = 'swim'; return; }
+  if (s > 0.3 && (h.onGround || Math.abs(h.vy) < 4) && h.stun <= 0) {
     const before = Math.floor(h.phase / Math.PI);
-    h.phase += DT * (run ? 11 : 6.5);
-    if (Math.floor(h.phase / Math.PI) !== before) sim.emit('footstep', h.x, h.y, { id: h.id });
-    if (h.pose !== 'aim' && h.pose !== 'shoot') h.pose = run ? 'run' : 'walk';
-  } else if (h.pose === 'walk' || h.pose === 'run' || h.pose === 'climb') h.pose = 'stand';
+    h.phase += DT * (h.run ? 11 : 6.5) * (h.kind === 'suit' ? 0.6 : 1) * (h.keep && Math.sign(h.vx) !== h.face ? -1 : 1);
+    if (h.onGround && Math.floor(h.phase / Math.PI) !== before) sim.emit('footstep', h.x, h.y, { id: h.id });
+    if (!busy) h.pose = h.run ? 'run' : 'walk';
+  } else if (h.pose === 'walk' || h.pose === 'run' || h.pose === 'climb' || h.pose === 'swim') h.pose = 'stand';
 }
 
-// Returns [direction, running].
-function think(sim, h) {
-  h.think -= DT;
-  const sense = h.think <= 0;
-  if (sense) { h.think = 0.12; look(sim, h); }
-  switch (h.state) {
-    case 'attack': return attack(sim, h);
-    case 'flee': {
-      h.pose = 'run';
-      if (sense && (!h.path || !h.path.length)) h.path = fleePath(sim, h);
-      const go = follow(sim, h);
-      if (!go) h.pose = 'cower';
-      if ((h.timer -= DT) < 0 && h.alert < 0.2) setState(h, 'idle');
-      return [go, true];
-    }
-    case 'investigate': {
-      if (sense && !h.path && h.lastSeen) h.path = findPath(sim, h, h.lastSeen.x, h.lastSeen.y);
-      const go = follow(sim, h);
-      if (!go) { h.pose = 'stand'; if ((h.timer -= DT) < 0) goHome(sim, h); }
-      return [go, h.alert > 0.6];
-    }
-    case 'called': {
-      const go = follow(sim, h);
-      if (!go) { h.pose = 'stand'; if ((h.timer -= DT) < 0) goHome(sim, h); }
-      return [go, false];
-    }
-    case 'scripted': { const go = follow(sim, h); if (!go) { h.state = 'idle'; h.home = { x: h.x, y: h.y }; } return [go, false]; }
-    case 'return': { const go = follow(sim, h); if (!go) setState(h, h.job === 'patrol' ? 'patrol' : 'idle'); return [go, false]; }
-    case 'patrol': {
-      if (!h.patrol.length) { h.state = 'idle'; return [0, false]; }
-      if (!h.path) {
-        if ((h.timer -= DT) > 0) { h.pose = 'stand'; return [0, false]; }
-        const m = sim.marks[h.patrol[h.leg % h.patrol.length]];
-        if (m) h.path = findPath(sim, h, m.x, m.y);
-        h.leg++;
-      }
-      const go = follow(sim, h);
-      if (!go) h.timer = 1.2 + sim.rng();
-      return [go, false];
-    }
-    default:
-      h.pose = h.job === 'work' ? 'work' : h.job === 'sleep' ? 'sleep' : h.job === 'sit' ? 'sit' : 'stand';
-      return [0, false];
-  }
+function climb(sim, h) {
+  const solid = sim.personSolidFor(h), up = h.climbing < 0, y = h.y + h.climbing * H.climb * (h.run ? 1.35 : 1) * DT;
+  h.vx = h.vy = 0; h.pose = 'climb'; h.onGround = false;
+  if (solid(Math.floor(h.x), Math.floor(up ? y - h.h : y - 0.01))) return; // a hatch that is still opening
+  const before = Math.floor(h.phase / Math.PI);
+  h.y = y; h.phase += DT * 6;
+  if (Math.floor(h.phase / Math.PI) !== before) sim.emit('climb', h.x, h.y, { id: h.id });
 }
 
-const setState = (h, s) => { h.state = s; h.path = null; h.timer = 2; };
-function goHome(sim, h) { h.state = 'return'; h.path = findPath(sim, h, h.home.x, h.home.y); }
+function breathe(sim, h) {
+  h.wet = !!sim.waterAt(h.x, h.y - h.h * 0.3);
+  if (h.kind === 'suit' && !h.open) return;
+  const under = sim.waterAt(h.x, h.y - h.h * 0.95);
+  h.air = clamp(h.air + (under ? -DT / 12 : DT / 3), 0, 1);
+  if (h.air <= 0) damageHuman(sim, h, 0.7 * DT, 'drown');
+}
 
-function follow(sim, h) {
-  h.climbing = 0;
-  if (!h.path) return 0;
+// Walks along h.path. Returns true while there is still somewhere to go. Sets h.want, h.climbing, h.lift.
+export function follow(sim, h) {
+  const g = sim.grid; h.lift = -0.5;
+  if (!h.path) return false;
   while (h.path.length) {
-    const p = h.path[0], tx = p.c + 0.5, dx = tx - h.x, dy = p.r + 1 - h.y;
-    if (Math.abs(dy) > 0.12 && Math.abs(dx) < 0.25 && sim.grid.ladder(p.c, dy < 0 ? Math.floor(h.y - 0.05) : p.r)) { h.x += dx * 0.2; h.climbing = Math.sign(dy); return 0; }
-    if (Math.abs(dx) < 0.18 && Math.abs(dy) < 0.6) { h.path.shift(); if (!h.path.length) break; continue; }
-    if (Math.abs(dx) < 0.05) return 0;
-    return Math.sign(dx);
+    const p = h.path[0], last = h.path.length === 1, tx = p.x ?? p.c + 0.5, dx = tx - h.x, dy = p.r + 1 - h.y, col = Math.floor(h.x) === p.c;
+    const row = Math.floor(h.y - 0.05), rung = h.kind !== 'suit' && (dy < 0 ? g.ladder(p.c, row) : g.ladder(p.c, Math.floor(h.y + 0.05)));
+    if (Math.abs(dx) < (last ? 0.12 : 0.2) && Math.abs(dy) < (h.swim ? 0.7 : rung && !h.onGround ? 0.08 : 0.45) && (h.onGround || h.swim || rung)) { h.path.shift(); h.stuckT = 0; h.passed = p; continue; }
+    if (h.swim) h.lift = clamp(dy * 2, -1, 1);
+    if (stalled(sim, h)) return true;
+    if (Math.abs(dy) > 0.06 && rung && col && !h.swim) {
+      if (Math.abs(dx) > 0.12) { h.want = Math.sign(dx) * Math.min(1, Math.abs(dx) * 4); if (h.climbedLast) h.want *= 0.5; }
+      if (Math.abs(p.c + 0.5 - h.x) < 0.25) { h.x += (p.c + 0.5 - h.x) * 0.2; h.want = 0; h.climbing = Math.sign(dy); }
+      return true;
+    }
+    if (waitForJet(sim, h, p)) return true;
+    if (dy < -0.6 && !rung && Math.abs(dx) < 1.1 && h.onGround) h.hop = true;
+    h.want = Math.abs(dx) < 0.1 ? 0 : Math.sign(dx);
+    if (last && Math.abs(dx) < 0.5) h.want *= Math.max(0.35, Math.abs(dx) * 2);
+    return true;
   }
   h.path = null;
-  return 0;
+  return false;
 }
 
-function fleePath(sim, h) {
-  const cr = sim.creature; let best = null, bd = -1;
-  for (let i = 0; i < 6; i++) {
-    const c = clamp(h.x + sim.rng.range(-22, 22), 1, sim.grid.w - 2), r = clamp(h.y + sim.rng.range(-8, 8), 1, sim.grid.h - 2);
-    const d = Math.hypot(c - cr.x, r - cr.y);
-    if (d > bd) { bd = d; best = [c, r]; }
-  }
-  return findPath(sim, h, best[0], best[1], 900);
+// Steam and flame come and go: stand clear until there is time to cross.
+function waitForJet(sim, h, p) {
+  const z = jetAt(sim, p.c, p.r) || (h.path[1] && jetAt(sim, h.path[1].c, h.path[1].r));
+  if (!z || jetAt(sim, Math.floor(h.x), Math.floor(h.y - 0.05))) return false;
+  const cycle = z.onTime + z.offTime, now = (sim.t + z.phase) % cycle, clearFor = now < z.onTime ? 0 : cycle - now;
+  if (z.offTime > 0 && clearFor > 2.4 / pace(h)) return false;
+  h.stuckT = 0; h.waiting = true;
+  return true;
 }
 
-function look(sim, h) {
-  const cr = sim.creature, asleep = h.job === 'sleep' && h.state === 'idle';
-  h.alert = Math.max(0, h.alert - 0.02);
-  if (asleep) return;
-  if (cr.alive && sim.canSee(h, cr.x, cr.y, sim.exposure())) {
-    if (h.alert < 0.5) sim.emit('spotted', h.x, h.y - h.h, { id: h.id });
-    h.alert = 1; h.lastSeen = { x: cr.x, y: cr.y }; h.fear = clamp(h.fear + 0.2, 0, 1); cr.seen = 1;
-    if (h.weapon && h.state !== 'attack') setState(h, 'attack');
-    else if (!h.weapon && h.state !== 'flee') { setState(h, 'flee'); h.timer = 6; sim.emit('scream', h.x, h.y - h.h, { id: h.id, kind: h.kind }); }
-    return;
-  }
-  for (const o of sim.humans) {
-    if (o === h || !o.host || !o.known || !o.alive) continue;
-    if (sim.canSee(h, o.x, o.y - 1, 1)) { h.alert = 1; h.target = o.id; h.lastSeen = { x: o.x, y: o.y }; if (h.weapon && h.state !== 'attack') setState(h, 'attack'); }
-  }
+// No headway for a while: ask for a new plan, then call it done.
+function stalled(sim, h) {
+  if (Math.hypot(h.x - h.stuckX, h.y - h.stuckY) > 0.35) { h.stuckX = h.x; h.stuckY = h.y; h.stuckT = 0; return false; }
+  if ((h.stuckT += DT) < 1.1) return false;
+  h.stuckT = 0; h.path = null; h.balked = (h.balked || 0) + 1;
+  return true;
 }
 
-// Called by the sim when something makes a sound.
-export function hearNoise(sim, x, y, loud) {
-  for (const h of sim.humans) {
-    if (!h.alive || h.host || h.held || h.stun > 0 || h.state === 'attack' || h.state === 'flee' || h.state === 'scripted') continue;
-    const d = Math.hypot(h.x - x, h.y - 1 - y);
-    if (d > H.hearing * loud) continue;
-    h.alert = Math.max(h.alert, 0.4); h.fear = clamp(h.fear + 0.08, 0, 1); h.lastSeen = { x, y }; h.job = h.job === 'sleep' ? 'idle' : h.job;
-    if (h.weapon) setState(h, 'investigate'); else h.face = Math.sign(x - h.x) || h.face;
-  }
+// Steps away from (or toward) something while still facing it.
+export function backOff(sim, h, dir) {
+  if (safeStep(sim, h, dir)) { h.want = dir * 0.9; h.keep = true; return true; }
+  return false;
 }
 
-function attack(sim, h) {
-  const cr = sim.creature, foe = h.target && sim.byId(h.target)?.alive ? sim.byId(h.target) : null;
-  const tx = foe ? foe.x : cr.x, ty = foe ? foe.y - 1 : cr.y, seen = sim.canSee(h, tx, ty, 1, true);
-  if (!seen && (h.timer -= DT) < 0) { h.target = null; h.lastSeen = h.lastSeen || { x: tx, y: ty }; setState(h, 'investigate'); h.timer = 4; sim.emit('lost', h.x, h.y, { id: h.id }); return [0, false]; }
-  if (seen) { h.timer = 2.5; h.lastSeen = { x: tx, y: ty }; }
-  h.face = Math.sign(h.lastSeen.x - h.x) || h.face;
-  const goal = Math.atan2(h.lastSeen.y - (h.y - h.h * 0.72), h.lastSeen.x - h.x);
-  h.aim += Math.atan2(Math.sin(goal - h.aim), Math.cos(goal - h.aim)) * damp(7, DT);
-  h.pose = 'aim';
-  const dist = Math.hypot(tx - h.x, ty - h.y);
-  if (seen && h.cool <= 0 && h.alert > 0.5) shoot(sim, h, h.aim, 1 + h.fear);
-  if (dist > 9 || (h.weapon === 'torch' && dist > 3)) { if (!h.path && h.think < 0.02) h.path = findPath(sim, h, h.lastSeen.x, h.lastSeen.y, 900); return [follow(sim, h), true]; }
-  h.path = null; h.climbing = 0;
-  return [0, false];
-}
+// ---- weapons ----
 
 export function shoot(sim, h, aim, wild = 1) {
   const g = GUNS[h.weapon], mx = h.x + Math.cos(aim) * 0.7, my = h.y - h.h * 0.72 + Math.sin(aim) * 0.7;
+  if (h.host) h.violent = 1.2;
   if (h.weapon === 'torch') { h.cool = 0.05; sim.flame(mx, my, aim, 3.4, h.id); h.pose = 'shoot'; return; }
-  if (!g) { h.cool = 0.5; sim.melee(h, aim); return; }
-  h.cool = g.every; h.flash = 1; h.pose = 'shoot';
+  if (h.weapon === 'claw') return suitSwing(sim, h);
+  if (!g) { h.cool = 0.5; swing(sim, h, aim, 0.8, 1.5); return; }
+  h.cool = h.host ? g.hostEvery : g.every; h.flash = 1; h.pose = 'shoot';
   const a = aim + (sim.rng() - 0.5) * 2 * g.spread * wild;
   sim.shots.push({ x: mx, y: my, vx: Math.cos(a) * g.speed, vy: Math.sin(a) * g.speed, kind: 'bullet', t: 0, from: h.id, dmg: g.dmg });
-  sim.emit('shot', mx, my, { kind: h.weapon, a }); sim.noise(mx, my, 1.6);
-  if (h.host) h.known = 1;
+  sim.emit('shot', mx, my, { kind: h.weapon, a, id: h.id }); sim.noise(mx, my, 1.6);
 }
+
+export function swing(sim, h, aim, power, range) {
+  const side = Math.cos(aim) < 0 ? -1 : 1, cr = sim.creature;
+  for (const o of sim.humans) if (o !== h && o.alive && !o.gone && !o.held && Math.hypot(o.x - h.x, o.y - h.y) < range && Math.sign(o.x - h.x) === side) { damageHuman(sim, o, power, 'melee', side); o.vx += side * 5; }
+  if (!h.host && cr.alive && Math.hypot(cr.x - h.x, cr.y - (h.y - h.h * 0.55)) < range + 0.4 && (cr.x - h.x) * side > -0.4) hurtCreature(sim, power, 'claw', side * 4, -1);
+  sim.emit('hit', h.x + side, h.y - 1, { what: 'swing', id: h.id });
+}
+
+// ---- being someone ----
 
 function driveHost(sim, h, input) {
-  h.climbing = 0;
-  const c = Math.floor(h.x), feet = Math.floor(h.y - 0.05);
-  if (Math.abs(input.my) > 0.4) {
-    const up = input.my < 0, on = up ? sim.grid.ladder(c, feet) : sim.grid.ladder(c, Math.floor(h.y + 0.05));
-    if (on) { h.x += (c + 0.5 - h.x) * 0.25; h.climbing = Math.sign(input.my); return 0; }
-  }
   h.aim = Math.atan2(input.ay - (h.y - h.h * 0.72), input.ax - h.x);
-  if (input.fire && h.weapon) { h.face = Math.sign(input.ax - h.x) || h.face; h.pose = 'aim'; if (h.cool <= 0) shoot(sim, h, h.aim); }
-  else if (h.pose === 'aim' || h.pose === 'shoot') h.pose = 'stand';
-  return Math.abs(input.mx) > 0.15 ? Math.sign(input.mx) : 0;
+  if (!Number.isFinite(h.aim)) h.aim = h.face > 0 ? 0 : Math.PI;
+  const c = Math.floor(h.x), my = input.my || 0, mx = input.mx || 0;
+  h.lift = h.swim ? my : 0;
+  if (Math.abs(my) > 0.4 && h.kind !== 'suit' && !h.swim) {
+    const up = my < 0, on = sim.grid.ladder(c, up ? Math.floor(h.y - 0.05) : Math.floor(h.y + 0.05));
+    if (on) { h.x += (c + 0.5 - h.x) * 0.25; h.climbing = Math.sign(my); return; }
+  }
+  if (input.fire && (h.weapon || h.cool <= 0)) { h.face = Math.sign(input.ax - h.x) || h.face; h.pose = 'aim'; h.keep = true; if (h.cool <= 0) shoot(sim, h, h.aim); }
+  else if (h.pose !== 'stand' && h.pose !== 'walk' && h.pose !== 'run' && !(h.weapon === 'claw' && h.wind > 0)) h.pose = 'stand';
+  h.run = Math.abs(mx) > 0.6;
+  h.want = Math.abs(mx) > 0.15 && !h.wind ? Math.sign(mx) : 0;
+  if (h.want && h.kind === 'suit') h.face = h.want;
 }
 
-export function damageHuman(sim, h, amount, kind) {
+// ---- getting hurt ----
+
+// The callers do not say where a blow came from, so look for what did it. Returns the way it was travelling (-1, 0, 1).
+function blowDir(sim, h, kind) {
+  const near = (o, r) => Math.hypot(o.x - h.x, o.y - (h.y - 0.9)) < r;
+  if (kind === 'bullet') { const s = sim.shots.find((q) => near(q, 2.2)); return s ? Math.sign(s.vx) : 0; }
+  if (kind === 'prop') { const p = sim.props.find((q) => !q.broken && near(q, 2) && Math.hypot(q.vx, q.vy) > 5); return p ? Math.sign(p.vx) : 0; }
+  if (kind === 'surge') return Math.sign(sim.creature.surgeX);
+  if (kind === 'hit') { const o = sim.byId(sim.creature.grab?.id); return o ? Math.sign(o.vx) : 0; }
+  return 0;
+}
+
+export function damageHuman(sim, h, amount, kind, dir) {
   if (!h.alive || amount <= 0) return;
-  h.hp -= amount; h.fear = 1;
-  sim.emit('hit', h.x, h.y - 1, { what: 'human', kind });
-  if (h.hp > 0) { if (amount > 0.8 && h.kind !== 'suit') { h.stun = 0.9; h.pose = 'fall'; } return; }
-  h.alive = false; h.lampOn = false; h.climbing = 0; h.vy = Math.min(h.vy, 0);
+  const way = dir ?? blowDir(sim, h, kind), behind = way !== 0 && way === h.face;
+  if (h.kind === 'suit') { amount = suitDamage(sim, h, amount, kind, behind); if (!(amount > 0)) return; }
+  if (h.tank && !h.fuse && (kind === 'slam' || kind === 'blast' || (behind && amount >= 0.9)) && amount > 0.5) lightFuse(sim, h);
+  h.hp -= amount;
+  if (h.kind !== 'captain') h.fear = clamp(h.fear + (amount < 0.1 ? amount * 3 : 0.25 + amount * 0.3), 0, 1);
+  if (amount > 0.05) sim.emit('hit', h.x, h.y - 1, { what: 'human', kind, id: h.id });
+  if (h.hp > 0) {
+    if (amount > 0.8 && h.kind !== 'suit') { h.stun = Math.max(h.stun, 0.9); h.pose = 'fall'; }
+    if (amount > 0.05) onHurt(sim, h, kind, way);
+    return;
+  }
+  h.alive = false; h.lampOn = false; h.climbing = 0; h.vy = Math.min(h.vy, 0); h.path = null; h.reload = 0; h.wind = 0; h.stun = 0;
   sim.stats.killed++;
   sim.emit('fall_body', h.x, h.y, { id: h.id });
   if (h.host) sim.hostDied(h);
   sim.noise(h.x, h.y, 0.7);
 }
 
-export function orderGoto(sim, h, x, y, state = 'scripted') { h.path = findPath(sim, h, x, y); h.state = state; h.timer = 5; }
+// Pain points somewhere: they turn to where it came from.
+function onHurt(sim, h, kind, way) {
+  if (h.host || kind === 'fall' || kind === 'drown' || kind === 'steam' || kind === 'flame') return;
+  h.wary = 1; h.alert = Math.max(h.alert, 0.7);
+  if (!h.lastSeen || h.seenT > 2) h.lastSeen = { x: h.x - (way || h.face) * 5, y: h.y - 1 };
+  if (['idle', 'patrol', 'return', 'called', 'notice', 'investigate', 'search'].includes(h.state)) react(sim, h, 'hurt');
+}
+
+function lightFuse(sim, h) {
+  h.fuse = 0.45; h.fear = 1;
+  sim.emit('tank_leak', h.x - h.face * 0.3, h.y - 1.2, { id: h.id });
+}
+
+function blowTank(sim, h) {
+  h.tank = 0; h.fuse = 0;
+  if (h.gone) return;
+  explode(sim, h.x - h.face * 0.3, h.y - 1.1, 3.4);
+  if (h.alive) damageHuman(sim, h, 99, 'blast', 0);
+}
+
+// ---- for the rest of the sim ----
+
+export function hearNoise(sim, x, y, loud) { onNoise(sim, x, y, loud); }
+export function orderGoto(sim, h, x, y, state = 'scripted') { if (state === 'called') callTo(sim, h, x, y); else startGoto(sim, h, x, y, state); }
+export { blowCover };
