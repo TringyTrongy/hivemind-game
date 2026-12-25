@@ -18,8 +18,8 @@ d.box(20, 24, 28, 30, '#').box(21, 27, 28, 30, '.').box(23, 21, 27, 24, '#').box
 d.box(36, 8, 38, 30, '%').walk(34, 41, 13);
 d.box(51, 22, 56, 30, '#').box(53, 16, 56, 22, '#');
 d.box(38, 32, 55, 44, '.').walk(42, 48, DECK).box(42, 31, 48, 32, '.').box(46, 39, 50, 44, '#').box(38, 41, 41, 44, '#').box(55, 34, 56, 37);
-// The Well: two containers hanging on chains, a derrick above.
-d.box(65, 31, 68, 34, '#').box(75, 33, 78, 36, '#').walk(56, 69, 12);
+// The Well: one container left hanging on its chain, a derrick above. Two real jumps, or two pulls on a tendril.
+d.box(68, 31, 72, 35, '#').walk(56, 69, 12);
 // Hold two, a ladder to the deck, a hatch behind the guards.
 d.box(86, 32, 120, 44, '.').box(110, 38, 113, 44, '#').box(113, 41, 116, 44, '#').box(84, 34, 86, 37, '.').walk(95, 103, 38).ladder(96, 38, 44).ladder(92, DECK, 44).walk(102, 106, DECK).box(102, 31, 106, 32, '.').box(86, 41, 89, 44, '#');
 d.box(97, 29, 99, 30, '#');
@@ -48,7 +48,7 @@ const dress = [
   // Hold one.
   deco('cargo', 41, 41, 4, 3), deco('net', 44, 38, 4, 5), deco('crates', 48, 39, 2, 2, text('CABLE')), deco('chain', 50.6, 38, 1, 6), deco('sign', 53.4, 36, 2, 1, text('SHELL DOOR')), deco('laundry', 42, 35, 5, 1), deco('hammock', 52, 41, 3, 2), deco('stain', 47, 36, 4, 3),
   // The Well.
-  deco('container', 66.5, 34, 3, 3, { color: yellow }), deco('container', 76.5, 36, 3, 3, { color: rust }), deco('chain', 66.5, 31, 1, 18), deco('chain', 76.5, 33, 1, 22), deco('scratches', 57, 34, 1, 3), deco('net', 57, 37, 2, 6), deco('net', 83, 37, 2, 6), deco('wires', 62, 14, 12, 3), deco('growth', 83, 38, 2, 2),
+  deco('container', 70, 35, 4, 4, text('SALV 11', { color: yellow })), deco('chain', 70, 31, 1, 31), deco('scratches', 57, 34, 1, 3), deco('net', 57, 37, 2, 6), deco('net', 83, 37, 2, 6), deco('wires', 62, 14, 12, 3), deco('growth', 83, 38, 2, 2),
   // Hold two: a camp.
   deco('table', 97.5, 44, 2, 1), deco('radio', 97.5, 43), deco('cot', 88, 41, 2, 1), deco('candles', 90, 44), deco('photo', 89.4, 41.8), deco('cylinders', 107, 44, 2, 2), deco('rack', 101.5, 38, 2, 2), deco('sign', 107.4, 34, 3, 1, text('CREW THIS WAY')), deco('arrow', 104, 34), deco('cargo', 111.5, 38, 3, 2), deco('crates', 114.5, 41, 2, 2), deco('bookshelf', 117.5, 44, 3, 3), deco('growth', 119, 44, 2, 2),
   // Foredeck, barricade, crane.
@@ -82,7 +82,7 @@ export default {
     human('joaquim', 'hand', 109, 20, { ...who('joaquim'), face: -1 }),
     // Light: masts, work lamps, one arc that owns the deck in front of the barricade.
     lamp('l0', 'cage', 9, 37.5, { r: 6 }), lamp('l1', 'cage', 5.4, 28.8, { r: 5 }), lamp('m1', 'flood', 37, 13.6, { aim: 1.15, sweep: 0.35, period: 9, r: 21, circuit: 'mast' }), lamp('m2', 'flood', 35, 13.6, { aim: 2.2, r: 18, circuit: 'mast' }), lamp('l2', 'cage', 50.5, 24, { r: 6 }),
-    lamp('l3', 'cage', 52, 32.6, { r: 7 }), lamp('s1', 'flood', 84.6, 29.4, { aim: 2.75, sweep: 0.3, period: 8, r: 24, cone: 0.24 }), lamp('l4', 'red', 66.5, 34.4, { r: 5 }), lamp('l5', 'red', 60, 12.6, { r: 5 }),
+    lamp('l3', 'cage', 52, 32.6, { r: 7 }), lamp('s1', 'flood', 84.6, 29.4, { aim: 2.75, sweep: 0.3, period: 8, r: 24, cone: 0.24 }), lamp('l4', 'red', 70, 35.3, { r: 6 }), lamp('l5', 'red', 60, 12.6, { r: 5 }),
     lamp('l6', 'bulb', 96, 32.6, { r: 6.5 }), lamp('arc2', 'arc', 78.2, 10.7, { aim: Math.PI - 0.06, cone: 0.15, sweep: 0.1, period: 7, r: 25, circuit: 'boom' }), lamp('l7', 'cage', 101, 38.6, { r: 6 }),
     lamp('arc1', 'arc', 98, 28.5, { aim: Math.PI - 0.05, cone: 0.24, r: 15, circuit: 'barricade' }), lamp('f1', 'flood', 105.6, 21.4, { aim: 2.45, r: 20 }), lamp('f2', 'flood', 114.4, 21.4, { aim: 0.95, sweep: 0.25, period: 10, r: 18 }), lamp('l8', 'bulb', 110, 16.5, { r: 6 }), lamp('l9', 'red', 121, 10.6, { r: 5 }), lamp('l10', 'sconce', 125.5, 23, { r: 6 }),
     lamp('l11', 'bulb', 139, 21.6, { r: 7 }), lamp('l12', 'red', 150.6, 11, { r: 5 }), lamp('arc3', 'arc', 160.6, 13, { aim: Math.PI, cone: 0.13, sweep: 0.55, period: 8, r: 17, circuit: 'towerlamp' }), lamp('l13', 'cage', 160.6, 28, { r: 6 }),
@@ -93,7 +93,7 @@ export default {
     { type: 'mover', id: 'load', kind: 'load', x: 100, y: 22.5, w: 4, h: 3, to: 'slam', speed: 13 },
     // Keepsakes
     { type: 'memory', id: 'k1', key: 'mem.logbook', x: 22.6, y: 29 }, { type: 'memory', id: 'k2', key: 'mem.chess', x: 118.5, y: 43 }, { type: 'memory', id: 'k3', key: 'mem.glove', x: 79, y: 9 },
-    prop('crate', 18.5, 30), prop('barrel', 30, 30), prop('crate', 32, 27), prop('toolbox', 40, 30), prop('crate', 49.3, 39), prop('barrel', 53, 44), prop('crate', 66, 31), prop('crate', 94, 30), prop('barrel', 95.4, 30), prop('fuel', 96.3, 30), prop('crate', 98, 29), prop('crate', 97, 38), prop('fuel', 104.5, 44), prop('gascan', 100.5, 44), prop('chair', 90.8, 44), prop('crate', 121, 30), prop('extinguisher', 111.6, 20), prop('chair', 135, 30), prop('bag', 140, 30),
+    prop('crate', 18.5, 30), prop('barrel', 30, 30), prop('crate', 32, 27), prop('toolbox', 40, 30), prop('crate', 49.3, 39), prop('barrel', 53, 44), prop('crate', 69.2, 31), prop('crate', 94, 30), prop('barrel', 95.4, 30), prop('fuel', 96.3, 30), prop('crate', 98, 29), prop('crate', 97, 38), prop('fuel', 104.5, 44), prop('gascan', 100.5, 44), prop('chair', 90.8, 44), prop('crate', 121, 30), prop('extinguisher', 111.6, 20), prop('chair', 135, 30), prop('bag', 140, 30),
   ],
   rules: [
     { when: 'flag:bolt', once: false, do: [['flag', 'bolt', false], ['thunder'], ['wait', 10.5], ['flag', 'bolt', true]] },

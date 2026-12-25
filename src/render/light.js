@@ -107,7 +107,7 @@ layout(location = 0) out vec4 oColor; layout(location = 1) out vec4 oDir;
 ${NOISE_GLSL}
 float line(vec2 p, float t) { float a = vnoise(p + vec2(t * 0.6, t * 0.2)), b = vnoise(p * 1.3 + vec2(-t * 0.4, 7.0 + t * 0.3)); return pow(1.0 - abs(a - b), 9.0); }
 void main() {
-  float d = max(0.0, vWorld.y - vBox.y);
+  float d = 13.0 * (1.0 - exp(-max(0.0, vWorld.y - vBox.y) / 13.0)); // no deeper than this, or lamps at the bottom of the sea are lost
   vec3 k = exp(-d * vec3(0.20, 0.075, 0.06));
   float c = line(vec2(vWorld.x * 1.25, vWorld.y * 0.5), uTime) + 0.6 * line(vec2(vWorld.x * 2.3 + vWorld.y * 0.35, vWorld.y * 0.3 + 9.0), uTime * 1.3);
   k *= mix(0.62 + 1.05 * c, 0.9, smoothstep(0.0, 9.0, d)) * vec3(0.86, 1.05, 1.08);

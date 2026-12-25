@@ -38,18 +38,18 @@ function solidify(rows) {
   return rows.map((row, y) => [...row].map((ch, x) => (ch === '~' && y > 6 && ((at(x, y - 1) === '#' && at(x, y + 1) === '#') || (at(x - 1, y) === '#' && at(x + 1, y) === '#')) ? '#' : ch)).join(''));
 }
 
-const emrys = crew('emrys'), cold = [0.25, 0.85, 1], violet = [0.5, 0.42, 1], pale = [0.75, 0.95, 1];
-const glow = (id, x, y, r, circuit, color = cold) => lamp(id, 'glow', x, y, { r, color, circuit, on: false });
+const emrys = crew('emrys'), bright = (c, k) => c.map((v) => v * k), cold = bright([0.25, 0.85, 1], 2.4), violet = bright([0.55, 0.4, 1], 2.8), pale = bright([0.8, 0.95, 1], 2);
+const glow = (id, x, y, r, circuit, color = cold) => lamp(id, 'glow', x, y, { r: r * 1.8, color, circuit, on: false });
 // The first lights stand alone. In the chimney they come one after another, and under the Sill they are a wall.
 const strays = [[37, 73, 3, 'far1', violet], [46, 82, 3, 'far2'], [55, 86, 3, 'far3', pale], [45.5, 90, 3.5, 'far4', violet], [54, 93, 3, 'far4'], [47, 96, 3.5, 'far5'], [53.5, 99, 3.5, 'far5', pale], [44, 100, 3, 'far6', violet], [36, 99.5, 3, 'far6']];
-const wall = Array.from({ length: 16 }, (_, i) => [3.5 + ((i * 5.3) % 11), 97.5 + i * 1.5, 5 + (i % 3) * 1.5, 'wall' + (i % 4), [cold, violet, pale][i % 3]]);
+const wall = Array.from({ length: 16 }, (_, i) => [3.5 + ((i * 5.3) % 11), 97.5 + i * 1.5, 5.5 + (i % 3) * 1.6, 'wall' + (i % 4), [cold, violet, pale][i % 3]]);
 
 const lineAt = (key, id) => ({ when: 'zone:' + id, do: [['say', key]] });
 
 export default {
   id: 'dive', deck: 4.5, name: 'The Dive', theme: 'trench', playAs: 'emrys',
   floorMass: 1, startMass: 1, unlock: [],
-  ambient: [0.012, 0.02, 0.034], look: { dress: 0, haze: 2.2, sway: 0 },
+  ambient: [0.014, 0.026, 0.046], look: { dress: 0, haze: 2.2, sway: 0 },
   map: solidify(d.rows()), legend: {},
   waters: [{ id: 'ocean', x0: 0, y0: 2, x1: W, y1: H, level: 2.6 }],
   entities: [
@@ -60,8 +60,8 @@ export default {
     zone('d100', 0, 20, W, 24), zone('d250', 20, 28, 30, 36), zone('d400', 1, 45, 60, 47), zone('wreckin', 30, 48, 41, 56), zone('d550', 24, 68, 32, 80), zone('strays', 33, 68, 42, 80),
     zone('dark', 42, 83, 60, 85), zone('fall2', 42, 87, 60, 89), zone('fall3', 42, 92, 60, 94), zone('fall4', 42, 97, 60, 99), zone('ledge', 40, 100, 60, 107), zone('near', 33, 98, 39, 107), zone('frame', 19, 98, 29, 107),
     // Human light: the ship above, his lamp, and nothing else.
-    lamp('ship', 'flood', 14.5, 4.3, { aim: 1.57, cone: 0.42, r: 26, color: [0.7, 0.86, 1] }), lamp('blue1', 'glow', 34, 7, { r: 26, color: [0.1, 0.26, 0.42] }), lamp('blue2', 'glow', 48, 20, { r: 24, color: [0.05, 0.14, 0.26] }), lamp('blue3', 'glow', 26, 24, { r: 18, color: [0.05, 0.13, 0.24] }),
-    lamp('smoke', 'glow', 13, 77, { r: 5, color: [0.7, 0.22, 0.08] }), lamp('smoke2', 'glow', 19.5, 78, { r: 3.5, color: [0.7, 0.2, 0.06] }),
+    lamp('ship', 'flood', 14.5, 4.3, { aim: 1.57, cone: 0.42, r: 26, color: [0.7, 0.86, 1] }), lamp('blue1', 'glow', 34, 7, { r: 28, color: [0.14, 0.4, 0.66] }), lamp('blue2', 'glow', 48, 20, { r: 26, color: [0.08, 0.24, 0.46] }), lamp('blue3', 'glow', 26, 24, { r: 22, color: [0.08, 0.22, 0.42] }),
+    lamp('smoke', 'glow', 13, 77, { r: 8, color: [1.6, 0.42, 0.12] }), lamp('smoke2', 'glow', 19.5, 78, { r: 6, color: [1.5, 0.36, 0.1] }),
     ...strays.map(([x, y, r, c, col], i) => glow('stray' + i, x, y, r, c, col)), ...wall.map(([x, y, r, c, col], i) => glow('many' + i, x, y, r, c, col)),
     glow('frame1', 25, 101.5, 6, 'frame'), glow('frame2', 23, 103, 4, 'frame', violet), glow('frame3', 27.4, 103, 4, 'frame', pale),
     device('touch', 'hook', 25, 103, 'HOOK THE LINE ON', [['flag', 'hooked']], { once: true, w: 3, h: 3 }),
