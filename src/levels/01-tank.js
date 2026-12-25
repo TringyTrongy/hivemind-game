@@ -101,7 +101,7 @@ export default {
     door('riserLow', 'grate', 131, 33, 132, 35), door('riserMid', 'grate', 131, 21, 132, 23), door('riserHigh', 'grate', 131, 13, 132, 15), door('riserTop', 'grate', 115, 4, 117, 5),
     device('lever', 'doorLever', 110.6, 9.4, 'door release', [['open', 'out']]), door('out', 'bulk', 108, 7, 109, 11),
     deco('shelf', 121, 32, 5, 3), deco('shelf', 113, 25, 3, 3), deco('shelf', 128, 18, 3, 3), deco('tank', 121.5, 37, 2, 4), deco('tank', 118.5, 37, 2, 4), deco('tank', 123, 25, 1, 3), deco('chain', 120, 11, 1, 6), deco('hook', 122, 9, 1, 4), deco('number', 113, 34.5, 2, 2, { text: '1' }),
-    deco('ladder', 111, 11), deco('map', 121, 9, 3, 2), deco('cables', 121, 16, 8, 1), deco('photos', 111.8, 9.4), deco('stripes', 111, 11, 3, 1),
+    deco('map', 121, 9, 3, 2), deco('cables', 121, 16, 8, 1), deco('photos', 111.8, 9.4), deco('stripes', 111, 11, 3, 1),
     // ---- landing ----
     lamp('landing', 'sconce', 103, 7.4, { r: 6 }), { type: 'nest', id: 'nest4', x: 100, y: 10 }, zone('zLanding', 98, 7, 107, 11), { type: 'exit', id: 'up', to: 'quarters', x: 92.5, y: 2.6, w: 5, h: 1.2 }, mark('mOut', 94, 4), mark('mLever', 110.6, 9.4),
     deco('lifering', 101.5, 9), deco('sign', 104.5, 8.6, 4, 1, { text: 'CREW ONLY' }), deco('vpipes', 91, 6, 1, 6), deco('locker', 105.5, 11, 2, 2), deco('boots', 102, 11),

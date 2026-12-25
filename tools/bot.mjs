@@ -177,7 +177,7 @@ export class Bot {
     for (let tries = 0; tries < 14; tries++) {
       if (o.gone) throw new Stuck(id + ' is already gone');
       if (o.broken) return;
-      const range = () => this.reach();
+      const range = () => Math.max(3, this.reach() - tries * 0.8); // after a miss, closer
       if (isDoor) yield* this.travel((c, r) => near(c + 0.5, r + 0.5, 1.8), () => near(this.cr.x, this.cr.y, 2.1), id);
       else yield* this.within(at, range(), id);
       for (let t = 0; t < 0.45; t += DT) {
