@@ -186,3 +186,29 @@ Files: `humans.js` bodies, weapons, damage. `mind.js` senses, decisions, speech.
 **Bark keys**: `crew.` idle chat hear see lost lamp_out vent body_found missing friend_taken panic host_suspect host_seen called called_reply plead alarm dazed relief hum friendly_fire; `guard.` idle search clear attack reload; `burner.` idle attack; `suit.` wake attack open; `officer.order`; `operator.` spot lost; `captain.` idle hear see attack lost search reload order plead host_suspect host_seen friend_taken body_found lamp_out. The event also has `friend` (a name) where the line is about somebody. The caller says `crew.called`, whoever comes answers `crew.called_reply`. `crew.chat` comes in pairs about 3 s apart, line and answer.
 
 **Events**: `noticed(id,why)` `gasp(id)` `spotted(id,why,target)` `shout(id)` `reload(id,kind,time)` `disarm(id)` `rearm(id)` `host_suspect(id,by)` `host_known(id,by,why)` `tank_leak(id)` `flame_wind(id)` `claw_wind(id,time)` `claw(id)` `hose_pull(id)` `suit_turn(id)` `suit_open(id)` `rov_in(id)` `rov_spot(id)` `rov_lost(id)` `rov_idle(id)` `rov_cut(id)` `rov_down(id)`. `hit` also has `what: 'armor' | 'rov'`.
+
+## Additions: body and physics (creature and physics programmer)
+
+**Files.** `creature.js` heart and lobes, `tendrils.js`, `reach.js` grab, swing, throw, eat, `powers.js` surge, dim, hum, shed, `threads.js` minds, `bodies.js` people as thrown things, `props.js`, `movers.js`, `things.js` doors, lamps, water, hazards, shots, pickups, `trail.js` the way home, `snapshot.js` save and load, `rules.js`, `sim.js`. Tests: `node tools/sim.test.mjs [name]`, `node tools/feel.mjs`, `node tools/smoke.mjs`.
+
+**State**
+- `sim.trail`: `[{x, y}]`, about 0.75 apart, from the body to the goal. Filled by a hum, kept up to date for 7 s, then `[]`. `sim.goal`: id or null (then the nearest exit).
+- `sim.aimAt = { grab, thread }`: what those verbs would take right now, `{kind, id, x, y}` or null. For highlights. A `thread` target may be a host already held: pressing thread jumps into them.
+- `sim.control.strain` 0..1: how close the driven host is to the end of the leash. `sim.control.rov`: see foes.js.
+- `creature`: `run` 0..1 (smoothed speed, how strung out the body is), `wall` `{x, y}` normal of the wall it leans on or null, `room` `{l, r, u, d}` free space, `tired` (dim is empty until a third is back), `inNarrow`, `grab.reel` (being pulled in to be eaten). Lobes: `behind` = place along the body in tiles. While you are somebody else `dim` rests at 0.45.
+- people: `thrown` (flying, `held` is true too, `a` = tilt), `lent` 1 if they hold one of your lights, `blockedBy` id of the crate in their way.
+- props: `hung` (id of the mover, or true) until dropped or grabbed, `block`, `float`, `wet`. `weapon` on a gun.
+- lamps: `burning` (an arc lamp is hurting the body now). waters: `shock` seconds left. movers: `vx, vy, on, toB, kind`. eggs and keepsakes have a huge `ttl`, never `Infinity`, so a save survives JSON.
+
+**Level format**
+- `mover`: `x, y` centre, `w, h`, `to`, `speed`, `auto`, `pause` (seconds at each end, 1.5), `phase`, `circuit`, `kind` `lift|hook|piston|...` for the looks. It is solid. It carries people, props and a resting body, shoves and bites people, breaks light props, and waits (or turns back, if `auto`) rather than crush the body.
+- `prop`: `hang: 'moverId'` rides under a hook, `hang: true` hangs where it is. `heavy: true` cannot be lifted or broken, sinks, and crushes what it falls on (people die, the suit cracks open).
+- A crate holds the crew up for a moment, then they squeeze past. Two stacked, or a heavy one, stop everybody. Hosts push single crates and climb the ones that will not move.
+- Devices take `circuit` too.
+
+**Actions** `['goal', id|null]` `['drop', propId|moverId]` `['shock', waterId, seconds]` `['host', humanId|'all']` take minds at once, `['free', humanId|'all']`, `['break', id]` door, lamp or prop, `['wash', markId]`, `['thunder']`. `toggle` on a mover sends it to its other end, `on` to its far end. `off` lets an `auto` one sink back to where it began and stops any other.
+**Conditions** also `broken:ID`, `nest:ID` (awake), `has:POWER`.
+
+**Events** new: `body_attacked(kind)` the empty body is being hurt (at most once a second), `switch(id)` another mind or the body (id null) has the stick, `thread_snap(id)` the leash broke, `shock(id)`. More fields: `grip.power`, `thread_fail.why` = `none|full|small|gone|far|blocked`, `use.why` = `clearance|hands|dead` when not ok, `slam.kind` = `human|prop|body`, `smash.kind` `strain` = pulled at but too strong. `hurt` comes at most four times a second for lamps, steam and fire, with the summed `amount`.
+
+**Assist** `profile.assist`: `noDamage`, `soft` (half), `extraLights` (+2 at the start and at nests), `slowCrew` (for humans.js to read).
