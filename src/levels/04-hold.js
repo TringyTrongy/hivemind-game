@@ -128,7 +128,7 @@ export default {
     { when: ['flag:v1', 'flag:v2'], do: [
       ['flag', 'rising'], ['goal', 'floodview'], ['music', 'flood'], ['shake', 0.7], ['alarm', true], ['open', 'bk'], ['open', 'pd'], ['water', 'sea', 15, 0.6],
       ['wait', 1.5], ['off', 'arcs'], ['off', 'sumplamp'], ['off', 'trunklamp'], ['intercom', 'pa.hold.4'],
-      ['wait', 16], ['shake', 0.8], ['open', 'cover'], ['goto', 't.harp1', 't1'], ['goto', 't.harp2', 't3'], ['goto', 't.hand', 't2'],
+      ['wait', 6], ['off', 'trunklamp'], ['wait', 10], ['shake', 0.8], ['open', 'cover'], ['goto', 't.harp1', 't1'], ['goto', 't.harp2', 't3'], ['goto', 't.hand', 't2'],
       ['wait', 2], ['water', 'sea', 9, 0.45], ['wait', 6], ['off', 'tier2'], ['shake', 0.5],
     ] },
     { when: 'zone:z.tween', do: [['objective', 'obj.hold.hum'], ['goal', 'chamber'], ['intercom', 'pa.hold.5']] },

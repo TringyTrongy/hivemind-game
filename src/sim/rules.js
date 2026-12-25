@@ -60,7 +60,7 @@ const switchAll = (sim, id, on) => { const who = sim.byId(id); if (who && 'lampO
 const ACTIONS = {
   open: (s, id) => { const d = s.byId(id); if (d) setDoor(s, d, true); },
   close: (s, id) => { const d = s.byId(id); if (d) setDoor(s, d, false); },
-  toggle: (s, id) => { const d = s.byId(id); if (!d) return; if ('target' in d) setDoor(s, d, !d.target); else if ('toB' in d) { d.toB = !d.toB; d.on = true; } else switchAll(s, id, !d.on); },
+  toggle: (s, id) => { const d = s.byId(id); if (!d) return switchAll(s, id, !onCircuit(s, id).some((o) => ('enabled' in o ? o.enabled : o.on))); if ('target' in d) setDoor(s, d, !d.target); else if ('toB' in d) { d.toB = !d.toB; d.on = true; } else switchAll(s, id, !d.on); },
   lock: (s, id) => { const d = s.byId(id); if (d) d.locked = true; },
   unlock: (s, id) => { const d = s.byId(id); if (d) d.locked = false; },
   break: (s, id) => { const d = s.byId(id); if (d) breakDoor(s, d); },
