@@ -10,8 +10,11 @@ const depthAt = (g, c, r) => (g.backAt(c, r) === BACK.DUCT ? DEPTH.DUCT : DEPTH.
 
 // Height of the nearest floor below and ceiling above every open cell. Holes in a floor borrow the floor beside them, so wall bands run on.
 function heights(g) {
+  // A short beam or box hanging in a room is neither its floor nor its ceiling.
+  const small = new Uint8Array(g.w * g.h); runs(g.w, g.h, (c, r) => g.solid(c, r), (a, b, r) => { if (b - a < 4 && a > 0 && b < g.w && !g.solid(a, r + 1) && !g.solid(a, r - 1)) small.fill(1, r * g.w + a, r * g.w + b); });
+  const stop = (c, r) => g.solid(c, r) && !small[r * g.w + c];
   const { w, h } = g, down = new Float32Array(w * h), up = new Float32Array(w * h);
-  for (let c = 0; c < w; c++) { let n = 0; for (let r = h - 1; r >= 0; r--) { n = g.solid(c, r) ? 0 : n + 1; down[r * w + c] = n; } n = 0; for (let r = 0; r < h; r++) { n = g.solid(c, r) ? 0 : n + 1; up[r * w + c] = n; } }
+  for (let c = 0; c < w; c++) { let n = 0; for (let r = h - 1; r >= 0; r--) { n = stop(c, r) ? 0 : n + 1; down[r * w + c] = n; } n = 0; for (let r = 0; r < h; r++) { n = stop(c, r) ? 0 : n + 1; up[r * w + c] = n; } }
   const evened = down.slice();
   for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) {
     const own = down[r * w + c]; if (!own) continue;

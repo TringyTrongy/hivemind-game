@@ -58,8 +58,8 @@ export class Lamps {
     return m;
   }
   frame(glow) {
-    const n = Math.max(1, this.list.length);
-    this.list.forEach((l, i) => { const g = glow[i]; if (g) this.data.set(g, i * 4); const turns = l.kind === 'flood' || l.kind === 'arc'; this.data[(n + i) * 4] = turns ? l.aim : 0; this.data[(n + i) * 4 + 1] = turns ? 1 : 0; });
+    const n = this.data.length / 8;
+    this.list.forEach((l, i) => { if (i >= n) return; const g = glow[i]; if (g) this.data.set(g, i * 4); const turns = l.kind === 'flood' || l.kind === 'arc'; this.data[(n + i) * 4] = turns ? l.aim : 0; this.data[(n + i) * 4 + 1] = turns ? 1 : 0; });
     this.tex.needsUpdate = true;
   }
 }

@@ -17,7 +17,7 @@ import { WetFloor, Dust } from './air.js';
 export class World {
   constructor(shared, gl) {
     this.shared = shared; this.opaque = new THREE.Group(); this.over = new THREE.Group(); this.sway = [0, 0];
-    this.gl = gl; this.mats = makeMaterials(shared, new Baker(gl));
+    this.baker = new Baker(gl); this.mats = makeMaterials(shared, this.baker);
   }
 
   setLevel(sim) {

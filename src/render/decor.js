@@ -27,17 +27,24 @@ const barrel = (k, o, x, y, z, r = 0.32, h = 0.95) => { const c = o.color || pic
 const box3 = (k, c, x, y, w, h, z, d, kind = S.PAINT, gloss = 0.4) => k.paint(c, kind, gloss, 0, Math.abs(Math.sin(x * 3.1 + y))).box(x - w / 2, y - h, w, h, z, z + d);
 const bricks = (o, w, cell) => { const n = Math.max(1, Math.round(w / cell)); return Array.from({ length: n }, (_, i) => -w / 2 + (i + 0.5) * (w / n)); };
 
+// A slow ship's diesel in four storeys: bedplate, crankcase with doors, open frames where the crossheads run, cylinders under their heads.
 const engineBlock = (k, w, h, o) => {
-  const c = o.color || o.theme.low.color, H = Math.max(1.5, h), n = Math.max(2, Math.round(w / 0.9)), step = w / n;
-  box3(k, [0.1, 0.1, 0.1], 0, 0, w + 0.3, 0.25, 0, 1.3, S.TREAD); box3(k, c, 0, -0.25, w, H * 0.42, 0.1, 1.05);
-  k.paint([0.3, 0.09, 0.04], S.PAINT, 0.45).box(-w / 2 - 0.05, -0.25 - H * 0.42 - 0.12, w + 0.1, 0.12, 0.05, 1.2);
+  const c = o.color || o.theme.low.color, H = Math.max(2, h), n = Math.max(2, Math.round(w / Math.max(0.9, H * 0.24))), s = w / n, at = (i) => -w / 2 + (i + 0.5) * s, y1 = -H * 0.08, y2 = -H * 0.32, y3 = -H * 0.62, y4 = -H * 0.88, red = [0.3, 0.075, 0.035], iron = [0.05, 0.052, 0.055];
+  k.paint([0.09, 0.09, 0.09], S.TREAD).box(-w / 2 - 0.15, y1, w + 0.3, -y1, 0, 1.4); k.paint(c, S.PAINT, 0.45, 0, 0.2).box(-w / 2, y2, w, y1 - y2, 0.1, 1.1); k.paint(iron, S.STEEL, 0.4).box(-w / 2, y3, w, y2 - y3, 0, 0.25);
+  k.paint(c.map((v) => v * 1.25), S.PAINT, 0.45, 0, 0.6).box(-w / 2, y4, w, y3 - y4, 0.1, 1); k.paint(red, S.PAINT, 0.5); for (const y of [y2, y3, y4]) k.box(-w / 2 - 0.06, y - 0.07, w + 0.12, 0.14, 0.05, 1.22);
+  k.paint(o.theme.trim, S.PAINT, 0.4).rod([-w / 2, y3 - 0.95, 1.5], [w / 2, y3 - 0.95, 1.5], 0.022, 6); k.paint([0.2, 0.2, 0.18], S.TREAD).box(-w / 2, y3 - 0.03, w, 0.06, 1.15, 1.55);
+  k.paint([0.32, 0.29, 0.24], S.STEEL, 0.55).cyl(-w / 2, y4 - H * 0.075, 0.25, H * 0.045, w, 'x', H * 0.045, 14);
+  for (let i = 0; i <= n; i++) { const x = -w / 2 + i * s; k.paint(c, S.PAINT, 0.45, 0, 0.4).slab([[x - s * 0.14, y2], [x - s * 0.06, y3], [x + s * 0.06, y3], [x + s * 0.14, y2]], 0.3, 1.05); k.paint(o.theme.trim, S.PAINT, 0.4).rod([x, y3, 1.5], [x, y3 - 0.95, 1.5], 0.02, 5); }
   each(n, (i) => {
-    const x = -w / 2 + (i + 0.5) * step, top = -0.37 - H * 0.42;
-    k.paint(c.map((v) => v * 1.3), S.PAINT, 0.5, 0, i / n).cyl(x, top - H * 0.24, 0.55, step * 0.33, H * 0.24, 'y', step * 0.36, 14); k.paint(STEEL, S.STEEL, 0.6).cyl(x, top - H * 0.24 - 0.05, 0.55, step * 0.38, 0.06, 'y', step * 0.38, 14);
-    k.paint([0.3, 0.27, 0.22], S.STEEL, 0.5).pipe([[x + step * 0.3, top - H * 0.12, 0.6], [x + step * 0.3, top - H * 0.12, 1.12], [x + step * 0.3, top + H * 0.3, 1.12]], 0.035); each(4, (j) => k.paint(STEEL, S.STEEL, 0.7).cyl(x - step * 0.3 + j * step * 0.2, top + 0.16, 1.05, 0.03, 0.05, 'z', 0.03, 6));
-    box3(k, [0.05, 0.05, 0.05], x, -0.45, step * 0.6, H * 0.24, 1.05, 0.05); k.paint(BRASS, S.BRASS, 0.7).ring(x, -0.45 - H * 0.12, 1.1, 0.08, 0.05, 0.03, 12);
-    o.move((q) => { q.paint([0.55, 0.55, 0.52], S.STEEL, 0.9).cyl(0, -H * 0.3, 0, step * 0.1, H * 0.34, 'y', step * 0.1, 10); q.paint([0.4, 0.12, 0.05], S.PAINT, 0.5).box(-step * 0.24, -H * 0.3 - 0.14, step * 0.48, 0.16, -0.2, 0.2); q.paint(BRASS, S.BRASS, 0.8).cyl(0, -H * 0.3 - 0.2, 0, 0.05, 0.07, 'y', 0.05, 8); }, (m, sim, t, run) => { m.offset(0, Math.sin(t * 5.2 + i * 2.1) * H * 0.085 * run); }, x, top - H * 0.24, 0.55);
+    const x = at(i), d = Math.min(s * 0.72, (y1 - y2) * 1.1), m = (y1 + y2) / 2, r = s * 0.3, head = H * 0.12;
+    k.paint(c.map((v) => v * 0.7), S.PAINT, 0.5).box(x - d / 2, m - d * 0.36, d, d * 0.72, 1.1, 1.15); k.paint(BRASS, S.BRASS, 0.7).ring(x, m, 1.15, d * 0.2, d * 0.14, 0.04, 16); each(4, (j) => k.paint(STEEL, S.STEEL, 0.6).box(x + (j % 2 ? 1 : -1) * d * 0.44 - 0.03, m + (j < 2 ? -1 : 1) * d * 0.26 - 0.05, 0.06, 0.1, 1.15, 1.2));
+    k.paint(c.map((v) => v * 1.5), S.PAINT, 0.55, 0, i / n).cyl(x, y4 + 0.1, 0.85, r, y3 - y4 - 0.25, 'y', r, 18); k.paint(STEEL, S.STEEL, 0.6); each(4, (j) => k.cyl(x, y4 + 0.25 + j * (y3 - y4) * 0.2, 0.85, r * 1.08, 0.05, 'y', r * 1.08, 18));
+    k.paint(red, S.PAINT, 0.5, 0, i / n).cyl(x, y4 - head, 0.7, r * 0.75, head, 'y', r * 0.9, 16); k.paint([0.32, 0.29, 0.24], S.STEEL, 0.5).pipe([[x, y4 - head * 0.6, 0.7], [x, y4 - head * 0.6, 0.25]], r * 0.3, false); k.paint([0.45, 0.24, 0.1], S.BRASS, 0.7).pipe([[x + r * 0.6, y4 - head * 0.5, 0.9], [x + r * 1.15, y4 - head * 0.5, 0.95], [x + r * 1.15, y3, 0.95]], 0.028, false);
+    if (i % 2 === 0) gauge(k, o, x + s * 0.5, (y3 + y4) / 2, Math.min(0.16, s * 0.12), 1);
+    const go = (t) => t * 5.2 + i * 2.1, reach = (y2 - y3) * 0.26;
+    o.move((q) => { q.paint([0.52, 0.5, 0.46], S.STEEL, 0.9).cyl(0, -(y2 - y3) * 0.62, 0, s * 0.07, (y2 - y3) * 0.62, 'y', s * 0.07, 12); q.paint([0.36, 0.34, 0.31], S.STEEL, 0.75).box(-s * 0.2, -0.06, s * 0.4, (y2 - y3) * 0.2, -0.16, 0.18); q.paint(BRASS, S.BRASS, 0.8).cyl(0, (y2 - y3) * 0.05, 0.18, s * 0.08, 0.06, 'z', s * 0.08, 14); q.paint([0.45, 0.44, 0.4], S.STEEL, 0.8).box(-s * 0.055, (y2 - y3) * 0.1, s * 0.11, (y2 - y3) * 0.6, -0.08, 0.08); }, (m, sim, t) => m.offset(0, Math.sin(go(t)) * reach), x, (y2 + y3) / 2, 0.72);
   });
+  for (const x of [-w * 0.3, w * 0.3]) o.light(x, y3 + 0.4, [1, 0.45, 0.14], Math.min(5, H * 0.6), 0.45);
 };
 
 export const DECO = {
@@ -123,7 +130,12 @@ export const DECO = {
   kelp: ['floor', 1, 2.5, -1.9, (k, w, h, o) => { for (const x of bricks(o, w, 0.35)) { let p = [x, 0.05, 0.3 + o.rng() * 0.6]; const n = 8, H = h * (0.5 + o.rng() * 0.5), q = o.rng() * 6; each(n, (i) => { const s = [x + Math.sin(i * 0.7 + q) * 0.14, -((i + 1) / n) * H, p[2]]; k.paint([0.03, 0.07, 0.06], S.CLOTH, 0.4).rod(p, s, 0.03 * (1.1 - i / n), 5); if (i % 2) k.ball(s[0] + 0.1, s[1], s[2], 0.13, 0.05, 0.03, false, 6); p = s; }); } }, 1],
   // The listening station: a steel frame with eight hydrophones.
   frame: ['floor', 4, 4, -0.9, (k, w, h) => { k.paint([0.34, 0.3, 0.16], S.STEEL, 0.5); for (const x of [-w / 2, w / 2 - 0.12]) for (const z of [-0.5, 0.4]) k.box(x, -h, 0.12, h, z, z + 0.12); for (const y of [-h, -h * 0.55, -0.35]) for (const z of [-0.5, 0.4]) k.box(-w / 2, y, w, 0.1, z, z + 0.1); k.paint([0.08, 0.09, 0.1], S.RUBBER, 0.4); each(8, (i) => k.cyl(-w * 0.42 + i * w * 0.12, -h * 0.5 + (i % 2) * 0.3, 0, 0.1, 0.55, 'y', 0.07, 10)); }],
-  wreck: ['floor', 5, 2.5, -2.6, (k, w, h, o) => { k.paint([0.09, 0.05, 0.035], S.RUST).slab([[-w / 2, 0], [-w * 0.46, -h * 0.55], [-w * 0.2, -h * 0.7], [-w * 0.12, -h * 0.42], [w * 0.12, -h * 0.5], [w * 0.3, -h * 0.95], [w * 0.42, -h * 0.5], [w / 2, 0]], 0, 0.5); each(Math.round(w), (i) => k.rod([-w * 0.45 + i * 0.95, 0, 0.6], [-w * 0.45 + i * 0.95 - 0.2, -h * (0.5 + 0.45 * o.rng()), 0.75], 0.05, 6)); }, 1],
+wreck: ['floor', 5, 2.5, -2.55, (k, w, h, o) => { // half a hull: torn plating over its own ribs
+    const top = (u) => h * (0.55 + 0.32 * Math.sin(u * 5.3 + 1) * Math.sin(u * 2.1) + 0.1 * Math.sin(u * 23)), n = Math.max(5, Math.round(w / 0.75)), holed = (i) => Math.sin(i * 12.9) > 0.55;
+    each(n, (i) => { const u = i / n, v = (i + 1) / n, x = -w / 2 + u * w, X = -w / 2 + v * w; if (holed(i)) return; k.paint([0.12, 0.065, 0.045], i % 3 ? S.RUST : S.PAINT, 0.25, 0, (i * 0.31) % 1).slab([[x, 0], [x, -top(u)], [X, -top(v)], [X, 0]], 0.1, 0.24); if (i % 3 === 1) { k.paint([0.2, 0.12, 0.05], S.BRASS, 0.4).ring((x + X) / 2, -h * 0.38, 0.24, 0.2, 0.14, 0.06, 16); k.paint([0.005, 0.008, 0.01], S.SMOOTH, 0.9).disc((x + X) / 2, -h * 0.38, 0.26, 0.15, 14); } });
+    each(n + 1, (i) => { const x = -w / 2 + (i * w) / n, t = top(i / n) * (1.06 + 0.2 * Math.abs(Math.sin(i * 5.1))); k.paint([0.1, 0.055, 0.04], S.RUST).rod([x, 0, 0.32], [x + 0.1, -t * 0.6, 0.34], 0.06, 6).rod([x + 0.1, -t * 0.6, 0.34], [x + 0.32, -t, 0.5], 0.05, 6); });
+    k.paint([0.1, 0.055, 0.04], S.RUST); for (const y of [0.2, 0.42]) k.box(-w / 2, -h * y, w, 0.08, 0.24, 0.34); each(Math.round(w * 0.8), () => k.at((o.rng() - 0.5) * w, -0.05, 0.6 + o.rng(), (q) => q.box(-0.3, -0.04, 0.3 + o.rng() * 0.7, 0.06, 0, 0.3), (o.rng() - 0.5) * 0.7));
+  }, 1],
 
   // ---- on the wall ----
   poster: ['wall', 0.7, 1, -2.56, (k, w, h, o) => { const i = Math.floor(o.rng() * POSTER_COUNT); k.at(0, 0, 0, (q) => art(q, o, 'poster' + i, 0, 0, 0.02, 1, [0.7, 0.68, 0.62]), (o.rng() - 0.5) * 0.06); }],

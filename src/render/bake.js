@@ -107,17 +107,22 @@ export const WALL = { TILES: 0, PLATES: 1, BOARDS: 2, CORR: 3, MOULDED: 4, FRAME
 
 export class Baker {
   constructor(gl) {
-    this.gl = gl; this.camera = new THREE.Camera(); this.scene = new THREE.Scene(); this.panels = new Map();
+    this.gl = gl; this.camera = new THREE.Camera(); this.scene = new THREE.Scene(); this.panels = new Map(); this.done = [];
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 2, 0, 0, 0, 2, 0]), 3));
     this.mesh = new THREE.Mesh(g); this.mesh.frustumCulled = false; this.scene.add(this.mesh);
     this.grunge = this.draw(GRUNGE, {}, 512);
   }
   draw(fragmentShader, uniforms, size) {
     const rt = new THREE.WebGLRenderTarget(size, size, { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 4 });
-    this.mesh.material = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false });
-    this.gl.setRenderTarget(rt); this.gl.render(this.scene, this.camera); this.gl.setRenderTarget(null); this.mesh.material.dispose();
+    const job = { rt, fragmentShader, uniforms }; this.done.push(job); this.render(job);
     return rt.texture;
   }
+  render({ rt, fragmentShader, uniforms }) {
+    this.mesh.material = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false });
+    this.gl.setRenderTarget(rt); this.gl.render(this.scene, this.camera); this.gl.setRenderTarget(null); this.mesh.material.dispose();
+  }
+  // After a lost context the textures are blank: draw them again.
+  again() { for (const job of this.done) this.render(job); }
   // { a: tint/hint/gloss/height, n: normal/hollow/id } for one of WALL.
   panel(kind, size = 1024) {
     if (!this.panels.has(kind)) { const uniforms = { uKind: { value: kind }, uTexel: { value: 1 / size } }; this.panels.set(kind, { a: this.draw(PANEL_ALBEDO, uniforms, size), n: this.draw(PANEL_NORMAL, uniforms, size) }); }

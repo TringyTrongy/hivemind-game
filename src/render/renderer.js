@@ -20,7 +20,7 @@ export class Renderer {
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
     this.gl.autoClear = false; this.gl.outputColorSpace = THREE.LinearSRGBColorSpace; this.gl.toneMapping = THREE.NoToneMapping; this.gl.info.autoReset = false;
     this.camera = new THREE.PerspectiveCamera(28, 1, 1, 200);
-    this.auto = { on: !query.has('manual') && !query.has('q'), slow: 0, fast: 0, last: 0, ceiling: 3 };
+    this.auto = { on: !query.has('manual') && !query.has('q'), slow: 0, fast: 0, last: 0, ceiling: 3, mean: 16, trial: null };
     this.quality = query.has('q') ? +query.get('q') : 2;
     this.shared = this.makeShared();
     this.off = new Set((query.get('off') || '').split(',')); // passes switched off, for measuring
@@ -85,7 +85,7 @@ export class Renderer {
 
   restore() {
     this.lost = false;
-    this.light.dispose(); this.light = new LightField(this.gl, this.shared);
+    this.light = new LightField(this.gl, this.shared); this.world.baker.again();
     this.resize(); if (this.sim) this.setLevel(this.sim);
   }
 
@@ -128,11 +128,17 @@ export class Renderer {
   }
 
   // Real frame time decides the quality. Falls fast, climbs slowly, and never climbs back to a level that failed.
+  // If a lower level is no faster, pixels were not the problem (a 30 Hz screen, a busy processor): go back and leave it.
   watchSpeed() {
     const now = performance.now(), a = this.auto, ms = now - a.last; a.last = now;
     if (ms > 250) return; // a pause or a tab switch, not a slow frame
+    a.mean += (ms - a.mean) * 0.03;
+    if (a.trial && (a.trial.left -= ms) < 0) {
+      const helped = a.mean < a.trial.mean * 0.92; a.trial = null;
+      if (!helped) { a.on = false; this.applyQuality(this.quality + 1); return; }
+    }
     a.slow = ms > 23 ? a.slow + ms : Math.max(0, a.slow - ms * 0.7); a.fast = ms < 18.5 ? a.fast + ms : a.fast * 0.9;
-    if (a.slow > 1200 && this.quality > 0) { a.ceiling = this.quality - 1; a.slow = a.fast = 0; this.applyQuality(this.quality - 1); }
+    if (a.slow > 1200 && this.quality > 0 && !a.trial) { a.ceiling = this.quality - 1; a.slow = a.fast = 0; a.trial = { mean: a.mean, left: 3500 }; this.applyQuality(this.quality - 1); }
     else if (a.fast > 9000 && this.quality < a.ceiling) { a.fast = 0; this.applyQuality(this.quality + 1); }
   }
 }
