@@ -45,9 +45,9 @@ export async function dive_left_of_stage(log) {
 // Weather: the crane zone is first entered after the crane has done its work, and takes the goal back.
 export async function weather_goal_goes_back(log) {
   const { walkthrough } = await walks('weather'), p = new Player('weather', { profile: { powers: ['thread', 'surge', 'dim'] } });
-  let last = null; const st = p.step.bind(p); p.step = (i) => { st(i); if (p.sim.goal !== last) { last = p.sim.goal; log(`${p.sim.t.toFixed(0).padStart(3)} s  goal ${last}  big door ${p.sim.byId('big').broken ? 'open' : 'shut'}`); } };
+  let last = null, back = false; const st = p.step.bind(p); p.step = (i) => { st(i); if (p.sim.goal !== last) { if (p.sim.goal === 'cab' && p.sim.byId('big').broken) back = true; last = p.sim.goal; log(`${p.sim.t.toFixed(0).padStart(3)} s  goal ${last}  big door ${p.sim.byId('big').broken ? 'open' : 'shut'}`); } };
   p.play(walkthrough);
-  return p.sim.goal === 'cab' ? 'the hum leads back to the crane cab until the end of the deck' : null;
+  return back ? 'with the big door already broken the hum leads back to the crane cab' : null;
 }
 
 // Moon pool: diving in at once. The script that opened the doors is still talking and takes the goal back up.
@@ -185,4 +185,14 @@ export async function no_hop_beside_ladder(log) {
   for (let i = 0; i < 600; i++) { Object.assign(sim.creature, { x: h.x, y: h.y - 0.9 }); sim.step({ mx: 1, my: 0, ax: h.x + 5, ay: h.y - 1 }); up = Math.min(up, h.y); if (i % 120 === 119) at.push(h.x.toFixed(1)); }
   log(`the boiler guard on the gantry, stick held to the right for 10 s: x ${at.join(', ')}; two fuel drums and the ladder at x 123. Highest the feet got: ${(15 - up).toFixed(2)} tiles (a drum is 0.94)`);
   return h.x < 124 ? 'stuck for good in front of a crate that should be climbed' : null;
+}
+
+// The same steam and a guard who fights: from 9 tiles on he steps forward into it, below 9 he steps out of it.
+export async function guard_shaking_at_jet(log) {
+  const sim = createSim(level('engine'), { profile: { powers: ['thread'] } }), h = sim.byId('steamGuard'), cr = sim.creature; sim.assist.noDamage = true;
+  if (!h) { log('no such guard on this deck'); return null; }
+  Object.assign(h, { x: 35.2, y: 27, face: -1, state: 'attack', was: 'attack', alert: 1, wary: 1, lastSeen: { x: 26.3, y: 24.3 } });
+  let n = 0, f = h.face; for (let t = 0; t < 6; t += DT) { Object.assign(cr, { x: 26.3, y: 24.3, vx: 0, vy: 0 }); sim.step({ mx: 0, my: 0, ax: 30, ay: 24 }); if (h.face !== f) { f = h.face; n++; } }
+  log(`steam guard at the jet by the heavy hatch, body 9 tiles away: turns round ${(n / 6).toFixed(1)} times a second (seen in play: explore.mjs engine --seeds 220,220 at 36 s)`);
+  return n > 20 ? 'he flickers left and right in the middle of a fight' : null;
 }
