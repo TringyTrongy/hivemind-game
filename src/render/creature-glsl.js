@@ -24,6 +24,7 @@ uniform vec4 uLight[${MAX_LIGHTS}];  // x, y, strength, seed
 uniform vec3 uLightHue[${MAX_LIGHTS}];
 uniform vec4 uState;                 // hurt, dim, surge, dying
 uniform vec4 uHeart;                 // heart x, y, aim x, y
+uniform vec4 uGulp;                  // someone going down: x, y, how far, -
 uniform vec2 uToUv;                  // world units to screen uv
 varying vec2 vWorld; varying vec4 vClip;
 
@@ -35,8 +36,8 @@ void main() {
   float hurt = uState.x, dim = uState.y, surge = uState.z, dying = uState.w, lit = 1.0 - dim * 0.96;
   vec2 q = vWorld - uHeart.xy;
   // The outline is never still.
-  float wa = noise(q * 2.1 + uTime * 0.31), wb = noise(q * 2.1 + 19.7 - uTime * 0.27), wc = noise(q * 6.5 - uTime * 0.5);
-  vec2 p = vWorld + (vec2(wa, wb) - 0.5) * 0.26 + (wc - 0.5) * 0.045;
+  float wa = 0.5 + 0.5 * sin(q.y * 3.1 + uTime * 0.8 + 1.4 * sin(q.x * 2.3 - uTime * 0.3)), wb = 0.5 + 0.5 * sin(q.x * 2.7 - uTime * 0.7 + 1.4 * sin(q.y * 2.6 + uTime * 0.4)), wc = 0.5 + 0.5 * sin(q.x * 9.1 + 2.0 * sin(q.y * 7.3 + uTime * 0.9) - uTime);
+  vec2 p = vWorld + (vec2(wa, wb) - 0.5) * 0.10 + (vec2(wc, wa) - 0.5) * 0.030;
   float f = 1e-9, fr = 0.0, fc = 1e-9, best = 0.0, second = 0.0, bestSeed = 0.0, rims = 0.0, cords = 0.0;
   vec2 g = vec2(0.0), gc = vec2(0.0), local = vec2(0.0), bestAt = vec2(0.0);
   for (int i = 0; i < uLobes; i++) {
@@ -53,7 +54,7 @@ void main() {
   if (phi < -1.2) discard;
   float radius = fr / f, inside = clamp(phi, 0.0, 1.0), root = sqrt(max(phi, 0.002)), high = radius * root * 1.6;
   // Under the clear mantle hangs a darker, tighter mass of the same lobes.
-  float meat = 1.0 + log(fc * 3.2) / 8.0, core = smoothstep(0.40, 0.72, meat), rind = smoothstep(0.10, 0.0, abs(meat - 0.50));
+  float meat = 1.0 + log(fc * 3.2) / 8.0, grain0 = noise(vWorld * 2.6 - uHeart.xy * 2.6 + 5.0), edge0 = mix(0.22, 0.52, grain0), core = smoothstep(edge0, edge0 + 0.34, meat), rind = smoothstep(0.08, 0.0, abs(meat - edge0 - 0.10));
   local /= f;
   vec3 light = lightAt(vWorld); light /= 1.0 + 0.7 * dot(light, vec3(0.3, 0.5, 0.2));
   vec3 dirv = texture2D(uLightDir, lightUv(vWorld)).rgb;
@@ -66,9 +67,10 @@ void main() {
     float r2 = dot(d, d), r = sqrt(r2);
     vec3 hue = uLightHue[j] * l.z;
     haze += hue * (0.014 / (r2 + 0.022)) * exp(-r * 1.5);
-    float shell = exp(-pow((r - 0.115) * 62.0, 2.0)), seedling = exp(-dot(d - vec2(0.0, 0.022), d - vec2(0.0, 0.022)) * 1500.0) + 0.8 * exp(-dot(d + vec2(0.012, 0.022), d + vec2(0.012, 0.022)) * 2100.0);
-    float web = pow(abs(cos(atan(d.y, d.x) * 3.0 + l.w * 40.0 + r * 9.0)), 14.0) * smoothstep(0.03, 0.06, r) * smoothstep(0.125, 0.09, r);
-    organ += hue * (exp(-r2 * 260.0) * 0.55 + shell * 0.30 + web * 0.35) + mix(hue, vec3(l.z), 0.65) * seedling * 1.7;
+    // Seen close, what glows in there is small, and curled up, and has a head.
+    vec2 k = d - vec2(-0.012, -0.008); float bow = atan(k.y, k.x), back1 = exp(-pow((length(k) - 0.046) * 78.0, 2.0)) * smoothstep(-2.3, -1.2, bow) * smoothstep(1.5, 0.7, bow), headed = exp(-dot(d - vec2(0.004, 0.046), d - vec2(0.004, 0.046)) * 3400.0);
+    float shell = exp(-pow((r - 0.112 - 0.012 * sin(bow * 2.0 + l.w * 30.0)) * 70.0, 2.0)) * (0.35 + 0.65 * smoothstep(-0.4, 0.9, sin(bow + l.w * 17.0)));
+    organ += hue * (exp(-r2 * 230.0) * 0.50 + shell * 0.34) + mix(hue, vec3(l.z), 0.7) * (back1 * 0.75 + headed * 1.25 + exp(-r2 * 900.0) * 0.5);
   }
   haze *= lit; organ *= lit;
 
@@ -83,10 +85,11 @@ void main() {
   float facing = clamp(soft.z, 0.0, 1.0), fres = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.4), limb = pow(1.0 - facing, 2.6) * (0.45 + 1.1 * wa);
 
   // What is behind it, bent and tinted. The mantle is nearly clear, the inner mass is ink.
-  vec2 uv = vClip.xy / vClip.w * 0.5 + 0.5, bend = -vec2(n.x, n.y) * high * 0.7 * uToUv;
+  vec2 uv = vClip.xy / vClip.w * 0.5 + 0.5, bend = -vec2(n.x, n.y) * high * 0.7 * uToUv; float gulp = 0.0; // the flesh clears around someone who is going down
+  if (uGulp.z > 0.0) { vec2 gd = (vWorld - uGulp.xy) * vec2(1.35, 0.75); gulp = exp(-dot(gd, gd) * 2.0) * uGulp.w; core *= 1.0 - 0.9 * gulp; bend *= 1.0 - 0.85 * gulp; }
   vec3 back = vec3(texture2D(uScene, uv + bend * 0.88).r, texture2D(uScene, uv + bend).g, texture2D(uScene, uv + bend * 1.14).b);
-  back = mix(back, 0.25 * (texture2D(uScene, uv + bend + uToUv * vec2(0.07, 0.03)).rgb + texture2D(uScene, uv + bend + uToUv * vec2(-0.03, 0.07)).rgb + texture2D(uScene, uv + bend + uToUv * vec2(-0.07, -0.03)).rgb + texture2D(uScene, uv + bend + uToUv * vec2(0.03, -0.07)).rgb), 0.6 * inside);
-  float dense = mix(1.0, 0.16, dim) * (1.0 - 0.75 * dying);
+  back = mix(back, 0.25 * (texture2D(uScene, uv + bend + uToUv * vec2(0.07, 0.03)).rgb + texture2D(uScene, uv + bend + uToUv * vec2(-0.03, 0.07)).rgb + texture2D(uScene, uv + bend + uToUv * vec2(-0.07, -0.03)).rgb + texture2D(uScene, uv + bend + uToUv * vec2(0.03, -0.07)).rgb), 0.6 * inside * (1.0 - gulp));
+  float dense = mix(1.0, 0.16, dim) * (1.0 - 0.75 * dying); dense *= 1.0 - 0.8 * gulp;
   vec3 through = exp(-dense * (high * vec3(3.4, 1.7, 1.3) + core * vec3(2.3, 1.75, 1.5)));
 
   // Skin: slow bands and spots that wander, canals that run out from the middle of every lobe.
@@ -95,9 +98,9 @@ void main() {
   float spots = smoothstep(0.62, 0.74, noise(local * 7.0 + vec2(uTime * 0.09, -uTime * 0.07)));
   float canals = pow(abs(cos(ang * 4.0 + bestSeed * 11.0 + (wc - 0.5) * 1.6)), 30.0) * smoothstep(0.15, 0.45, rad) * smoothstep(0.95, 0.6, rad);
   float fibres = smoothstep(0.10, 0.0, fibre) * core;
-  vec3 ink = mix(vec3(0.010, 0.050, 0.070), vec3(0.060, 0.030, 0.120), clamp(grain * 1.9 - 0.45 + 0.25 * bands, 0.0, 1.0));
-  vec3 flesh = mix(vec3(0.035, 0.075, 0.085), ink * (0.7 + 0.6 * bands), core) + vec3(0.04, 0.13, 0.15) * spots * core;
-  vec3 veil = vec3(0.34, 0.62, 0.72);
+  vec3 ink = mix(vec3(0.012, 0.040, 0.052), vec3(0.050, 0.028, 0.085), clamp(grain * 1.9 - 0.45 + 0.25 * bands, 0.0, 1.0));
+  vec3 flesh = mix(vec3(0.035, 0.075, 0.085), ink * (0.7 + 0.6 * bands), core) + vec3(0.06, 0.13, 0.14) * spots * core;
+  vec3 veil = vec3(0.56, 0.68, 0.72); // pearl, not blue: the blue is only in the light
   float lines = rims * 0.20 * (1.0 - 0.5 * core) + canals * 0.22 + rind * 0.34 + fibres * 0.22;
 
   vec3 lum = light * 1.4 + uAmbient * 2.0;
@@ -106,7 +109,7 @@ void main() {
   c += haze * (0.10 + 0.42 * grain * grain + 0.30 * spots * core) * mix(0.55, 1.0, core) * smoothstep(0.0, 0.35, inside) * mix(1.0, 0.45, fibres) * 0.62;
   c += (lum * 0.15 * veil + haze * 0.50) * (lines + cords * 0.6) * mix(1.0, 0.4, dim);
   c *= mix(0.66, 1.0, mix(1.0, crease, core));
-  c += organ;
+  c += organ + gulp * vec3(0.10, 0.22, 0.26) * (0.5 + 0.9 * lines) * (0.4 + uGulp.z);
 
   // Wet: a hard glint from the light field, a dim mirror of the room, and a thin film that shifts colour.
   vec3 l = normalize(dirv + vec3(0.0, 0.0, 1e-3)), h = normalize(l + vec3(0.0, 0.0, 1.0));
@@ -115,11 +118,15 @@ void main() {
   c += texture2D(uScene, clamp(uv + vec2(n.x, n.y) * 0.9 * uToUv, 0.0, 1.0)).rgb * (0.02 + 0.45 * fres);
   vec3 film = 0.5 + 0.5 * cos(6.283 * (vec3(0.02, 0.30, 0.56) + n.z * 1.25 + high * 1.3 + wa * 0.7 + uTime * 0.015));
   c += film * (fres * 0.5 + 0.03) * (light * 0.42 + haze * 0.30 + 0.005);
+  // Combs: rows of tiny beating plates along the edge of every bell, that split light like a comb jelly's.
+  float row = smoothstep(0.16, 0.0, abs(rad - 0.80 - 0.05 * sin(ang * 3.0 + bestSeed * 9.0))) * smoothstep(0.02, 0.18, inside), plate = pow(0.5 + 0.5 * sin(ang * 46.0 + rad * 9.0), 3.0), wave = 0.5 + 0.5 * sin(ang * 3.0 - uTime * 2.6 + bestSeed * 30.0);
+  vec3 split = 0.5 + 0.5 * cos(6.283 * (vec3(0.0, 0.33, 0.62) + ang * 0.32 - uTime * 0.22 + bestSeed * 3.0));
+  c += split * row * plate * (0.25 + wave * wave) * (light * 0.75 + haze * 0.55 + 0.012) * lit * smoothstep(0.1, 0.6, fract(bestSeed * 5.7));
   c += (light * vec3(0.50, 0.78, 0.85) * 0.85 + haze * 0.45 + vec3(0.010, 0.026, 0.030)) * limb * (0.45 + 0.55 * max(0.0, dot(soft, l)));
 
   // Pain runs over it as pale static; a surge leaves its edge burning.
   float flick = 0.5 + 0.5 * sin(rad * 22.0 - uTime * 60.0 + bestSeed * 9.0);
-  c += hurt * vec3(0.95, 0.72, 1.0) * (0.12 + 0.5 * limb + 0.35 * flick * lines + 0.25 * spots);
+  c += hurt * hurt * vec3(0.95, 0.75, 1.0) * (0.04 + 0.55 * limb + 0.7 * flick * lines + 0.30 * spots);
   c += surge * vec3(0.35, 0.8, 1.0) * (limb * 1.3 + lines * 0.5);
   float cover = smoothstep(0.0, max(fwidth(phi) * 1.5, 0.02), phi) * (1.0 - smoothstep(0.75, 1.0, dying));
   gl_FragColor = vec4(c * cover + haze * 0.05 * (1.0 - cover), cover);

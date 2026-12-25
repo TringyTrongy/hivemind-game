@@ -24,7 +24,7 @@ export class CreatureView {
     this.u = {
       uLobe: { value: lobes }, uCord: { value: cords }, uLobes: { value: 0 }, uLights: { value: 0 }, uBox: { value: new THREE.Vector4() },
       uLight: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4()) }, uLightHue: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector3()) },
-      uState: { value: new THREE.Vector4() }, uHeart: { value: new THREE.Vector4() }, uToUv: { value: new THREE.Vector2() },
+      uState: { value: new THREE.Vector4() }, uHeart: { value: new THREE.Vector4() }, uToUv: { value: new THREE.Vector2() }, uGulp: { value: new THREE.Vector4() },
     };
     this.body = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { ...shared.uniforms, ...this.u }, vertexShader: BODY_VERT, fragmentShader: BODY_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
     this.body.frustumCulled = false;
@@ -173,7 +173,7 @@ export class CreatureView {
       th.live = true; th.x0 = n.x; th.y0 = n.y; th.x1 = lerp(n.x, hx, k); th.y1 = lerp(n.y, hy, k);
       const o = this.front.add(ROPE, RIBBON.THREAD, th.seed, k < 1 ? 1.2 : 0.4, alpha, VIOLET, WHITE); if (o < 0) return;
       const p = th.rope.p, d = this.front.data; for (let i = 0; i < ROPE; i++) { d[o + i * 4] = p[i * 2]; d[o + i * 4 + 1] = p[i * 2 + 1]; d[o + i * 4 + 2] = 0.8; d[o + i * 4 + 3] = 0.11 + (k < 1 ? 0.05 : 0); }
-      if (k < 1) this.shared.addLight({ x: th.x1, y: th.y1, color: VIOLET, r: 2.2, intensity: 0.7 });
+      if (k < 1) this.shared.addLight({ x: p[ROPE * 2 - 2], y: p[ROPE * 2 - 1], color: VIOLET, r: 2.2, intensity: 0.7 });
     };
     if (cr.thread) { const h = sim.byId(cr.thread.id); if (h) add(h, clamp(cr.thread.k * 1.5, 0.02, 0.999), 1); }
     for (const h of sim.humans) if (h.host && !h.gone) add(h, 1, 0.5);
@@ -183,11 +183,11 @@ export class CreatureView {
   drawGrab(sim, cr) {
     const g = cr.grab; if (!g || this.grabRope.fresh) return;
     const p = this.grabRope.p, target = g.id ? sim.byId(g.id) : null, coil = target && (g.kind === 'human' || g.kind === 'prop'), o = this.front.add(16, RIBBON.FLESH, 0.37, 0.8, 1, FLESH, FLESH_CORE); if (o < 0) return;
-    const d = this.front.data, thick = 0.13 + cr.mass * 0.006, K = coil ? 8 : 15, last = (ROPE - 1);
-    for (let k = 0; k <= K; k++) { const f = (k / K) * last, i = Math.min(Math.floor(f), last - 1), t = f - i, j = o + k * 4; d[j] = lerp(p[i * 2], p[i * 2 + 2], t); d[j + 1] = lerp(p[i * 2 + 1], p[i * 2 + 3], t); d[j + 2] = 0.45; d[j + 3] = thick * (1 - 0.35 * (k / K)) + (coil ? 0 : 0.1 * Math.exp(-((1 - k / K) ** 2) * 90)); }
+    const d = this.front.data, thick = 0.13 + cr.mass * 0.006, K = coil ? 8 : 15, wide = !coil ? 0 : g.kind === 'human' ? 0.27 : Math.max(target.w, target.h) * 0.5, span = Math.hypot(g.x - p[0], g.y - p[1]), last = (ROPE - 1) * (1 - Math.min(0.5, wide / Math.max(span, 0.1)));
+    for (let k = 0; k <= K; k++) { const f = (k / K) * last, i = Math.min(Math.floor(f), ROPE - 2), t = f - i, j = o + k * 4; d[j] = lerp(p[i * 2], p[i * 2 + 2], t); d[j + 1] = lerp(p[i * 2 + 1], p[i * 2 + 3], t); d[j + 2] = 0.45; d[j + 3] = thick * (1 - 0.35 * (k / K)) + (coil ? 0 : 0.1 * Math.exp(-((1 - k / K) ** 2) * 90)); }
     if (!coil) return;
     // Wind the last stretch around whatever it holds.
-    const wide = g.kind === 'human' ? 0.27 : Math.max(target.w, target.h) * 0.5, tall = g.kind === 'human' ? 0.42 : target.h * 0.3, a0 = Math.atan2(p[last * 2 - 3] - g.y, p[last * 2 - 4] - g.x), dir = Math.cos(a0) >= 0 ? 1 : -1;
+    const tall = g.kind === 'human' ? 0.42 : target.h * 0.3, dir = p[ROPE * 2 - 8] >= g.x ? 1 : -1;
     for (let k = 9; k < 16; k++) { const s = (k - 9) / 6, a = s * 7.4, j = o + k * 4; d[j] = g.x + Math.cos(a) * wide * dir; d[j + 1] = g.y + lerp(-tall, tall, s); d[j + 2] = Math.sin(a) * 0.4 + 0.05; d[j + 3] = thick * (0.62 - 0.4 * s); }
   }
 
@@ -200,12 +200,17 @@ export class CreatureView {
       const parent = nodes[i < 3 ? 0 : (i * 3 + 1) % Math.min(i, 9)], breath = 1 + 0.05 * Math.sin(t * 1.4 + i * 1.9) + swell * 0.18;
       put(n.x, n.y, Math.max(0.03, n.r * big * breath), rnd(i + 0.3), parent.x, parent.y, i ? 1 : 0);
     });
-    const h = nodes[0];
+    // Stray lobes stay joined by a neck of flesh.
+    if (cr.alive !== false) for (let i = 1; i < nodes.length; i++) {
+      const n = nodes[i]; let near = null, bd = 9; for (let j = 0; j < i; j++) { const d = Math.hypot(nodes[j].x - n.x, nodes[j].y - n.y); if (d < bd) { bd = d; near = nodes[j]; } }
+      if (near && bd > (n.r + near.r) * 0.95) for (let k = 1; k < 3; k++) put(lerp(n.x, near.x, k / 3), lerp(n.y, near.y, k / 3), Math.min(n.r, near.r) * 0.62, rnd(i + k * 0.31), near.x, near.y, 0);
+    }
+    const h = nodes[0]; u.uGulp.value.set(0, 0, 0, 0);
     if (cr.alive !== false) {
       const reach = 0.30 + 0.05 * Math.sqrt(cr.mass); put(h.x + this.lead.x * reach, h.y + this.lead.y * reach, 0.27 * big, 0.77, h.x, h.y, 1);
       for (const arm of this.arms) { const p = arm.rope.p; if (!arm.rope.fresh) { put(p[2], p[3], 0.13 + 0.04 * arm.seed, arm.seed, 0, 0, 0); if (arm.seed > 0.55) for (let k = 2; k < 6; k++) put(p[k * 2], p[k * 2 + 1], (0.15 - k * 0.019) * (0.8 + 0.4 * rnd(arm.seed * 9 + k)), rnd(arm.seed * 31 + k), p[k * 2 - 2], p[k * 2 - 1], 0.6); } }
       if (cr.grab && !this.grabRope.fresh) { const p = this.grabRope.p; put(p[2], p[3], 0.24, 0.2); put(p[4], p[5], 0.17, 0.3); }
-      if (cr.eating) { const e = sim.byId(cr.eating.id); if (e) { const k = clamp(cr.eating.k * 2.4, 0, 1); for (let i = 0; i < 3; i++) put(e.x, e.y - 0.35 - i * 0.5, 0.1 + 0.34 * k, 0.1 + i * 0.3, h.x, h.y, 1); } }
+      if (cr.eating) { const e = sim.byId(cr.eating.id); if (e) { const k = clamp(cr.eating.k * 2.4, 0, 1); u.uGulp.value.set(e.x, e.y - 0.85, cr.eating.k, swell); for (let i = 0; i < 3; i++) put(e.x, e.y - 0.35 - i * 0.5, 0.1 + 0.34 * k, 0.1 + i * 0.3, h.x, h.y, 1); } }
     }
     u.uLobes.value = c; u.uBox.value.set(x0 - 0.75, y0 - 0.75, x1 + 0.75, y1 + 0.75);
     this.lights.forEach((l, i) => { u.uLight.value[i].set(l.x, l.y, l.power || 0, l.seed); u.uLightHue.value[i].set(l.rgb[0], l.rgb[1], l.rgb[2]); });

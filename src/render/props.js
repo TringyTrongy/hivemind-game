@@ -79,15 +79,16 @@ void main() {
 
 export class Props {
   constructor(shared) {
-    this.shared = shared; this.group = new THREE.Group(); this.key = null; this.cap = 0;
+    this.shared = shared; this.group = new THREE.Group(); this.key = null; this.loads = new Map();
     this.material = new THREE.ShaderMaterial({ uniforms: { ...shared.uniforms, uRows: { value: null } }, vertexShader: VERT, fragmentShader: FRAG });
   }
-  setLevel(sim) { this.key = null; this.sync(sim); }
+  setLevel(sim) { this.key = null; this.loads.clear(); this.sync(sim); }
 
   // The list of things only changes when something is added, so the mesh is welded again only then.
   list(sim) {
     const out = this.items ||= []; out.length = 0;
     for (const p of sim.props) out.push(p); for (const r of sim.rovs || []) out.push(r); for (const p of sim.pickups) if (p.kind === 'memory') out.push(p);
+    for (const h of sim.humans) if (h.carry && h.alive && !h.gone) { let c = this.loads.get(h.id); if (!c) this.loads.set(h.id, (c = { id: 'load-' + h.id, kind: h.carry, a: 0 })); c.x = h.x + h.face * 0.42; c.y = h.y - 1.12; out.push(c); }
     return out;
   }
   sync(sim) {

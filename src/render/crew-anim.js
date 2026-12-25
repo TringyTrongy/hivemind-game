@@ -39,7 +39,10 @@ const POSES = {
     const w = h.weapon || a.tool; e -= o[P.BACK];
     if (w === 'carbine') { o[P.RA] = e + 0.55 - kick * 0.2; o[P.RE] = 1.35; o[P.RO] = 0.35; o[P.LA] = e + 1.10; o[P.LE] = 0.55; o[P.LO] = -0.38; o[P.TOOL] = e + kick * 0.05; o[P.TX] = 0.05 - kick * 0.05; o[P.TY] = 0.10; o[P.TWIST] = -0.25; }
     else if (w === 'torch') { o[P.RA] = e + 0.70; o[P.RE] = 0.75; o[P.RO] = 0.05; o[P.LA] = e + 0.85; o[P.LE] = 0.75; o[P.LO] = -0.35; o[P.TOOL] = 0.0; }
-    else if (w === 'claw') { o[P.RA] = e + 1.35 + 0.35 * sin(t * 3); o[P.RE] = 0.4; o[P.LA] = 0.9; o[P.LE] = 0.7; }
+    else if (w === 'claw') { // winds up slowly, then falls like a hammer
+      const u = min(1, h.wind || 0), k = u * u * (3 - 2 * u), hit = h.pose === 'shoot' ? 1 : 0; o[P.YAW] = 0.15;
+      o[P.RA] = 0.5 + 2.1 * k + hit * 1.05 + e * 0.5; o[P.RE] = 0.5 + 0.7 * k - hit * 0.4; o[P.RO] = 0.2; o[P.LA] = 0.7 - 0.4 * k + hit * 0.8; o[P.LE] = 0.7; o[P.LO] = 0.2; o[P.BACK] = 0.05 + 0.20 * k - 0.40 * hit; o[P.TWIST] = -0.45 * k + 0.5 * hit; o[P.RH] = -0.2 - 0.2 * hit; o[P.LH] = 0.25 + 0.3 * hit; o[P.RK] = 0.2; o[P.LK] = 0.25 + 0.2 * hit; o[P.X] = 0.12 * hit; o[P.NECK] = 0;
+    }
     else { o[P.RA] = e + 1.45 + kick * 0.25; o[P.RE] = 0.12; o[P.RO] = -0.18; o[P.LA] = e + 1.30 + kick * 0.2; o[P.LE] = 0.32; o[P.LO] = -0.42; o[P.TOOL] = 0; }
   },
   work(o, h, a, t) { const q = t * 2.2 + a.seed * 30, s = sin(q), rest = sin(t * 0.37 + a.seed * 9) > 0.8 ? 0.25 : 1; o[P.YAW] = 0.75; o[P.BACK] = -0.20 + 0.02 * s; o[P.NECK] = -0.22; o[P.LOOK] = 0.12 * sin(t * 0.7); o[P.RA] = 0.95 + 0.20 * s * rest; o[P.RE] = 0.95 + 0.30 * cos(q) * rest; o[P.LA] = 0.90 - 0.12 * sin(q * 0.5); o[P.LE] = 0.95 + 0.15 * s; o[P.RO] = 0.04; o[P.LO] = 0.04; o[P.LH] = 0.18; o[P.LK] = 0.14; o[P.RH] = -0.08; o[P.RS] = o[P.LS] = 0.08; },
@@ -67,9 +70,6 @@ const POSES = {
   swim(o, h, a, t) { const q = t * 4.2 + a.seed * 9, go = min(1, abs(h.vx || 0) * 0.8); o[P.PITCH] = -0.35 - 0.75 * go; o[P.NECK] = 0.45 * go + 0.1; o[P.RA] = 1.2 + 1.1 * sin(q); o[P.LA] = 1.2 + 1.1 * sin(q + 0.5); o[P.RO] = 0.45 + 0.4 * cos(q); o[P.LO] = 0.45 + 0.4 * cos(q); o[P.RE] = o[P.LE] = 0.5 + 0.4 * cos(q); o[P.RH] = 0.35 * sin(q * 2); o[P.LH] = -0.35 * sin(q * 2); o[P.RK] = 0.35 + 0.3 * cos(q * 2); o[P.LK] = 0.35 - 0.3 * cos(q * 2); o[P.RF] = o[P.LF] = -0.7; },
 };
 POSES.shoot = POSES.aim;
-// carry a load, sweep, lean on a rail: extra poses the crew AI may use
-POSES.carry = (o, h, a, t) => { POSES[abs(h.vx || 0) > 0.3 ? 'walk' : 'stand'](o, h, a, t); o[P.RA] = o[P.LA] = 0.75; o[P.RE] = o[P.LE] = 0.95; o[P.RO] = o[P.LO] = 0.06; o[P.BACK] = 0.08; o[P.TWIST] = 0; };
-
 const FREE = new Set(['held', 'eaten', 'swim', 'climb']);   // not standing on anything
 const SNAP = { held: 0.10, shoot: 0.05, aim: 0.14, fall: 0.10, dead: 0.16, eaten: 0.2 };
 const GUN_LOW = -0.75;
@@ -110,6 +110,7 @@ export class Puppet {
     if (this.tool === 'carbine' && pose !== 'aim' && pose !== 'shoot' && !FREE.has(pose) && h.weapon && pose !== 'dead') { // carried low across the body
       o[P.TOOL] = GUN_LOW; o[P.TX] = 0.10; o[P.TY] = -0.10; o[P.RA] = -0.15 + o[P.RA] * 0.12; o[P.RE] = 1.15; o[P.RO] = 0.22; o[P.LA] = 0.42 + o[P.LA] * 0.1; o[P.LE] = 0.75; o[P.LO] = -0.42;
     } else if (this.tool === 'carbine' && pose !== 'aim' && pose !== 'shoot') { o[P.TOOL] = -1.3; o[P.TY] = -0.05; }
+    if (h.carry && h.alive && (pose === 'walk' || pose === 'stand')) { o[P.RA] = o[P.LA] = 0.62; o[P.RE] = o[P.LE] = 0.95; o[P.RO] = o[P.LO] = 0.10; o[P.BACK] = 0.10; o[P.TWIST] = 0; o[P.TILT] = 0; }
     this.feel(h, pose, t);
     if (pose !== this.pose) { // keep the difference and let it fade, so that walks stay crisp while poses melt
       const same = (this.pose === 'aim' || this.pose === 'shoot') && (pose === 'aim' || pose === 'shoot');
@@ -119,6 +120,7 @@ export class Puppet {
     this.left = max(0, this.left - dt); const e = this.left / this.span, w = e * e * (3 - 2 * e);
     for (let i = 0; i < P.N; i++) this.now[i] = o[i] + this.ease[i] * w;
     let goal = f < 0 ? -PI + 0.42 - this.now[P.YAW] : -0.42 + this.now[P.YAW]; if (pose === 'climb') goal = PI / 2;
+    if (h.turn > 0) goal += (f < 0 ? 1 : -1) * (PI - 0.84) * min(1, h.turn); // the suit takes its time to come about
     if (pose === 'climb' && this.yaw < -PI / 2) this.yaw += PI * 2; else if (pose !== 'climb' && this.yaw > PI / 2 + 0.6) this.yaw -= PI * 2;
     this.yaw += (goal - this.yaw) * (1 - Math.exp(-dt * 12));
     this.solve(h, pose);

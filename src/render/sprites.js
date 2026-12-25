@@ -139,7 +139,7 @@ export class Sprites {
     for (const k in this.a) flush(this.a[k], this.n); this.sprites.geometry.instanceCount = this.n; this.sprites.visible = this.n > 0;
     this.chunks.forEach((c, i) => { const s = Math.min(1, c.life * 2); this.c.place.array.set([c.x, c.y, c.z, s], i * 4); this.c.spin.array.set([-c.a, c.b, 0, 0], i * 4); this.c.size.array.set(c.size, i * 3); this.c.tint.array.set([c.color[0], c.color[1], c.color[2], c.metal], i * 4); });
     for (const k in this.c) flush(this.c[k], this.chunks.length); this.solid.geometry.instanceCount = this.chunks.length; this.solid.visible = this.chunks.length > 0;
-    this.ripples.forEach((r, i) => { const f = 1 - r.t / r.life; this.w.place.array.set([r.x, r.y, r.r / 0.9, r.width], i * 4); this.w.tint.array.set([...r.color, r.alpha * f], i * 4); });
+    this.ripples.forEach((r, i) => { const f = (1 - r.t / r.life) * Math.min(1, Math.max(0, r.r / r.width - 0.6)); this.w.place.array.set([r.x, r.y, r.r / 0.9, r.width], i * 4); this.w.tint.array.set([...r.color, r.alpha * f], i * 4); });
     for (const k in this.w) flush(this.w[k], this.ripples.length); this.waves.geometry.instanceCount = this.ripples.length; this.waves.visible = this.ripples.length > 0;
   }
   dispose() { for (const m of [this.sprites, this.solid, this.waves]) { m.geometry.dispose(); m.material.dispose(); } }
