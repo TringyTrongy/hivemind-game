@@ -24,7 +24,10 @@ async function page(w, h, touch, query = '') {
 
 // Title, new game, move, pause, options, map, back.
 async function flow(name) {
-  const [w, h, touch] = SIZES[name], p = await page(w, h, touch, '?q=0'), shot = async (n) => { await p.waitForTimeout(350); await p.screenshot({ path: `${out}${name}-${n}.png` }); };
+  const [w, h, touch] = SIZES[name], p = await page(w, h, touch, '?q=0'), shot = async (n) => { // a big picture never settles in software drawing, so the loop waits meanwhile
+    await p.waitForTimeout(350); await p.evaluate(() => { window.__raf = window.requestAnimationFrame; window.requestAnimationFrame = (f) => { window.__next = f; return 0; }; }); await p.waitForTimeout(60);
+    await p.screenshot({ path: `${out}${name}-${n}.png` }); await p.evaluate(() => { window.requestAnimationFrame = window.__raf; if (window.__next) window.requestAnimationFrame(window.__next); window.__next = null; });
+  };
   const at = () => p.evaluate(() => window.game.ui.screen?.dataset.name || null), press = async (label) => { const l = p.locator('.screen button', { hasText: label }).first(); if (touch) await l.tap(); else await l.click(); };
   await p.waitForFunction(() => window.game.ui.screen); await p.waitForTimeout(500);
   check(`${name} opens on the title`, (await at()) === 'title'); await shot('1title');
