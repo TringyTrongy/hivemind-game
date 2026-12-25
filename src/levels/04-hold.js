@@ -98,7 +98,7 @@ export default {
     lamp('a5', 'arc', 86, 12.3, { aim: 0, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a6', 'arc', 102, 12.3, { aim: Math.PI, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a7', 'arc', 108, 3.6, { aim: 2.2, sweep: 0.6, period: 7, cone: 0.24, r: 14, circuit: 'tier3' }), lamp('l9', 'flood', 126, 3.6, { aim: 2.6, r: 15 }), lamp('l10', 'red', 80, 3.6, { r: 7 }),
     // Hands-on things
     device('panel', 'booth.lamps', 77.4, 18.8, 'ARC LAMPS', [['toggle', 'arcs'], ['flag', 'lampsout']]), device('panel', 'booth.rov', 80, 18.8, 'BISCUIT', []), device('panel', 'booth.door', 82.8, 18.8, 'PUMP ROOM DOORS', [['flag', 'pumpopen'], ['open', 'bk'], ['open', 'pd']]),
-    device('breaker', 'brk.arcs', 90, 22.6, 'ARC LAMPS', [['toggle', 'arcs'], ['flag', 'lampsout']]), device('valve', 'wheel', 104.4, 40, 'BULKHEAD', [['flag', 'pumpopen'], ['open', 'bk']]),
+    device('breaker', 'brk.arcs', 90, 22.6, 'ARC LAMPS', [['toggle', 'arcs'], ['flag', 'lampsout']]), device('panel', 'lock.door', 109.5, 22.6, 'BULKHEAD', [['flag', 'pumpopen'], ['open', 'bk']]), device('valve', 'wheel', 104.4, 40, 'BULKHEAD', [['flag', 'pumpopen'], ['open', 'bk']]),
     device('panel', 'floodpanel', 139, 22.6, 'FLOOD CONTROL', [['flag', 'v1'], ['flag', 'v2']], { once: true }), device('valve', 'sv1', 157.4, 45.5, 'SEA VALVE', [['flag', 'v1']], { once: true }), device('valve', 'sv2', 158.4, 22.4, 'SEA VALVE', [['flag', 'v2']], { once: true }),
     device('breaker', 'brk.sump', 148.5, 22.6, 'SUMP LAMP', [['toggle', 'sumplamp']]), device('breaker', 'brk.top', 124.5, 6.4, 'DECK LAMPS', [['toggle', 'tier3']]),
     // Keepsakes
