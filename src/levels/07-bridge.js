@@ -1,3 +1,4 @@
+import { cast } from './cast.js';
 import { drawMap, mark, zone, door, human, prop, lamp, deco, device } from './draw.js';
 
 // Deck 6, The Bridge. A tower, climbed from the deck line to the wheel.
@@ -36,9 +37,10 @@ d.walk(2, 10, 71).walk(1, 10, 59).ladder(5, 59, 71);
 d.box(11, 51, 61, 59).box(44, 51, 45, 55, '#').box(10, 54, 11, 58).box(22, 48, 53, 50, ',').box(22, 50, 24, 51, ',').box(51, 50, 53, 51, ',');
 d.walk(26, 34, 55).ladder(34, 55, 59).box(14, 47, 19, 51);
 
-// The winch house. Ducts run up both sides and across the top.
-d.box(13, 39, 22, 46).box(22, 41, 23, 46).box(23, 40, 25, 46).box(25, 42, 26, 46).box(26, 31, 55, 46);
-d.box(23, 28, 25, 40, ',').box(23, 28, 58, 30, ',').box(56, 28, 58, 45, ',').box(25, 32, 26, 35, ',').box(55, 32, 56, 35, ',').box(55, 42, 56, 45, ',');
+// The winch house. Ducts run up both sides and across the top. The Suit is too tall for the way in and cannot step over the sill
+// of the vent, so both are safe places to pull at its hose from.
+d.box(13, 39, 22, 46).box(22, 41, 23, 46).box(23, 42, 25, 46).box(25, 44, 26, 46).box(26, 31, 55, 46);
+d.box(17, 38, 19, 39, ',').box(17, 36, 25, 38, ',').box(23, 28, 25, 38, ',').box(23, 28, 58, 30, ',').box(56, 28, 58, 44, ',').box(25, 32, 26, 35, ',').box(55, 32, 56, 35, ',').box(55, 41, 56, 44, ',');
 d.walk(26, 35, 37).walk(45, 55, 37).ladder(29, 37, 46).ladder(51, 37, 46).box(38, 30, 42, 31, ',');
 d.walk(14, 19, 46).ladder(16, 46, 59);
 d.box(47, 26, 51, 31).walk(47, 51, 25).ladder(49, 25, 37);
@@ -60,32 +62,32 @@ export default {
     // Where the hum leads, where cameras look, where people walk
     mark('g.stair', 54, 88), mark('g.locker', 14, 82), mark('g.radio', 25, 69), mark('g.stair2', 56, 60), mark('g.boat', 16, 49), mark('g.arena', 40, 43), mark('g.trunk', 49, 34), mark('g.red', 34, 23), mark('g.wheel', 48, 15), mark('g.out', 58, 22),
     mark('v.tower', 36, 12), mark('v.sea', 66, 13), mark('v.hoist', 40, 38), mark('v.keys', 34, 67),
-    mark('c1', 24, 83), mark('c2', 46, 83), mark('r1', 33, 70), mark('r2', 44, 70), mark('b1', 13, 58), mark('b2', 42, 58), mark('b3', 40, 58), mark('low1', 49, 70), mark('low2', 52, 70), mark('low3', 53, 70), mark('w1', 1, 58), mark('w2', 8, 58), mark('up1', 28, 36), mark('up2', 34, 36), mark('fly1', 47, 36), mark('fly2', 53, 36), mark('k.wheel', 48, 16), mark('k.wing', 60, 16),
+    mark('cab1', 13, 98), mark('cab2', 27, 98), mark('c1', 24, 83), mark('c2', 46, 83), mark('r1', 33, 70), mark('r2', 44, 70), mark('b1', 13, 58), mark('b2', 42, 58), mark('b3', 40, 58), mark('low1', 49, 70), mark('low2', 52, 70), mark('low3', 53, 70), mark('w1', 1, 58), mark('w2', 8, 58), mark('up1', 28, 36), mark('up2', 34, 36), mark('fly1', 47, 36), mark('fly2', 53, 36), mark('su1', 33, 45), mark('su2', 49, 45),
     zone('z.linen', 5, 86, 48, 89), zone('z.stair', 50, 74, 58, 90), zone('z.locker', 10, 73, 21, 84), zone('z.landing', 11, 61, 20, 71), zone('z.listen', 14, 61, 21, 71), zone('z.radio', 21, 61, 46, 71), zone('keyA', 22, 62, 25, 65), zone('keyB', 42, 67, 46, 71),
-    zone('z.outside', 0, 48, 10, 71), zone('z.after', 47, 59, 61, 71), zone('z.front', 45, 51, 61, 59), zone('z.back', 11, 51, 26, 59), zone('z.ante', 13, 39, 22, 46), zone('z.arena', 26, 31, 55, 46), zone('z.hose', 23, 28, 26, 40),
-    zone('z.passage', 40, 19, 54, 25), zone('z.hanneke', 34, 19, 40, 25), zone('z.red', 20, 19, 33, 25), zone('z.bridge', 9, 7, 30, 17), zone('z.near', 36, 7, 46, 17), zone('z.trunk', 56, 17, 60, 25),
+    zone('z.outside', 0, 48, 10, 71), zone('z.after', 47, 59, 61, 71), zone('z.front', 45, 51, 61, 59), zone('z.back', 11, 51, 26, 59), zone('z.ante', 13, 39, 22, 46), zone('z.arena', 26, 31, 55, 46), 
+    zone('z.passage', 40, 19, 54, 25), zone('z.hanneke', 34, 19, 40, 25), zone('z.red', 20, 19, 33, 25), zone('z.bridge', 9, 7, 30, 17), zone('z.near', 29, 7, 46, 17), zone('z.trunk', 56, 17, 60, 25),
 
     // Doors
     door('h1', 'heavy', 8, 89, 11, 90), door('s1', 'slide', 16, 96, 17, 99), door('s2', 'slide', 30, 96, 31, 99), door('navy1', 'clear', 44, 96, 45, 99, { color: 'navy' }), door('g1', 'grate', 49, 86, 50, 89), door('store', 'heavy', 58, 96, 59, 99),
     door('s3', 'slide', 49, 81, 50, 84), door('g2', 'grate', 49, 74, 50, 76), door('g3', 'grate', 35, 76, 37, 77), door('g4', 'grate', 21, 74, 22, 76), door('or1', 'clear', 21, 81, 22, 84, { color: 'orange' }),
     door('s4', 'slide', 20, 68, 21, 71), door('win1', 'glass', 10, 66, 11, 69), door('shutter', 'bulk', 46, 67, 47, 71), door('win2', 'glass', 10, 54, 11, 58),
     door('planks', 'plank', 44, 55, 45, 59), door('g5', 'grate', 22, 50, 24, 51), door('g6', 'grate', 51, 50, 53, 51), door('h2', 'heavy', 14, 47, 19, 48),
-    door('cage', 'grate', 22, 41, 23, 46), door('g7', 'grate', 25, 32, 26, 35), door('g8', 'grate', 55, 32, 56, 35), door('g9', 'grate', 55, 42, 56, 45), door('clamp', 'grate', 38, 30, 42, 31), door('trunk', 'bulk', 47, 26, 51, 28),
+    door('cage', 'grate', 22, 41, 23, 46), door('g7', 'grate', 25, 32, 26, 35), door('g11', 'grate', 17, 38, 19, 39), door('g8', 'grate', 55, 32, 56, 35), door('g9', 'grate', 55, 41, 56, 44), door('clamp', 'grate', 38, 30, 42, 31), door('trunk', 'bulk', 47, 26, 51, 28),
     door('red', 'clear', 33, 22, 34, 25, { color: 'red' }), door('g10', 'grate', 33, 19, 34, 21), door('win3', 'glass', 8, 11, 9, 15), door('win4', 'glass', 63, 11, 64, 15), door('lift', 'bulk', 56, 17, 60, 18),
 
     // Cabins: one steward awake, one officer asleep
-    human('steward', 'hand', 24.5, 99, { job: 'work', face: -1 }), human('mate3', 'officer', 39, 99, { job: 'sleep' }), human('laundry', 'hand', 41, 89, { job: 'work', face: 1 }),
+    human('steward', 'hand', 24.5, 99, { job: 'work', patrol: ['cab1', 'cab2'], face: -1 }), human('mate3', 'officer', 39, 99, { job: 'sleep' }), human('laundry', 'hand', 41, 89, { job: 'work', face: 1 }),
     // Chart room
     human('plotter', 'officer', 34, 84, { job: 'work', face: 1 }), human('chartg', 'guard', 45, 84, { job: 'patrol', patrol: ['c1', 'c2'] }), human('clerk', 'tech', 38, 80, { job: 'work', face: -1 }),
     // Radio room
-    human('win', 'operator', 37.5, 71, { name: 'Winifred Tan', named: true, voice: 'taken.win', job: 'sit', face: 1 }), human('runner', 'hand', 27, 65, { job: 'work', face: 1 }), human('radiog', 'guard', 34, 71, { job: 'patrol', patrol: ['r1', 'r2'], face: 1 }), human('lookout', 'guard', 6.5, 59, { job: 'patrol', patrol: ['w2', 'w1'] }),
+    cast('win', 37.5, 71, { job: 'sit', face: 1 }), human('runner', 'hand', 27, 65, { job: 'work', face: 1 }), human('radiog', 'guard', 34, 71, { job: 'patrol', patrol: ['r1', 'r2'], face: 1 }), human('lookout', 'guard', 6.5, 59, { job: 'patrol', patrol: ['w2', 'w1'] }),
     // The barricade
-    human('cosmin', 'officer', 31, 59, { name: 'Cosmin Radu', named: true, voice: 'taken.cosmin', job: 'guard', face: 1 }), human('bar1', 'guard', 38, 59, { job: 'guard', face: 1 }), human('bar2', 'guard', 41, 59, { job: 'guard', face: 1 }), human('bar3', 'guard', 30, 55, { job: 'guard', face: 1 }), human('barb', 'burner', 25, 59, { job: 'idle', face: 1 }),
+    cast('cosmin', 31, 59, { job: 'guard', face: 1 }), human('bar1', 'guard', 38, 59, { job: 'guard', face: 1 }), human('bar2', 'guard', 41, 59, { job: 'guard', face: 1 }), human('bar3', 'guard', 30, 55, { job: 'guard', face: 1 }), human('barb', 'burner', 25, 59, { job: 'idle', face: 1 }),
     // The winch house
-    human('carys', 'suit', 41, 46, { name: 'Carys Pryce', named: true, voice: 'taken.carys', job: 'guard', face: -1, boss: true }), human('winchman', 'tech', 33, 37, { job: 'work', face: 1 }), human('flyg', 'guard', 50, 37, { job: 'patrol', patrol: ['fly1', 'fly2'] }),
+    cast('carys', 46, 46, { job: 'patrol', patrol: ['su1', 'su2'], face: -1 }), human('winchman', 'tech', 30.6, 37, { job: 'work', face: 1 }), human('winchg', 'guard', 31, 46, { job: 'guard', face: -1 }), human('flyg', 'guard', 50, 37, { job: 'patrol', patrol: ['fly1', 'fly2'] }),
     // The captain's passage and the wheelhouse
-    human('hanneke', 'tech', 37, 25, { name: 'Hanneke Rooij', named: true, voice: 'taken.hanneke', job: 'idle', face: 1, calm: true }),
-    human('nazim', 'hand', 52, 17, { name: 'Nazim Demir', named: true, voice: 'taken.nazim', job: 'work', face: 1, calm: true }), human('captain', 'captain', 46.5, 17, { name: 'Judit Baros', named: true, voice: 'taken.captain', weapon: null, job: 'idle', face: 1, calm: true }),
+    cast('hanneke', 37, 25, { job: 'idle', face: 1, calm: true }),
+    cast('nazim', 52, 17, { job: 'work', face: 1, calm: true }), cast('captain', 46.5, 17, { weapon: null, job: 'idle', face: 1, calm: true }),
 
     // Light: warm pools with dark between them, harsher the higher you get, then almost nothing at the top
     lamp('l1', 'cage', 14.5, 90.6, { r: 6 }), lamp('l2', 'bulb', 23.5, 92.6, { r: 7 }), lamp('l3', 'sconce', 33, 95, { r: 5 }), lamp('l4', 'bulb', 47.5, 92.5, { r: 6 }), lamp('l5', 'cage', 24, 86.5, { r: 5 }), lamp('l6', 'red', 51, 86, { r: 5 }), lamp('l6b', 'bulb', 66, 93.6, { r: 5 }),
@@ -138,8 +140,9 @@ export default {
     { when: 'zone:z.outside', do: [['goal', 'g.boat'], ['music', 'storm']] },
     { when: 'zone:z.after', do: [['goal', 'g.boat']] },
     { when: 'zone:z.back', do: [['goal', 'g.boat'], ['objective', 'obj.bridge.suit']] },
-    { when: 'zone:z.ante', do: [['goal', 'g.arena'], ['intercom', 'pa.bridge.4']] },
-    { when: 'zone:z.arena', do: [['say', 'bridge.suit'], ['music', 'boss']] },
+    { when: 'zone:z.ante', do: [['goal', 'g.arena']] },
+    { when: ['zone:z.ante', 'flag:mic'], do: [['intercom', 'pa.bridge.4']] }, // these two are read in the voice you took
+    { when: 'zone:z.arena', do: [['say', 'bridge.suit'], ['music', 'boss'], ['wait', 10], ['say', 'bridge.hose']] },
     { when: 'dead:carys', do: [['say', 'bridge.carys'], ['music', 'bridge'], ['wait', 1.5], ['open', 'trunk'], ['goal', 'g.trunk'], ['objective', 'obj.bridge.door']] },
     { when: 'held:carys', do: [['say', 'bridge.carys'], ['music', 'bridge'], ['open', 'trunk'], ['goal', 'g.trunk'], ['objective', 'obj.bridge.door']] },
     { when: 'zone:z.passage', do: [['objective', 'obj.bridge.door'], ['goal', 'g.red'], ['music', 'quiet']] },
@@ -151,7 +154,8 @@ export default {
     { when: 'held:nazim', do: [['say', 'bridge.helm']] },
     // With both of them gone there are still hands. Ours.
     { when: ['dead:captain', 'dead:nazim'], do: [['on', 'wheel2'], ['say', 'bridge.helm']] },
-    { when: 'flag:turned', do: [['off', 'wheel2'], ['shake', 0.5], ['camera', 'v.sea', 0.7, 6], ['wait', 2], ['shake', 1], ['off', 'instruments'], ['say', 'bridge.turned'], ['wait', 4.5], ['open', 'lift'], ['intercom', 'pa.bridge.5'], ['objective', 'obj.bridge.down'], ['goal', 'g.out']] },
+    { when: 'flag:turned', do: [['off', 'wheel2'], ['shake', 0.5], ['camera', 'v.sea', 0.7, 6], ['wait', 2], ['shake', 1], ['off', 'instruments'], ['say', 'bridge.turned'], ['wait', 4.5], ['open', 'lift'], ['objective', 'obj.bridge.down'], ['goal', 'g.out']] },
+    { when: ['open:lift', 'flag:mic'], do: [['wait', 1], ['intercom', 'pa.bridge.5']] },
     { when: ['flag:turned', 'zone:z.trunk'], do: [['say', 'bridge.leave']] },
   ],
 };

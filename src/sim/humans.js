@@ -52,6 +52,7 @@ export function stepHumans(sim, input) {
     if (h.bark && (h.bark.t -= DT) <= 0) h.bark = null;
     if (h.fuse > 0 && (h.fuse -= DT) <= 0) { blowTank(sim, h); if (h.gone) continue; }
     if (h.held) { hang(sim, h); continue; }
+    if (h.loose) unbury(sim, h);
     if (!h.alive) { h.pose = 'dead'; h.vx *= 0.9; fall(sim, h); continue; }
     if (h.state !== h.was) adopt(sim, h);
     if (h.kind === 'suit') stepSuit(sim, h);
@@ -68,11 +69,18 @@ export function stepHumans(sim, input) {
 
 // In a tendril's grip. Being whipped about shakes a weapon loose.
 function hang(sim, h) {
-  h.pose = sim.creature.eating?.id === h.id ? 'eaten' : 'held';
+  h.pose = sim.creature.eating?.id === h.id ? 'eaten' : 'held'; h.loose = 1;
   if (!h.alive) return;
   h.wasHeld = 1; h.fear = h.kind === 'captain' ? h.fear : 1; h.wind = 0;
   h.shaken = Math.max(0, h.shaken - DT * 0.3) + (Math.hypot(h.vx, h.vy) > 11 ? DT : 0);
   if (h.shaken > 0.25) dropWeapon(sim, h);
+}
+
+// A tendril swings people by the middle, so the boots can end up inside the floor. Put them back on top of it.
+function unbury(sim, h) {
+  h.loose = 0;
+  const solid = sim.personSolidFor(h), c = Math.floor(h.x);
+  for (let i = 0; i < 2 && solid(c, Math.floor(h.y - 0.01)); i++) h.y = Math.floor(h.y - 0.01);
 }
 
 export function dropWeapon(sim, h) {
@@ -150,7 +158,7 @@ export function follow(sim, h) {
     const p = h.path[0], last = h.path.length === 1, tx = p.x ?? p.c + 0.5, dx = tx - h.x, dy = p.r + 1 - h.y, col = Math.floor(h.x) === p.c;
     const row = Math.floor(h.y - 0.05), rung = h.kind !== 'suit' && (dy < 0 ? g.ladder(p.c, row) : g.ladder(p.c, Math.floor(h.y + 0.05)));
     const q = h.path[1], on = q ? Math.sign(q.c - p.c) : 0, past = on !== 0 && dx * on < 0 && dx * on > -1; // already beyond it, on the way to the next
-    if ((past || Math.abs(dx) < (last ? 0.12 : 0.2)) && Math.abs(dy) < (h.swim ? 0.7 : rung && !h.onGround ? 0.08 : 0.45) && (h.onGround || h.swim || rung)) { h.path.shift(); h.stuckT = 0; h.passed = p; continue; }
+    if ((past || Math.abs(dx) < (last ? 0.12 : 0.2)) && Math.abs(dy) < (h.swim ? 0.7 : rung && !h.onGround ? 0.04 : 0.45) && (h.onGround || h.swim || rung)) { h.path.shift(); h.stuckT = 0; h.passed = p; continue; }
     if (h.swim) h.lift = clamp(dy * 2, -1, 1);
     if (stalled(sim, h)) return true;
     if (Math.abs(dy) > 0.06 && rung && col && !h.swim) {
@@ -258,7 +266,7 @@ export function damageHuman(sim, h, amount, kind, dir) {
     return;
   }
   h.alive = false; h.lampOn = false; h.climbing = 0; h.vy = Math.min(h.vy, 0); h.path = null; h.reload = 0; h.wind = 0; h.stun = 0;
-  sim.stats.killed++;
+  sim.stats.killed++; if (h.named) sim.flags['dead:' + h.id] = true; // the last deck asks who is left
   sim.emit('fall_body', h.x, h.y, { id: h.id });
   if (h.host) sim.hostDied(h);
   sim.noise(h.x, h.y, 0.7);
