@@ -65,7 +65,7 @@ function offerThings(sim, ax, ay, best) {
   const give = (kind, o, score, x = o.x, y = o.y) => { if (score < best.d && reaches(sim, x, y, kind === 'door' ? o : null)) offer(sim, best, kind, o, x, y, score, max); };
   for (const p of sim.props) if (!p.broken && canLift(cr, p)) give('prop', p, box(p));
   for (const d of sim.devices) if (CREATURE_USES.has(d.type)) give('device', d, box(d) - 0.2);
-  for (const l of sim.lamps) if (!l.broken && l.kind !== 'screen') give('lamp', l, Math.hypot(l.x - ax, l.y - ay));
+  for (const l of sim.lamps) if (!l.broken && l.kind !== 'screen' && l.kind !== 'glow') give('lamp', l, Math.hypot(l.x - ax, l.y - ay));
   for (const d of sim.doors) if (!d.broken && d.open < 0.6 && TEARABLE.has(d.kind)) give('door', d, box(d) + 0.1, clamp(ax, d.x - d.w / 2, d.x + d.w / 2), clamp(ay, d.y - d.h / 2, d.y + d.h / 2));
 }
 
