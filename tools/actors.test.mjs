@@ -8,7 +8,7 @@ import { LEVELS } from '../src/levels/index.js';
 import { Actors } from '../src/render/actors.js';
 
 const only = process.argv[2], seconds = +(process.argv[3] || 40), v = (value) => ({ value });
-const lights = [], shared = { quality: 3, addLight: (l) => lights.push(l), uniforms: { uLightColor: v(null), uLightDir: v(null), uLightRect: v(new Vector4()), uAmbient: v(new Vector3()), uTime: v(0), uScene: v(null), uDepth: v(null), uResolution: v(new Vector2()), uView: v(new Vector4()) } };
+const lights = [], shared = { quality: +(process.env.Q || 3), addLight: (l) => lights.push(l), uniforms: { uLightColor: v(null), uLightDir: v(null), uLightRect: v(new Vector4()), uAmbient: v(new Vector3()), uTime: v(0), uScene: v(null), uDepth: v(null), uResolution: v(new Vector2()), uView: v(new Vector4()) } };
 const actors = new Actors(shared), bad = (a) => { for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) return i; return -1; };
 let failed = 0;
 for (const def of LEVELS.filter((l) => !only || l.id === only)) {

@@ -131,15 +131,6 @@ export class Effects {
       else if (p.kind === 'memory') { const b = 0.8 + 0.2 * sin(t * 2); s.now(SPR.GLOW, p.x, p.y, 0.6, 1, 0.70, 0.34, 0.25 * b, 0, 1, seed, -0.05); if (sin(t * 1.3 + seed * 9) > 0.9) s.now(SPR.STAR, p.x + 0.1, p.y - 0.08, 0.25, 1, 0.85, 0.6, 0.8); this.shared.addLight({ x: p.x, y: p.y, color: [1, 0.72, 0.4], r: 2.6, intensity: 0.5 * b }); }
     });
     for (const h of sim.humans) if (!h.gone) this.sign(h, t);
-    this.feelers(sim, t);
-  }
-
-  // What the next grab would take: a few cold motes circle it.
-  feelers(sim, t) {
-    const g = sim.aimAt?.grab, cr = sim.creature; if (!g || !cr.alive || cr.grab || cr.eating || sim.control.mode !== 'body') { this.want = null; return; }
-    if (this.want?.id !== g.id) this.want = { id: g.id, a: 0 }; this.want.a = min(1, this.want.a + this.dt * 5);
-    const o = sim.byId(g.id), w = max(0.26, (o?.w || 0.4) * 0.6), h = g.kind === 'human' ? 0.75 : max(0.24, (o?.h || 0.4) * 0.6), y = g.kind === 'human' && o ? o.y - o.h / 2 : g.y;
-    for (let i = 0; i < 5; i++) { const a = t * 1.8 + i * 1.257; this.s.now(SPR.GLOW, g.x + cos(a) * w, y + sin(a * 1.0 + 0.6) * h, 0.055, ...CYAN, 0.55 * this.want.a * (0.55 + 0.45 * sin(a)), 0, 1, 0, 0.2 + 0.4 * sin(a)); }
   }
 
   // Alarm without icons. Uneasy: a dull ember that rises and fades. Searching: it swings from side to side. Alarmed: a red-white spike.

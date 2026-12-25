@@ -46,7 +46,7 @@ void main() {
   if (dead > 0.0) col = mix(col, vec3(dot(col, vec3(0.3, 0.5, 0.2))) * vec3(0.62, 0.70, 0.78), dead * 0.62);
   vec3 light = lightAt(world), c = shade(world, n, col, vMat.y, vMat.z);
   // A thin edge of whatever light there is keeps them readable against a dark wall.
-  float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0); c += (light * 0.30 + 0.004) * rim * mix(vec3(1.0), col, 0.4) * (0.5 + 0.5 * vMat.y);
+  float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0); c += (light * 0.30 + vec3(0.006, 0.010, 0.014)) * rim * mix(vec3(1.0), col, 0.4) * (0.5 + 0.5 * vMat.y);
   c += col * uAmbient * 1.2;
   if (slot > 0.5 && slot < 1.5) c += light * col * vec3(0.30, 0.10, 0.05) * (1.0 - n.z) * 0.8 * (1.0 - host); // skin lets light through
   vec3 cold = mix(vec3(0.25, 0.85, 1.0), vec3(0.60, 0.42, 1.0), 0.35);

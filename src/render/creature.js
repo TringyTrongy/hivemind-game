@@ -14,6 +14,8 @@ export function lightHue(h, out = [0, 0, 0]) {
   for (let i = 0; i < 3; i++) { const t = Math.abs(((a + [1, 2 / 3, 1 / 3][i]) % 1) * 6 - 3) - 1; out[i] = 1 + (clamp(t, 0, 1) - 1) * k; }
   return out;
 }
+// Ropes have few points: easing them toward their neighbours hides the corners.
+const ease = (p, i, n) => (i <= 0 || i >= n - 1 ? p[i * 2] : p[i * 2] * 0.5 + (p[i * 2 - 2] + p[i * 2 + 2]) * 0.25), easeY = (p, i, n) => (i <= 0 || i >= n - 1 ? p[i * 2 + 1] : p[i * 2 + 1] * 0.5 + (p[i * 2 - 1] + p[i * 2 + 3]) * 0.25);
 const rnd = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 
 export class CreatureView {
@@ -24,7 +26,7 @@ export class CreatureView {
     this.u = {
       uLobe: { value: lobes }, uCord: { value: cords }, uLobes: { value: 0 }, uLights: { value: 0 }, uBox: { value: new THREE.Vector4() },
       uLight: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector4()) }, uLightHue: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector3()) },
-      uState: { value: new THREE.Vector4() }, uHeart: { value: new THREE.Vector4() }, uToUv: { value: new THREE.Vector2() }, uGulp: { value: new THREE.Vector4() },
+      uState: { value: new THREE.Vector4() }, uHeart: { value: new THREE.Vector4() }, uToUv: { value: new THREE.Vector2() }, uDetail: { value: 1 }, uGulp: { value: new THREE.Vector4() },
     };
     this.body = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { ...shared.uniforms, ...this.u }, vertexShader: BODY_VERT, fragmentShader: BODY_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }));
     this.body.frustumCulled = false;
@@ -135,7 +137,7 @@ export class CreatureView {
       const w = thick * (0.75 + 0.5 * arm.seed) * clamp(1.25 - (arm.d || 0) * 0.09, 0.6, 1.1), z = (arm.seed - 0.6) * 0.5;
       for (let k = 0; k < ROPE; k++) {
         const s = k / (ROPE - 1), pad = arm.grip * Math.exp(-((1 - s) ** 2) * 160) * 0.075;
-        R.data[o + k * 4] = p[k * 2]; R.data[o + k * 4 + 1] = p[k * 2 + 1]; R.data[o + k * 4 + 2] = lerp(z, 0.3, arm.grip * s); R.data[o + k * 4 + 3] = w * (1 - 0.86 * s ** 0.65) * (1 + 0.9 * Math.exp(-s * 7)) + pad * (1 - 0.5 * (k === ROPE - 1)) + (k === ROPE - 1 ? 0.004 : 0);
+        R.data[o + k * 4] = ease(p, k, ROPE); R.data[o + k * 4 + 1] = easeY(p, k, ROPE); R.data[o + k * 4 + 2] = lerp(z, 0.3, arm.grip * s); R.data[o + k * 4 + 3] = w * (1 - 0.86 * s ** 0.65) * (1 + 0.9 * Math.exp(-s * 7)) + pad * (1 - 0.5 * (k === ROPE - 1)) + (k === ROPE - 1 ? 0.004 : 0);
       }
       if (arm.grip > 0.05 && td.state !== 'reach') this.drawToes(sim, td, arm, w, bright, a);
     }
@@ -172,7 +174,7 @@ export class CreatureView {
       const n = this.nodes[0], hx = h.x - h.face * 0.06, hy = h.y - h.h * 0.88;
       th.live = true; th.x0 = n.x; th.y0 = n.y; th.x1 = lerp(n.x, hx, k); th.y1 = lerp(n.y, hy, k);
       const o = this.front.add(ROPE, RIBBON.THREAD, th.seed, k < 1 ? 1.2 : 0.4, alpha, VIOLET, WHITE); if (o < 0) return;
-      const p = th.rope.p, d = this.front.data; for (let i = 0; i < ROPE; i++) { d[o + i * 4] = p[i * 2]; d[o + i * 4 + 1] = p[i * 2 + 1]; d[o + i * 4 + 2] = 0.8; d[o + i * 4 + 3] = 0.11 + (k < 1 ? 0.05 : 0); }
+      const p = th.rope.p, d = this.front.data; for (let i = 0; i < ROPE; i++) { d[o + i * 4] = ease(p, i, ROPE); d[o + i * 4 + 1] = easeY(p, i, ROPE); d[o + i * 4 + 2] = 0.8; d[o + i * 4 + 3] = 0.11 + (k < 1 ? 0.05 : 0); }
       if (k < 1) this.shared.addLight({ x: p[ROPE * 2 - 2], y: p[ROPE * 2 - 1], color: VIOLET, r: 2.2, intensity: 0.7 });
     };
     if (cr.thread) { const h = sim.byId(cr.thread.id); if (h) add(h, clamp(cr.thread.k * 1.5, 0.02, 0.999), 1); }
@@ -184,7 +186,7 @@ export class CreatureView {
     const g = cr.grab; if (!g || this.grabRope.fresh) return;
     const p = this.grabRope.p, target = g.id ? sim.byId(g.id) : null, coil = target && (g.kind === 'human' || g.kind === 'prop'), o = this.front.add(16, RIBBON.FLESH, 0.37, 0.8, 1, FLESH, FLESH_CORE); if (o < 0) return;
     const d = this.front.data, thick = 0.13 + cr.mass * 0.006, K = coil ? 8 : 15, wide = !coil ? 0 : g.kind === 'human' ? 0.27 : Math.max(target.w, target.h) * 0.5, span = Math.hypot(g.x - p[0], g.y - p[1]), last = (ROPE - 1) * (1 - Math.min(0.5, wide / Math.max(span, 0.1)));
-    for (let k = 0; k <= K; k++) { const f = (k / K) * last, i = Math.min(Math.floor(f), ROPE - 2), t = f - i, j = o + k * 4; d[j] = lerp(p[i * 2], p[i * 2 + 2], t); d[j + 1] = lerp(p[i * 2 + 1], p[i * 2 + 3], t); d[j + 2] = 0.45; d[j + 3] = thick * (1 - 0.35 * (k / K)) + (coil ? 0 : 0.1 * Math.exp(-((1 - k / K) ** 2) * 90)); }
+    for (let k = 0; k <= K; k++) { const f = (k / K) * last, i = Math.min(Math.floor(f), ROPE - 2), t = f - i, j = o + k * 4; d[j] = lerp(ease(p, i, ROPE), ease(p, i + 1, ROPE), t); d[j + 1] = lerp(easeY(p, i, ROPE), easeY(p, i + 1, ROPE), t); d[j + 2] = 0.45; d[j + 3] = thick * (1 - 0.35 * (k / K)) + (coil ? 0 : 0.1 * Math.exp(-((1 - k / K) ** 2) * 90)); }
     if (!coil) return;
     // Wind the last stretch around whatever it holds.
     const tall = g.kind === 'human' ? 0.42 : target.h * 0.3, dir = p[ROPE * 2 - 8] >= g.x ? 1 : -1, rise = p[ROPE * 2 - 7] > g.y ? -1 : 1;
@@ -215,7 +217,7 @@ export class CreatureView {
     u.uLobes.value = c; u.uBox.value.set(x0 - 0.75, y0 - 0.75, x1 + 0.75, y1 + 0.75);
     this.lights.forEach((l, i) => { u.uLight.value[i].set(l.x, l.y, l.power || 0, l.seed); u.uLightHue.value[i].set(l.rgb[0], l.rgb[1], l.rgb[2]); });
     u.uLights.value = this.lights.length;
-    u.uState.value.set(cr.hurt || 0, cr.dim || 0, this.glow, this.dying); u.uHeart.value.set(cr.x, cr.y, this.lead.x, this.lead.y); u.uToUv.value.set(view.scale / view.w, view.scale / view.h);
+    u.uState.value.set(cr.hurt || 0, cr.dim || 0, this.glow, this.dying); u.uHeart.value.set(cr.x, cr.y, this.lead.x, this.lead.y); u.uDetail.value = clamp((view.scale * (this.shared.uniforms.uResolution.value.y || view.h) / view.h - 28) / 44, 0, 1); u.uToUv.value.set(view.scale / view.w, view.scale / view.h);
   }
 
   // Many lights, few lamps: neighbours are merged so that a big body does not eat the light budget.
