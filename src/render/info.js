@@ -1,5 +1,5 @@
 import * as THREE from '../../vendor/three.module.min.js';
-import { BACK, TILE } from '../config.js';
+import { BACK } from '../config.js';
 
 export const RES = 4; // texels per tile
 const FAR = 1e4, NEST_FAR = 99;
@@ -44,12 +44,12 @@ function nestDistance(sim, solid, w, h) {
   return g;
 }
 
-// Which open-sky cells the rain falls through.
+// Which open-sky cells the rain falls through. Catwalks are gratings and do not stop it.
 export function rainCells(grid) {
   const out = new Uint8Array(grid.w * grid.h);
   for (let c = 0; c < grid.w; c++) {
     let r = 0; while (r < 3 && grid.solid(c, r)) r++; // the frame of the map is not a roof
-    for (; r < grid.h && !grid.solid(c, r) && grid.backAt(c, r) === BACK.SKY; r++) { out[r * grid.w + c] = 1; if (grid.at(c, r) === TILE.PLATFORM) break; }
+    for (; r < grid.h && !grid.solid(c, r) && grid.backAt(c, r) === BACK.SKY; r++) out[r * grid.w + c] = 1;
   }
   return out;
 }

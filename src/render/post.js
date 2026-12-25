@@ -56,7 +56,7 @@ void main() {
   }
   float lum = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(lum), c, uSat * (1.0 - 0.25 * uDim) * (1.0 - 0.25 * uMind)); c = c * uGain + uLift;
   c *= mix(vec3(1.0), vec3(1.16, 0.98, 0.78), uMind); c *= mix(vec3(1.0), vec3(0.72, 0.86, 1.02), uDim * 0.6);
-  float vig = smoothstep(1.25, 0.18, r2 * (1.35 + uMind * 1.9 + uDim * 0.5)); c *= mix(0.22, 1.0, vig); c += uHurt * vec3(0.30, 0.05, 0.16) * smoothstep(0.2, 0.9, r2) * 0.6; c += uAlarm * vec3(0.05, 0.003, 0.0) * smoothstep(0.15, 1.0, r2);
+  float vig = smoothstep(1.25, 0.18, r2 * (1.35 + uMind * 1.9 + uDim * 0.5)); c *= mix(0.22, 1.0, vig); c += uHurt * vec3(0.30, 0.05, 0.16) * smoothstep(0.2, 0.9, r2) * 0.6; c += uAlarm * vec3(0.022, 0.0012, 0.0) * smoothstep(0.2, 1.0, r2);
   c = film(c); c = pow(c, vec3(1.0 / 2.2));
   float g = hash2(gl_FragCoord.xy + fract(uTime * 7.13) * 117.0) - 0.5; c += g * uGrain * (1.0 - 0.8 * min(lum, 1.0));
   if (uFade > 0.001) { float hole = distance(w, uIris) / max(uView.z * 0.7, 1.0); c *= 1.0 - smoothstep(0.0, 1.0, uFade * 1.9 - 1.0 + hole) * step(0.001, uFade); }

@@ -17,12 +17,12 @@ float growth(vec2 w, vec2 uv, float dist, out vec3 glow) {
   if (reach <= 0.0) return 0.0;
   float near = clamp(reach / 10.0, 0.0, 1.0); vec2 q = uv * 0.9 + 0.55 * vec2(gnoise(uv * 1.3 + 3.0), gnoise(uv * 1.3 + 9.0)); float grain = texture2D(uGrunge, uv * 0.5).r;
   float a = abs(gnoise(q) - 0.5), b = abs(gnoise(q * 2.3 + 5.0) - 0.5), c = abs(gnoise(q * 5.1 + 11.0) - 0.5);
-  float width = 0.02 + 0.09 * near * near, root = smoothstep(width, width * 0.35, a), twig = smoothstep(width * 0.8, width * 0.2, b) * smoothstep(0.1, 0.5, near), hair = smoothstep(0.05, 0.0, c) * smoothstep(0.3, 0.8, near);
+  float width = 0.022 + 0.11 * near * near, root = smoothstep(width, width * 0.35, a), twig = smoothstep(width * 0.8, width * 0.2, b) * smoothstep(0.1, 0.5, near), hair = smoothstep(0.05, 0.0, c) * smoothstep(0.3, 0.8, near);
   float skin = smoothstep(0.75 - near * 0.65, 0.95 - near * 0.65, gnoise(uv * 0.8 + 20.0) * 0.7 + grain * 0.3), core = smoothstep(width * 0.35, 0.0, a) + 0.5 * smoothstep(width * 0.3, 0.0, b) * twig;
   float pulse = 0.5 + 0.5 * sin(dist * 1.1 - uTime * 1.7 + grain * 2.0); vec2 cell = floor(uv * 5.0), f = fract(uv * 5.0) - 0.5; float h = fract(sin(dot(cell, vec2(41.3, 289.1))) * 4583.3), bud = step(0.8, h) * smoothstep(0.17, 0.05, length(f - 0.5 * vec2(h - 0.9, fract(h * 37.0) - 0.5))) * smoothstep(0.1, 0.4, near) * max(skin, root);
   float cover = max(max(root, twig * 0.9), max(skin * 0.85, hair * 0.5)) * smoothstep(0.0, 0.12, near);
   vec3 hue = mix(vec3(0.34, 0.22, 0.95), vec3(0.08, 0.62, 0.95), smoothstep(0.1, 0.65, near));
-  glow = cover * hue * (core * (0.10 + 0.42 * pulse) * (0.3 + near) + (root + twig * 0.6) * 0.035 + skin * 0.012 + bud * (0.35 + 0.75 * pulse)) + hue * bud * 0.1;
+  glow = cover * hue * (core * (0.16 + 0.75 * pulse) * (0.4 + near) + (root + twig * 0.6) * 0.07 + skin * 0.022 + bud * (0.35 + 0.75 * pulse)) + hue * bud * 0.1;
   return cover;
 }
 `;
@@ -69,7 +69,7 @@ void main() {
 }`.replace('attribute vec4 aMat', 'attribute vec3 color; attribute vec4 aMat');
 
 const UBER_FRAG = SURFACE_GLSL + /* glsl */ `
-uniform sampler2D uPrint; uniform vec3 uGlow; uniform float uRust;
+uniform sampler2D uPrint; uniform vec3 uGlow, uOutside; uniform float uRust, uFlash;
 varying vec3 vP, vW, vN, vC; varying vec4 vFace; varying vec3 vMat; flat varying int vKind;
 #ifdef LAMP
 varying vec3 vLampGlow;
@@ -109,6 +109,10 @@ void main() {
     float pic = seed > 0.5 ? step(q.x, len * 0.9) * step(0.35, fract(q.y * 9.0)) * step(0.05, q.x) : wave; emit = vC * vMat.y * (0.12 + pic * 2.6) * (0.85 + 0.15 * sin(q.y * 160.0)) * glowing; alb = vec3(0.02); gloss = 0.9; }
   else if (vKind == 12) { alb *= 0.7 + 0.5 * a.r; alb = mix(alb, vec3(0.05, 0.09, 0.07), smoothstep(0.55, 0.8, b.b) * 0.6); metal = 0.9; gloss = 0.75 - 0.3 * b.r; }
   else if (vKind == 15) { float r = 1.0 - max(dot(n, v), 0.0); emit = vC * vMat.y * (0.25 + 2.0 * r * r + smoothstep(0.05, 0.0, abs(a.r - 0.5)) * (1.0 + sin(uTime * 1.6 + vP.y * 2.0))) * glowing; alb *= 0.15; gloss = 0.85; }
+  else if (vKind == 16) {                                     // glass with the night behind it: clouds far away, drops running down
+    vec2 far = vW.xy * 0.03 - v.xy / max(v.z, 0.3) * 0.9; float cloud = texture2D(uGrunge, far * 0.35 + vec2(uTime * 0.0025, 0.0)).r, low = smoothstep(0.5, -0.5, vFace.y / vFace.w - 0.35);
+    float run = texture2D(uGrunge, vec2(uv.x * 0.9 + seed, uv.y * 0.12 + uTime * 0.03)).a, bead = smoothstep(0.86, 0.95, texture2D(uGrunge, uv * 1.3 + run * 0.02).g);
+    emit = uOutside * (0.25 + 1.5 * smoothstep(0.35, 0.75, cloud)) * mix(1.0, 0.45, low) * (1.0 + run * 0.8) + uOutside * bead * 1.2 + uFlash * vec3(0.5, 0.62, 0.85) * (0.25 + cloud); alb = vec3(0.01); gloss = 0.95; h = run * 0.01; }
   if (h != 0.0) n = bump(n, vW, h);
   float back = clamp(-vW.z / 2.6, 0.0, 1.0);
   vec2 at = w + vec2(n.x, -n.y) * 0.22; vec4 info = infoAt(w);
@@ -196,7 +200,7 @@ export function makeMaterials(shared, baker) {
   const own = {
     uGrunge: { value: baker.grunge }, uPrint: { value: null }, uInfo: { value: null }, uLevelSize: { value: new THREE.Vector2(1, 1) }, uNests: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
     uLowA: { value: null }, uLowN: { value: null }, uHighA: { value: null }, uHighN: { value: null }, uLow: { value: new THREE.Vector3() }, uHigh: { value: new THREE.Vector3() }, uCap: { value: new THREE.Vector3() },
-    uDado: { value: 0 }, uRust: { value: 0.5 }, uWet: { value: 0.5 }, uRock: { value: false }, uCut: { value: new THREE.Vector3(0.1, 0.11, 0.115) }, uLamps: { value: null },
+    uDado: { value: 0 }, uRust: { value: 0.5 }, uWet: { value: 0.5 }, uRock: { value: false }, uCut: { value: new THREE.Vector3(0.1, 0.11, 0.115) }, uLamps: { value: null }, uFlash: { value: 0 }, uOutside: { value: new THREE.Vector3() },
   };
   const uniforms = { ...shared.uniforms, ...own }, white = { value: new THREE.Vector3(1, 1, 1) };
   const make = (vertexShader, fragmentShader, more = {}) => new THREE.ShaderMaterial({ uniforms: { ...uniforms, uGlow: white }, vertexShader, fragmentShader, side: THREE.DoubleSide, ...more });
@@ -209,7 +213,7 @@ export function makeMaterials(shared, baker) {
     setTheme(t, wet) {
       const lo = baker.panel(t.low.wall, shared.quality ? 1024 : 512), hi = baker.panel(t.high.wall, shared.quality ? 1024 : 512);
       own.uLowA.value = lo.a; own.uLowN.value = lo.n; own.uHighA.value = hi.a; own.uHighN.value = hi.n; own.uLow.value.set(...t.low.color); own.uHigh.value.set(...t.high.color); own.uCap.value.set(...t.cap);
-      own.uDado.value = t.dado; own.uRust.value = t.rust; own.uWet.value = wet; own.uRock.value = !!t.rock;
+      own.uDado.value = t.dado; own.uRust.value = t.rust; own.uWet.value = wet; own.uRock.value = !!t.rock; own.uFlash.value = 0; own.uOutside.value.set(...(t.outside === 'deep' ? [0.012, 0.07, 0.085] : [0.035, 0.055, 0.08]));
     },
   };
 }

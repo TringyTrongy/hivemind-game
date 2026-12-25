@@ -1,7 +1,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 
 // Surface kinds understood by the "uber" material (materials.js).
-export const S = { PAINT: 0, STEEL: 1, RUST: 2, WOOD: 3, CLOTH: 4, SMOOTH: 5, GLOW: 6, TEXT: 7, RUBBER: 8, ROCK: 9, LIQUID: 10, SCREEN: 11, BRASS: 12, TREAD: 13, CORR: 14, FLESH: 15 };
+export const S = { PAINT: 0, STEEL: 1, RUST: 2, WOOD: 3, CLOTH: 4, SMOOTH: 5, GLOW: 6, TEXT: 7, RUBBER: 8, ROCK: 9, LIQUID: 10, SCREEN: 11, BRASS: 12, TREAD: 13, CORR: 14, FLESH: 15, WINDOW: 16 };
 
 const CHUNK = 24, STRIDE = { position: 3, normal: 4, color: 4, aMat: 4, aFace: 4 };
 
