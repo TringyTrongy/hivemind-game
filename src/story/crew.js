@@ -21,8 +21,8 @@ export const CREW = [
   p(2, 'hollis', 'Hollis Grant', 'guard', 'guard, crew corridor', 'solid ground and a dog', 'boats', { pavlo: 'came aboard with him' }, { job: 'patrol' }),
 
   // 3. Engine Room
-  p(3, 'arul', 'Arul Selvam', 'tech', 'second engineer', 'the engine to run until his pension', 'silence', { ruta: 'eleven years on the same watch' }, { job: 'work' }),
-  p(3, 'ruta', 'Ruta Kalniņa', 'officer', 'chief engineer', 'four months of wages for her people', 'having to tell them', { arul: 'eleven years', captain: 'the only one who shouts at her' }),
+  p(3, 'arul', 'Arul Selvam', 'tech', 'second engineer', 'the engine to run until his pension', 'silence', { ruta: 'sixteen years on the same watch' }, { job: 'work' }),
+  p(3, 'ruta', 'Ruta Kalniņa', 'officer', 'chief engineer', 'four months of wages for her people', 'having to tell them', { arul: 'sixteen years', captain: 'the only one who shouts at her' }),
   p(3, 'desta', 'Desta Haile', 'burner', 'welder', 'a clean seam', 'what the plates look like when the light catches them', { ibrahim: 'brothers-in-law; not speaking since Lagos' }, { job: 'patrol' }),
   p(3, 'zainab', 'Zainab Lawal', 'hand', 'wiper, first voyage', 'to stop being sick', 'telling her father he was right about the sea', { arul: 'he is teaching her the valves' }, { job: 'work' }),
   p(3, 'abel', 'Abel Nunes', 'hand', 'oiler', 'to win back his radio at cards', 'the bilge at night', { hollis: 'who has his radio' }, { job: 'work' }),

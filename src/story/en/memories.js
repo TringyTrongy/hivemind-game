@@ -10,7 +10,7 @@ export const MEMORIES = {
   'mem.sock': m(2, 'ewan', 'One grey sock', 'The heel is very nearly good.', 'There is a note pinned to it: "Pilar, look!"'),
   'mem.letter': m(2, 'marisol', 'Letter, washed twice', '"Dear Dragan, there is a cafe for sale in Arequipa."', '"It needs somebody who burns the rice."', 'The question at the end has washed out.'),
 
-  'mem.chalk': m(3, 'ruta', 'Stub of chalk', 'She ticks each bearing when she has listened to it.', 'Eleven years of ticks, and one question mark.', 'The question mark is from the day of the dive.'),
+  'mem.chalk': m(3, 'ruta', 'Stub of chalk', 'She ticks each bearing when she has listened to it.', 'Sixteen years of ticks, and one question mark.', 'The question mark is from the day of the dive.'),
   'mem.radio': m(3, 'abel', 'Note of hand, one radio', '"I, Abel, LEND Hollis one radio." Signed by both.', 'Witnessed by Ewan, whose signature trails off.'),
   'mem.photo': m(3, 'desta', 'Photo from a locker door', 'Lagos. Two men in wedding suits, one bicycle.', 'On the back: "To my brothers. SHARE IT."'),
 
