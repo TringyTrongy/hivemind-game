@@ -27,6 +27,7 @@ window.advance = (to) => {
     const near = to - t < quiet;
     if (acc % 2) continue;
     const view = makeView(sim, innerWidth, innerHeight);
+    if (renderer.post) renderer.post.fade = 0; // no slow fade-in for still pictures
     if (near && to - t < DT * 2.5) renderer.frame(sim, events, DT * 2, view); else (renderer.actors || renderer).frame(sim, events, DT * 2, view);
     events = [];
   }

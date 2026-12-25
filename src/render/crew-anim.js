@@ -105,7 +105,7 @@ export class Puppet {
     const k = 1 - Math.exp(-dt * 9), f = h.face || 1;
     this.swingX += ((h.vx || 0) * f - this.swingX) * k; this.swingY += ((h.vy || 0) - this.swingY) * k;
     this.gone = pose === 'eaten' ? min(1, sim.creature.eating?.k ?? this.gone) : 0;
-    this.host += ((h.host ? 1 : 0) - this.host) * (1 - Math.exp(-dt * 5)); this.dark += ((h.alive ? 0 : 1) - this.dark) * (1 - Math.exp(-dt * 1.6));
+    this.host += ((h.host && !h.diver ? 1 : 0) - this.host) * (1 - Math.exp(-dt * 5)); this.dark += ((h.alive ? 0 : 1) - this.dark) * (1 - Math.exp(-dt * 1.6));
     POSES[pose](o, h, this, t);
     if (this.tool === 'carbine' && pose !== 'aim' && pose !== 'shoot' && !FREE.has(pose) && h.weapon && pose !== 'dead') { // carried low across the body
       o[P.TOOL] = GUN_LOW; o[P.TX] = 0.10; o[P.TY] = -0.10; o[P.RA] = -0.15 + o[P.RA] * 0.12; o[P.RE] = 1.15; o[P.RO] = 0.22; o[P.LA] = 0.42 + o[P.LA] * 0.1; o[P.LE] = 0.75; o[P.LO] = -0.42;
@@ -129,7 +129,7 @@ export class Puppet {
   // What they feel shows on top of what they do. Hosts feel nothing and stand a little too straight.
   feel(h, pose, t) {
     const o = this.want, still = pose === 'stand' || pose === 'talk' || pose === 'work' || pose === 'walk' || pose === 'sit';
-    if (h.host) {
+    if (h.host && !h.diver) {
       if (still) { o[P.BACK] = 0.05 + o[P.BACK] * 0.2; o[P.NECK] = 0.10; o[P.TILT] = 0.20 + 0.05 * sin(t * 0.8); o[P.LOOK] *= 0.1; o[P.RE] *= 0.3; o[P.LE] *= 0.3; o[P.RA] *= pose === 'walk' ? 0.35 : 0.2; o[P.LA] *= pose === 'walk' ? 0.35 : 0.2; o[P.RO] = o[P.LO] = 0.07; if (pose === 'stand') { o[P.RK] = o[P.LK] = 0; o[P.RH] = o[P.LH] = 0; o[P.ROLL] = 0; } }
       return;
     }

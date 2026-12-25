@@ -2,7 +2,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { LIGHT_GLSL } from './glsl.js';
 
-export const RIBBON = { FLESH: 0, HAIR: 1, THREAD: 2 };
+export const RIBBON = { FLESH: 0, HAIR: 1, THREAD: 2, CABLE: 3 };
 const POINTS = 16, COLS = POINTS + 3;
 
 const VERT = /* glsl */ `
@@ -26,7 +26,7 @@ void main() {
   vWorld = w; vSt = aAlong; vDir = dir; vLen = distance(at(0).xy, at(last).xy); vWide = wide;
   // Placed on the play plane, but sorted by its own depth, so that it meets the walls exactly.
   vec4 clip = projectionMatrix * viewMatrix * vec4(w.x, -w.y, 0.0, 1.0), deep = projectionMatrix * viewMatrix * vec4(w.x, -w.y, p.z, 1.0);
-  gl_Position = vec4(clip.xy, vTint.w > 1.5 ? -clip.w * 0.99 : deep.z / deep.w * clip.w, clip.w);
+  gl_Position = vec4(clip.xy, vTint.w > 1.5 && vTint.w < 2.5 ? -clip.w * 0.99 : deep.z / deep.w * clip.w, clip.w);
 }`;
 
 const FRAG = /* glsl */ `
@@ -36,6 +36,10 @@ uniform float uTime;
 varying vec2 vWorld, vSt; varying vec4 vHead, vTint, vCore; varying vec2 vDir; varying float vLen, vWide;
 void main() {
   float s = vSt.x, v = vSt.y, kind = vTint.w, seed = vHead.y, glow = vHead.z, alpha = vHead.w;
+  if (kind > 2.5) { // a rubber hose with a stripe wound round it
+    float z = sqrt(max(1.0 - v * v, 0.0)); vec3 n = normalize(vec3(-vDir.y * v, -vDir.x * v, z + 0.1)); float turn = smoothstep(0.35, 0.5, abs(fract(s * vLen * 1.6 + v * 0.18) - 0.5));
+    gl_FragColor = vec4(shade(vWorld, n, mix(vTint.rgb, vCore.rgb, turn), 0.5, 0.0) + vTint.rgb * uAmbient, 1.0) * alpha * (1.0 - smoothstep(0.85, 1.0, abs(v))); return;
+  }
   if (kind > 1.5) { // a thread into a mind: a hair of light with beats running along it
     float core = exp(-v * v * 90.0), halo = exp(-v * v * 7.0) * 0.16;
     float run = fract(s * max(vLen * 0.22, 0.6) - uTime * 1.1 + seed), beat = smoothstep(0.86, 1.0, run) + 0.6 * smoothstep(0.93, 1.0, fract(run * 2.0 + 0.3));
@@ -55,10 +59,10 @@ void main() {
   float along = s * vLen / (0.05 + vWide * 1.6), ring = sin(along * 3.4 + seed * 20.0), bump = ring * 0.22;
   vec3 n = normalize(vec3(side.x * v + vDir.x * bump, -(side.y * v + vDir.y * bump), round + 0.15));
   vec3 light = lightAt(vWorld);
-  vec3 lit = shade(vWorld, n, vTint.rgb * (0.85 + 0.15 * ring) * (0.5 + 0.5 * round), 0.8, 0.0);
-  float rim = pow(1.0 - round, 1.7), beat = pow(0.5 + 0.5 * cos(6.283 * (s * 0.9 - uTime * 0.35 + seed * 5.0)), 9.0);
-  float nerve = exp(-(v * v) * 14.0);
-  vec3 c = lit + rim * (light * vec3(0.20, 0.36, 0.42) + vCore.rgb * (0.02 + glow * 0.10)) + vCore.rgb * nerve * glow * (0.05 + 0.55 * beat) * (1.0 - 0.6 * s);
+  vec3 lit = shade(vWorld, n, vTint.rgb * (0.85 + 0.15 * ring) * (0.55 + 0.9 * round), 0.8, 0.0);
+  float rim = pow(1.0 - round, 3.0), beat = pow(0.5 + 0.5 * cos(6.283 * (s * 0.9 - uTime * 0.35 + seed * 5.0)), 9.0);
+  float nerve = exp(-(v * v) * 5.5);
+  vec3 c = lit + rim * (light * vec3(0.20, 0.36, 0.42) + vCore.rgb * (0.02 + glow * 0.10)) + vCore.rgb * nerve * glow * (0.045 + 0.42 * beat) * (1.0 - 0.6 * s);
   float edge = 1.0 - smoothstep(0.80, 1.0, abs(v)), a = alpha * edge * mix(0.92, 0.70, nerve);
   gl_FragColor = vec4(c * edge * alpha, a);
 }`;
@@ -85,7 +89,7 @@ export class Ribbons {
     d[m + 8] = core[0]; d[m + 9] = core[1]; d[m + 10] = core[2]; d[m + 11] = extra;
     return o;
   }
-  end() { this.mesh.geometry.instanceCount = this.count; this.mesh.visible = this.count > 0; this.tex.needsUpdate = true; }
+  end() { this.mesh.geometry.instanceCount = this.count; this.tex.needsUpdate = true; }
   dispose() { this.tex.dispose(); this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
 }
 

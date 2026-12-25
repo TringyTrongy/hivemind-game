@@ -40,7 +40,7 @@ export class CreatureView {
   setLevel(sim) { this.reset(); this.sim = sim; }
 
   frame(sim, events, dt, view) {
-    const cr = sim.creature; if (!cr) { this.group.visible = false; return; }
+    const cr = sim.creature; if (!cr || cr.hidden) { this.group.visible = false; return; }
     if (this.creature !== cr) { this.creature = cr; this.reset(); } // a reload makes a new body
     this.t += dt; this.left = Math.min(this.left + dt, 0.1);
     this.glow = Math.max(0, this.glow - dt * 1.6, cr.surge || 0);
@@ -187,8 +187,8 @@ export class CreatureView {
     for (let k = 0; k <= K; k++) { const f = (k / K) * last, i = Math.min(Math.floor(f), ROPE - 2), t = f - i, j = o + k * 4; d[j] = lerp(p[i * 2], p[i * 2 + 2], t); d[j + 1] = lerp(p[i * 2 + 1], p[i * 2 + 3], t); d[j + 2] = 0.45; d[j + 3] = thick * (1 - 0.35 * (k / K)) + (coil ? 0 : 0.1 * Math.exp(-((1 - k / K) ** 2) * 90)); }
     if (!coil) return;
     // Wind the last stretch around whatever it holds.
-    const tall = g.kind === 'human' ? 0.42 : target.h * 0.3, dir = p[ROPE * 2 - 8] >= g.x ? 1 : -1;
-    for (let k = 9; k < 16; k++) { const s = (k - 9) / 6, a = s * 7.4, j = o + k * 4; d[j] = g.x + Math.cos(a) * wide * dir; d[j + 1] = g.y + lerp(-tall, tall, s); d[j + 2] = Math.sin(a) * 0.4 + 0.05; d[j + 3] = thick * (0.62 - 0.4 * s); }
+    const tall = g.kind === 'human' ? 0.42 : target.h * 0.3, dir = p[ROPE * 2 - 8] >= g.x ? 1 : -1, rise = p[ROPE * 2 - 7] > g.y ? -1 : 1;
+    for (let k = 9; k < 16; k++) { const s = (k - 9) / 6, a = s * 7.4, j = o + k * 4; d[j] = g.x + Math.cos(a) * wide * dir; d[j + 1] = g.y + lerp(-tall, tall, s) * rise; d[j + 2] = Math.sin(a) * 0.4 + 0.05; d[j + 3] = thick * (0.62 - 0.4 * s); }
   }
 
   fillBody(sim, cr, view) {

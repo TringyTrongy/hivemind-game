@@ -135,12 +135,13 @@ export class Sprites {
     const i = this.n; if (i >= MAX) return; this.n++;
     const P = this.a.place.array, L = this.a.look.array, T = this.a.tint.array, j = i * 4; P[j] = x; P[j + 1] = y; P[j + 2] = z; P[j + 3] = size; L[j] = -rot; L[j + 1] = stretch; L[j + 2] = kind; L[j + 3] = seed; T[j] = r; T[j + 1] = g; T[j + 2] = b; T[j + 3] = alpha; this.a.age.array[i] = age;
   }
+  // Empty meshes stay visible: they cost no draw call, and their shaders are ready before the first explosion.
   end() {
-    for (const k in this.a) flush(this.a[k], this.n); this.sprites.geometry.instanceCount = this.n; this.sprites.visible = this.n > 0;
+    for (const k in this.a) flush(this.a[k], this.n); this.sprites.geometry.instanceCount = this.n;
     this.chunks.forEach((c, i) => { const s = Math.min(1, c.life * 2); this.c.place.array.set([c.x, c.y, c.z, s], i * 4); this.c.spin.array.set([-c.a, c.b, 0, 0], i * 4); this.c.size.array.set(c.size, i * 3); this.c.tint.array.set([c.color[0], c.color[1], c.color[2], c.metal], i * 4); });
-    for (const k in this.c) flush(this.c[k], this.chunks.length); this.solid.geometry.instanceCount = this.chunks.length; this.solid.visible = this.chunks.length > 0;
+    for (const k in this.c) flush(this.c[k], this.chunks.length); this.solid.geometry.instanceCount = this.chunks.length;
     this.ripples.forEach((r, i) => { const f = (1 - r.t / r.life) * Math.min(1, Math.max(0, r.r / r.width - 0.6)); this.w.place.array.set([r.x, r.y, r.r / 0.9, r.width], i * 4); this.w.tint.array.set([...r.color, r.alpha * f], i * 4); });
-    for (const k in this.w) flush(this.w[k], this.ripples.length); this.waves.geometry.instanceCount = this.ripples.length; this.waves.visible = this.ripples.length > 0;
+    for (const k in this.w) flush(this.w[k], this.ripples.length); this.waves.geometry.instanceCount = this.ripples.length;
   }
   dispose() { for (const m of [this.sprites, this.solid, this.waves]) { m.geometry.dispose(); m.material.dispose(); } }
 }

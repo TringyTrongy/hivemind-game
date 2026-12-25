@@ -72,7 +72,7 @@ export class People {
     this.tex = new THREE.DataTexture(this.data, COLS, ROWS, THREE.RGBAFormat, THREE.FloatType);
     this.material = new THREE.ShaderMaterial({ uniforms: { ...shared.uniforms, uBones: { value: this.tex } }, vertexShader: VERT, fragmentShader: FRAG });
   }
-  setLevel() { this.puppets.clear(); }
+  setLevel(sim) { this.puppets.clear(); for (const h of sim.humans) this.meshFor(KINDS[h.kind] ? h.kind : 'hand'); } // model and compile before play, not during
 
   meshFor(kind) {
     let m = this.kinds.get(kind); if (m) return m;
@@ -108,7 +108,6 @@ export class People {
       const m = this.meshFor(KINDS[h.kind] ? h.kind : 'hand'), g = m.geometry; g.attributes.aRow.array[g.instanceCount++] = row++; g.attributes.aRow.needsUpdate = true;
       this.lamp(h, p);
     }
-    for (const m of this.kinds.values()) m.visible = m.geometry.instanceCount > 0;
     this.tex.needsUpdate = true;
   }
 
@@ -128,7 +127,7 @@ export class People {
     if (!h.lampOn || h.gone) return;
     const s = h.kind === 'suit', aiming = h.pose === 'aim' || h.pose === 'shoot', a = aiming ? h.aim : (h.face > 0 ? 0.16 : Math.PI - 0.16) + 0.10 * Math.sin(this.shared.uniforms.uTime.value * 0.7 + p.seed * 20);
     const [x, y] = p.placed ? this.point(h, p, B.HEAD, s ? 0.22 : 0.18, s ? 2.27 : 1.695, 0) : [h.x, h.y - h.h];
-    this.shared.addLight({ x, y, color: h.host ? [0.35, 0.85, 1] : s ? [1, 0.80, 0.5] : [1, 0.92, 0.74], r: s ? 11 : 9, cone: 0.42, aim: a, intensity: s ? 1.5 : 1.0, soft: 0.12, z: 0.7, bodies: false });
+    this.shared.addLight({ x, y, color: h.host && !h.diver ? [0.35, 0.85, 1] : s ? [1, 0.80, 0.5] : [1, 0.92, 0.74], r: s ? 11 : 9, cone: 0.42, aim: a, intensity: s ? 1.5 : 1.0, soft: 0.12, z: 0.7, bodies: false });
   }
 
   dispose() { this.tex.dispose(); this.material.dispose(); for (const m of this.kinds.values()) m.geometry.dispose(); }

@@ -82,7 +82,7 @@ export class Effects {
     if (random() < 0.35) this.smoke(e.x + cos(a) * len * 0.8, e.y + sin(a) * len * 0.8, 1, 0.5, 0.35, SMOKE, 0.4, 1.2, { grav: -3 }); if (random() < 0.4) this.sparks(e.x, e.y, 2, 9, a, 0.5, HOT, 0.4);
     this.blink(e.x + cos(a) * len * 0.45, e.y + sin(a) * len * 0.45, [1, 0.52, 0.18], 7, rr(1.4, 2.0), 0.12);
   }
-  on_hum(e) { this.s.ripple(e.x, e.y, 0.5, 13, 0.7, [0.05, 0.20, 0.25], 1, 1.1); this.s.ripple(e.x, e.y, 0.2, 10.5, 0.5, [0.08, 0.05, 0.18], 0.8, 1.1); this.motes(e.x, e.y, 10, 3, CYAN, 1, { spread: 0.8 }); }
+  on_hum(e) { this.s.ripple(e.x, e.y, 0.5, 13, 0.7, [0.02, 0.06, 0.08], 0.8, 0.7); this.motes(e.x, e.y, 12, 3, CYAN, 1, { spread: 0.8 }); } // the great ring is drawn in post
   on_shed(e) { this.jelly(e.x, e.y, 10, 3); this.motes(e.x, e.y, 6, 2, CYAN); }
   on_pickup(e) { this.motes(e.x, e.y, 12, 3, e.kind === 'memory' ? [1, 0.8, 0.45] : CYAN, 1.4); this.blink(e.x, e.y, e.kind === 'memory' ? [1, 0.75, 0.4] : CYAN, 4, 1, 0.5); }
   on_thread_in(e) { this.motes(e.x, e.y, 18, 2.5, VIOLET, 1.4); this.s.ripple(e.x, e.y, 0.1, 5, 0.35, [0.2, 0.12, 0.4], 1, 0.5); this.blink(e.x, e.y, VIOLET, 5, 1.8, 0.5); }
@@ -106,7 +106,7 @@ export class Effects {
       else if (z.type === 'spark') { if (random() < 0.45) { this.sparks(z.x, z.y, 7, 6, Math.atan2(dy, dx), 1.5, [0.7, 0.85, 1], 0.45); this.blink(z.x + dx * 0.5, z.y + dy * 0.5, [0.6, 0.8, 1], 5, 1.6, 0.09); } }
     }
     this.fizz = this.fizz.filter((f) => { f.t -= 1 / 30; if (random() < 0.035) { this.sparks(f.x, f.y, 5, 3, PI / 2, 1.4); this.blink(f.x, f.y, [0.8, 0.85, 1], 3, 0.8, 0.07); } return f.t > 0; });
-    if (cr?.alive) {
+    if (cr?.alive && !cr.hidden) {
       if (cr.surge > 0) { this.jelly(cr.x, cr.y, 1, 2); for (let i = 0; i < 3; i++) s.add(SPR.GLOW, cr.x + rr(-0.5, 0.5), cr.y + rr(-0.5, 0.5), cr.vx * 0.1, cr.vy * 0.1, rr(0.06, 0.16), rr(0.25, 0.5), CYAN, 0.45, { drag: 3, fade: 1 }); }
       else if (cr.inWater) { if (random() < 0.05 + min(0.5, cr.speed * 0.05)) this.bubbles(cr.x, cr.y, 1, 0.6); }
       else if (random() < 0.03 + cr.speed * 0.012) { const n = cr.nodes[Math.floor(random() * cr.nodes.length)]; s.add(SPR.DROP, n.x, n.y + n.r * 0.8, 0, 0.3, rr(0.02, 0.035), 0.8, [0.6, 0.85, 0.95], 0.9, { grav: 14, stretch: 0.12, fade: 0.2 }); }
@@ -131,6 +131,15 @@ export class Effects {
       else if (p.kind === 'memory') { const b = 0.8 + 0.2 * sin(t * 2); s.now(SPR.GLOW, p.x, p.y, 0.6, 1, 0.70, 0.34, 0.25 * b, 0, 1, seed, -0.05); if (sin(t * 1.3 + seed * 9) > 0.9) s.now(SPR.STAR, p.x + 0.1, p.y - 0.08, 0.25, 1, 0.85, 0.6, 0.8); this.shared.addLight({ x: p.x, y: p.y, color: [1, 0.72, 0.4], r: 2.6, intensity: 0.5 * b }); }
     });
     for (const h of sim.humans) if (!h.gone) this.sign(h, t);
+    this.feelers(sim, t);
+  }
+
+  // What the next grab would take: a few cold motes circle it.
+  feelers(sim, t) {
+    const g = sim.aimAt?.grab, cr = sim.creature; if (!g || !cr.alive || cr.grab || cr.eating || sim.control.mode !== 'body') { this.want = null; return; }
+    if (this.want?.id !== g.id) this.want = { id: g.id, a: 0 }; this.want.a = min(1, this.want.a + this.dt * 5);
+    const o = sim.byId(g.id), w = max(0.26, (o?.w || 0.4) * 0.6), h = g.kind === 'human' ? 0.75 : max(0.24, (o?.h || 0.4) * 0.6), y = g.kind === 'human' && o ? o.y - o.h / 2 : g.y;
+    for (let i = 0; i < 5; i++) { const a = t * 1.8 + i * 1.257; this.s.now(SPR.GLOW, g.x + cos(a) * w, y + sin(a * 1.0 + 0.6) * h, 0.055, ...CYAN, 0.55 * this.want.a * (0.55 + 0.45 * sin(a)), 0, 1, 0, 0.2 + 0.4 * sin(a)); }
   }
 
   // Alarm without icons. Uneasy: a dull ember that rises and fades. Searching: it swings from side to side. Alarmed: a red-white spike.
