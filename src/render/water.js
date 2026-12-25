@@ -24,7 +24,7 @@ export class Water {
         uniforms: { ...mats.uniforms, ...u, uIndex: { value: i } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
         vertexShader: POOL_GLSL + RIPPLE + /* glsl */ `uniform int uIndex; uniform float uTime; varying vec3 vP; varying float vSlope;
         void main() { vec4 q = uPools[uIndex]; float x = mix(q.x, q.z, uv.x), z = mix(-2.6, 0.885, 1.0 - uv.y), y = waveAt(uIndex, x) + ripple(x, z, uTime); vSlope = (waveAt(uIndex, x + 0.1) + ripple(x + 0.1, z, uTime) - y) * 10.0; vP = vec3(x, -q.y + y, z); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`,
-        fragmentShader: LIGHT_GLSL + SCENE_GLSL + NOISE_GLSL + /* glsl */ `uniform float uTime, uChurn[${POOLS}]; uniform int uIndex; uniform mat4 projectionMatrix; varying vec3 vP; varying float vSlope;
+        fragmentShader: LIGHT_GLSL + SCENE_GLSL + NOISE_GLSL + /* glsl */ `uniform float uTime, uCheap, uChurn[${POOLS}]; uniform int uIndex; uniform mat4 projectionMatrix; varying vec3 vP; varying float vSlope;
         void main() {
           vec2 w = vec2(vP.x, -vP.y); vec3 v = normalize(cameraPosition - vP); float a = vnoise(vP.xz * vec2(2.2, 3.4) + vec2(uTime * 0.5, uTime * 0.2)), b = vnoise(vP.xz * vec2(5.0, 9.0) - uTime * 0.7);
           vec3 n = normalize(vec3(-vSlope * 0.6 + (a - 0.5) * 0.35, 1.0, (b - 0.5) * 0.3)); float above = step(0.0, v.y); if (above < 0.5) n = -n;
@@ -33,7 +33,7 @@ export class Water {
           vec3 l = texture2D(uLightColor, lightUv(w - vec2(0.0, 0.35 * (above * 2.0 - 1.0)))).rgb, d = texture2D(uLightDir, lightUv(w - vec2(0.0, 0.35))).rgb; vec3 h = normalize(normalize(d + vec3(0.0, 0.0, 1e-3)) + v);
           float glint = pow(max(dot(n, h), 0.0), 60.0) * 2.2 + pow(max(dot(n, h), 0.0), 9.0) * 0.12;
           vec3 c = sceneAt(uv) * f * 1.1 + l * glint + (l + uAmbient * 2.0) * vec3(0.012, 0.05, 0.055);
-          float wild = uChurn[uIndex], froth = wild > 0.01 ? smoothstep(0.75 - 0.4 * wild, 1.0, a * 0.55 + b * 0.45 + 0.25 * vnoise(vP.xz * vec2(11.0, 15.0) + uTime * 3.0)) * wild : 0.0; c = mix(c, (l * 0.8 + 0.03) * vec3(0.85, 1.0, 1.0), froth);
+          c += uCheap * l * f * 0.14; float wild = uChurn[uIndex], froth = wild > 0.01 ? smoothstep(0.75 - 0.4 * wild, 1.0, a * 0.55 + b * 0.45 + 0.25 * vnoise(vP.xz * vec2(11.0, 15.0) + uTime * 3.0)) * wild : 0.0; c = mix(c, (l * 0.8 + 0.03) * vec3(0.85, 1.0, 1.0), froth);
           float alpha = mix(0.72, 0.5, above) + 0.2 * f + froth * 0.4; gl_FragColor = vec4(c, alpha);
         }`,
       }));

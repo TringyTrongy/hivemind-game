@@ -130,6 +130,7 @@ const material = (vertexShader, fragmentShader, uniforms, src, dst) => new THREE
 });
 const target = (w, h, more) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, generateMipmaps: false, ...more });
 
+const hyp = (x, y) => Math.sqrt(x * x + y * y); // Math.hypot is slow and leaves garbage
 const hashId = (id) => { let h = 7; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return (h % 997) / 997; };
 
 // Draws every light, with 2D shadows, into two small textures that all materials sample.
@@ -203,7 +204,7 @@ export class LightField {
   castBodies(row, x, y, r, bodies) {
     const p = this.polarData, base = row * RAYS * 2;
     for (const b of bodies) {
-      const dx = b.x - x, dy = b.y - y, d = Math.hypot(dx, dy);
+      const dx = b.x - x, dy = b.y - y, d = hyp(dx, dy);
       if (d > r || d < b.r * 1.6) continue;
       const a = Math.atan2(dy, dx) / TAU * RAYS, half = Math.max(1, Math.asin(Math.min(1, b.r / d)) / TAU * RAYS);
       for (let i = Math.floor(a - half); i <= a + half; i++) { const k = base + (((i % RAYS) + RAYS) % RAYS) * 2 + 1; if (p[k] > d) p[k] = d; }
@@ -265,7 +266,7 @@ export class LightField {
     if (l.shadow === false || row >= ROWS) return -1;
     let ray = l.key && this.cache.get(l.key);
     if (!ray || ray.x !== l.x || ray.y !== l.y) {
-      ray = this.cast(l.x, l.y, l.r, l.key ? new Float32Array(RAYS) : this.scratch, l.key ? 1 : 2);
+      ray = this.cast(l.x, l.y, l.r, l.key ? ray || new Float32Array(RAYS) : this.scratch, l.key ? 1 : 2); this.casts++;
       if (l.key) { ray.x = l.x; ray.y = l.y; this.cache.set(l.key, ray); }
     }
     const p = this.polarData, base = row * RAYS * 2;
@@ -280,13 +281,13 @@ export class LightField {
     const d = this.density, rect = [Math.floor((view.x - this.rt.width / d / 2) * d) / d, Math.floor((view.y - this.rt.height / d / 2) * d) / d, this.rt.width / d, this.rt.height / d];
     u.uLightRect.value.set(...rect);
     const list = this.collect(sim, dt, rect), bodies = this.bodies(sim), { pos, col, cone, more } = this.attr;
-    let rows = 0;
-    list.forEach((l, i) => {
-      const k = l.intensity ?? 1, half = l.cone || 0, row = this.shadowRow(l, rows, bodies);
+    let rows = 0; this.casts = 0;
+    for (let i = 0; i < list.length; i++) {
+      const l = list[i], j = i * 4, k = l.intensity ?? 1, half = l.cone || 0, row = this.shadowRow(l, rows, bodies);
       if (row >= 0) rows++;
-      pos.set([l.x, l.y, l.z ?? 0.9, l.r], i * 4); col.set([l.color[0] * k, l.color[1] * k, l.color[2] * k, l.soft ?? 0.2], i * 4);
-      cone.set(half ? [Math.cos(l.aim || 0), Math.sin(l.aim || 0), Math.cos(half * 1.12), Math.cos(half * 0.62)] : [1, 0, -2, -2], i * 4); more.set([row, l.spin || 0, 0, 0], i * 4);
-    });
+      pos[j] = l.x; pos[j + 1] = l.y; pos[j + 2] = l.z ?? 0.9; pos[j + 3] = l.r; col[j] = l.color[0] * k; col[j + 1] = l.color[1] * k; col[j + 2] = l.color[2] * k; col[j + 3] = l.soft ?? 0.2;
+      cone[j] = half ? Math.cos(l.aim || 0) : 1; cone[j + 1] = half ? Math.sin(l.aim || 0) : 0; cone[j + 2] = half ? Math.cos(half * 1.12) : -2; cone[j + 3] = half ? Math.cos(half * 0.62) : -2; more[j] = row; more[j + 1] = l.spin || 0;
+    }
     if (rows) this.polar.needsUpdate = true;
     this.draw(sim, list.length, rect);
     this.count = list.length;

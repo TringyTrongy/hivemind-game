@@ -16,6 +16,7 @@ export function lightHue(h, out = [0, 0, 0]) {
 }
 // Ropes have few points: easing them toward their neighbours hides the corners.
 const ease = (p, i, n) => (i <= 0 || i >= n - 1 ? p[i * 2] : p[i * 2] * 0.5 + (p[i * 2 - 2] + p[i * 2 + 2]) * 0.25), easeY = (p, i, n) => (i <= 0 || i >= n - 1 ? p[i * 2 + 1] : p[i * 2 + 1] * 0.5 + (p[i * 2 - 1] + p[i * 2 + 3]) * 0.25);
+const hyp = (x, y) => Math.sqrt(x * x + y * y); // Math.hypot is slow and leaves garbage
 const rnd = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 
 export class CreatureView {
@@ -66,7 +67,7 @@ export class CreatureView {
   attend(sim, cr, dt) {
     let ax = cr.ax, ay = cr.ay;
     if (ax === undefined) { const c = sim.camera; ax = cr.x + (c.x - cr.x - cr.vx * 0.16) * 8; ay = cr.y + (c.y - cr.y - cr.vy * 0.1) * 8; }
-    let dx = ax - cr.x + cr.vx * 0.15, dy = ay - cr.y + cr.vy * 0.15; const d = Math.hypot(dx, dy) || 1, k = damp(7, dt), m = Math.min(1, d / 1.5);
+    let dx = ax - cr.x + cr.vx * 0.15, dy = ay - cr.y + cr.vy * 0.15; const d = hyp(dx, dy) || 1, k = damp(7, dt), m = Math.min(1, d / 1.5);
     this.lead.x += ((dx / d) * m - this.lead.x) * k; this.lead.y += ((dy / d) * m - this.lead.y) * k;
   }
 
@@ -87,7 +88,7 @@ export class CreatureView {
       const tx = node.x + Math.cos(a) * node.r * 0.4 + this.lead.x * 0.05, ty = node.y + Math.sin(a) * node.r * 0.4 + this.lead.y * 0.05;
       const l = list[i] || (list[i] = { x: tx, y: ty, on: this.t < 0.2 ? 1 : 0, flare: this.t < 0.2 ? 0 : 1, seed: src.seed, rgb: lightHue(src.hue) });
       if (l.seed !== src.seed) { l.seed = src.seed; l.rgb = lightHue(src.hue); }
-      l.x += (tx - l.x) * k; l.y += (ty - l.y) * k; if (Math.hypot(tx - l.x, ty - l.y) > 1.5) { l.x = tx; l.y = ty; }
+      l.x += (tx - l.x) * k; l.y += (ty - l.y) * k; if (hyp(tx - l.x, ty - l.y) > 1.5) { l.x = tx; l.y = ty; }
       l.on = Math.min(1, l.on + dt * 2.5); l.flare = Math.max(0, l.flare - dt * 0.9);
       const beat = Math.sin(this.t * (0.9 + src.seed * 0.7) + src.seed * 40);
       l.power = (l.on * (0.72 + 0.28 * beat * Math.abs(beat)) + l.flare * 2.2) * (1 + 0.7 * this.veil);
@@ -102,7 +103,7 @@ export class CreatureView {
     for (let i = 0; i < list.length; i++) {
       const td = list[i], arm = this.arms[i], root = nodes[td.node % nodes.length], held = td.state !== 'slack';
       if (arm.node !== td.node) { arm.node = td.node; }
-      const d = Math.hypot(td.x - root.x, td.y - root.y);
+      const d = hyp(td.x - root.x, td.y - root.y);
       arm.grip = td.state === 'grip' ? Math.min(1, arm.grip + STEP * 9) : Math.max(0, arm.grip - STEP * 7);
       const slackLen = wet ? 1.5 + arm.seed * 1.6 : 0.9 + arm.seed * 1.1;
       const load = clamp(cr.speed / 5, 0, 1);
@@ -112,10 +113,10 @@ export class CreatureView {
     this.stepHairs(cr, t, wet);
     this.stepVeils(cr, t);
     if (cr.grab) {
-      const g = cr.grab, r = nodes[0], d = Math.hypot(g.x - r.x, g.y - r.y);
+      const g = cr.grab, r = nodes[0], d = hyp(g.x - r.x, g.y - r.y);
       this.grabRope.step(r.x, r.y, g.x, g.y, true, d * 1.05 + 0.1, 0, 8, 0.94, t, 30, 0.4, 7);
     } else this.grabRope.fresh = true;
-    for (const th of this.threads.values()) if (th.live) th.rope.step(th.x0, th.y0, th.x1, th.y1, true, Math.hypot(th.x1 - th.x0, th.y1 - th.y0) * 1.04 + 0.1, 0, 2, 0.93, t, 26, th.seed, 5);
+    for (const th of this.threads.values()) if (th.live) th.rope.step(th.x0, th.y0, th.x1, th.y1, true, hyp(th.x1 - th.x0, th.y1 - th.y0) * 1.04 + 0.1, 0, 2, 0.93, t, 26, th.seed, 5);
   }
 
   // Fine hairs around the rim. They bristle outward at rest, stream behind in motion, reach toward the aim.
@@ -125,7 +126,7 @@ export class CreatureView {
     this.hairs.length = want;
     let cx = 0, cy = 0; for (const n of nodes) { cx += n.x; cy += n.y; } cx /= nodes.length; cy /= nodes.length;
     for (const h of this.hairs) {
-      const n = nodes[(h.k * 5 + 1) % nodes.length], ox = n.x - cx, oy = n.y - cy, base = Math.atan2(oy, ox), spin = (h.seed - 0.5) * 2.4, a = Math.hypot(ox, oy) > 0.12 ? base + spin : h.a;
+      const n = nodes[(h.k * 5 + 1) % nodes.length], ox = n.x - cx, oy = n.y - cy, base = Math.atan2(oy, ox), spin = (h.seed - 0.5) * 2.4, a = hyp(ox, oy) > 0.12 ? base + spin : h.a;
       let dx = Math.cos(a), dy = Math.sin(a);
       dx += this.lead.x * 0.35; dy += this.lead.y * 0.35;
       const x0 = n.x + dx * n.r * 0.55, y0 = n.y + dy * n.r * 0.55, len = (h.long ? 1.0 : 0.42 + 0.35 * h.seed) * (wet ? 1.7 : 1) * (0.8 + cr.mass * 0.03);
@@ -207,7 +208,7 @@ export class CreatureView {
       const o = this.front.add(ROPE, RIBBON.THREAD, th.seed, k < 1 ? 1.2 : 0.4, alpha, VIOLET, WHITE); if (o < 0) return;
       const p = th.rope.p, d = this.front.data; for (let i = 0; i < ROPE; i++) { d[o + i * 4] = ease(p, i, ROPE); d[o + i * 4 + 1] = easeY(p, i, ROPE); d[o + i * 4 + 2] = 0.8; d[o + i * 4 + 3] = 0.11 + (k < 1 ? 0.05 : 0); }
       if (k < 1) for (const s of [-1, 1]) { // two more wind round it while it feels its way
-        const q = this.front.add(ROPE, RIBBON.THREAD, th.seed + s * 0.2, 0.6, alpha * 0.6, VIOLET, WHITE); if (q < 0) break; const nx = th.y0 - th.y1, ny = th.x1 - th.x0, l = Math.hypot(nx, ny) || 1;
+        const q = this.front.add(ROPE, RIBBON.THREAD, th.seed + s * 0.2, 0.6, alpha * 0.6, VIOLET, WHITE); if (q < 0) break; const nx = th.y0 - th.y1, ny = th.x1 - th.x0, l = hyp(nx, ny) || 1;
         for (let i = 0; i < ROPE; i++) { const f = i / (ROPE - 1), w = Math.sin(f * 15 - this.t * 11) * s * 0.24 * Math.sin(f * Math.PI); d[q + i * 4] = p[i * 2] + (nx / l) * w; d[q + i * 4 + 1] = p[i * 2 + 1] + (ny / l) * w; d[q + i * 4 + 2] = 0.8; d[q + i * 4 + 3] = 0.06; }
       }
       if (k < 1) this.shared.addLight({ x: p[ROPE * 2 - 2], y: p[ROPE * 2 - 1], color: VIOLET, r: 2.2, intensity: 0.7 });
@@ -220,7 +221,7 @@ export class CreatureView {
   drawGrab(sim, cr) {
     const g = cr.grab; if (!g || this.grabRope.fresh) return;
     const p = this.grabRope.p, target = g.id ? sim.byId(g.id) : null, coil = target && (g.kind === 'human' || g.kind === 'prop'), o = this.front.add(16, RIBBON.FLESH, 0.37, 0.8, 1, FLESH, FLESH_CORE); if (o < 0) return;
-    const d = this.front.data, thick = 0.13 + cr.mass * 0.006, K = coil ? 8 : 15, wide = !coil ? 0 : g.kind === 'human' ? 0.27 : Math.max(target.w, target.h) * 0.5, span = Math.hypot(g.x - p[0], g.y - p[1]), last = (ROPE - 1) * (1 - Math.min(0.5, wide / Math.max(span, 0.1)));
+    const d = this.front.data, thick = 0.13 + cr.mass * 0.006, K = coil ? 8 : 15, wide = !coil ? 0 : g.kind === 'human' ? 0.27 : Math.max(target.w, target.h) * 0.5, span = hyp(g.x - p[0], g.y - p[1]), last = (ROPE - 1) * (1 - Math.min(0.5, wide / Math.max(span, 0.1)));
     for (let k = 0; k <= K; k++) { const f = (k / K) * last, i = Math.min(Math.floor(f), ROPE - 2), t = f - i, j = o + k * 4; d[j] = lerp(ease(p, i, ROPE), ease(p, i + 1, ROPE), t); d[j + 1] = lerp(easeY(p, i, ROPE), easeY(p, i + 1, ROPE), t); d[j + 2] = 0.45; d[j + 3] = thick * (1 - 0.35 * (k / K)) + (coil ? 0 : 0.1 * Math.exp(-((1 - k / K) ** 2) * 90)); }
     if (!coil) return;
     // Wind the last stretch around whatever it holds.
@@ -239,7 +240,7 @@ export class CreatureView {
     });
     // Stray lobes stay joined by a neck of flesh.
     if (cr.alive !== false) for (let i = 1; i < nodes.length; i++) {
-      const n = nodes[i]; let near = null, bd = 9; for (let j = 0; j < i; j++) { const d = Math.hypot(nodes[j].x - n.x, nodes[j].y - n.y); if (d < bd) { bd = d; near = nodes[j]; } }
+      const n = nodes[i]; let near = null, bd = 9; for (let j = 0; j < i; j++) { const d = hyp(nodes[j].x - n.x, nodes[j].y - n.y); if (d < bd) { bd = d; near = nodes[j]; } }
       if (near && bd > (n.r + near.r) * 0.95) for (let k = 1; k < 3; k++) put(lerp(n.x, near.x, k / 3), lerp(n.y, near.y, k / 3), Math.min(n.r, near.r) * 0.62, rnd(i + k * 0.31), near.x, near.y, 0);
     }
     const h = nodes[0]; u.uGulp.value.set(0, 0, 0, 0);

@@ -24,7 +24,7 @@ export class WetFloor {
         gl_FragColor = vec4((c * 1.15 + l * 0.05 * b.g) * f * pool, pool * (0.35 + 0.45 * f));
       }`,
     }));
-    this.mesh.visible = floors.length > 0; this.mesh.frustumCulled = false; this.mesh.renderOrder = -2;
+    this.mesh.visible = this.any = floors.length > 0; this.mesh.frustumCulled = false; this.mesh.renderOrder = -2;
   }
 }
 

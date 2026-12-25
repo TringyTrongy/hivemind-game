@@ -48,6 +48,7 @@ export class World {
   frame(sim, events, dt, view) {
     const { shared } = this, add = shared.addLight, t = sim.t;
     const cr = sim.creature; this.mats.own.uBody.value.set(cr.x, cr.y, cr.hidden || !cr.alive ? 0 : 1 - (cr.dim || 0), 0);
+    this.floor.mesh.visible = this.floor.any && shared.quality > 0; // puddles mirror the copy of the picture, which quality 0 does without
     this.lamps.list = sim.lamps;
     this.sway[0] = this.calm * (Math.sin(t * 0.43) * 0.55 + Math.sin(t * 0.27 + 1) * 0.3); this.sway[1] = this.calm * Math.sin(t * 0.61) * 0.16;
     this.doors.frame(events, dt); this.devices.frame(shared, dt); this.hazards.frame(shared, dt); this.movers.frame(); this.nests.frame(); this.exits.frame(shared);

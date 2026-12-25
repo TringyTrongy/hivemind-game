@@ -92,8 +92,8 @@ export class Props {
     return out;
   }
   sync(sim) {
-    const items = this.list(sim); let key = ''; for (const p of items) key += (p.kind || 'rov') + p.id + ',';
-    if (key === this.key) return items; this.key = key; this.clear(); if (!items.length) return items;
+    const items = this.list(sim), was = this.key; let same = !!was && was.length === items.length; for (let i = 0; same && i < items.length; i++) same = was[i] === items[i].id;
+    if (same) return items; this.key = items.map((p) => p.id); this.clear(); if (!items.length) return items;
     const pos = [], nor = [], col = [], mat = [], own = [], idx = [];
     items.forEach((p, row) => { const g = model(this.kindOf(p)), base = pos.length / 3; pos.push(...g.pos); nor.push(...g.nor); col.push(...g.col); mat.push(...g.mat); for (let i = 3; i < g.bone.length; i += 4) own.push(row, g.bone[i]); for (const i of g.idx) idx.push(i + base); });
     const geo = new THREE.BufferGeometry(), put = (n, a, k) => geo.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); put('position', pos, 3); put('normal', nor, 3); put('aCol', col, 3); put('aMat', mat, 4); put('aOwn', own, 2); geo.setIndex(idx);

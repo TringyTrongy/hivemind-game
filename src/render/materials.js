@@ -198,7 +198,7 @@ void main() {
       if (edge < 0.34) { s = edge < 0.04 ? 0.52 : 0.27 + 0.1 * b.g; if (hole < 1.0) s = 0.06 + 0.1 * hole; else if (hole < 1.18) s += 0.14; } else s *= mix(0.55, 1.0, smoothstep(0.34, 0.75, edge));
       s = mix(s, s * 0.55, smoothstep(0.4, 0.75, big.r + 0.25 * a.b)); // damp and old rust
       col += far * s * smoothstep(0.62, 0.75, d) * mix(1.0, 0.5, smoothstep(1.5, 7.0, d)) * 2.1;
-    } else col += far * (0.3 + 0.5 * a.r) * smoothstep(0.62, 0.75, d) * 1.6;
+    } else { vec2 h = abs(fract(w * vec2(0.25, 0.3333)) - 0.5) * vec2(4.0, 3.0); col += far * (0.22 + 0.4 * a.r) * (0.75 + 0.5 * smoothstep(0.3, 0.26, 0.5 * min(4.0 - 2.0 * h.x, 3.0 - 2.0 * h.y))) * smoothstep(0.62, 0.75, d); }
     col += vec3(0.014, 0.021, 0.028) * lip * (0.6 + 0.6 * a.r);  // a faint cool line, so ledges read even in the dark
   }
   if (info.g < 14.0) { vec3 q; float k = growth(w, vP.xy, info.g + d * 1.6, q); col = mix(col, col * 0.4, k) + q * exp(-d * 2.4) * 0.9; }

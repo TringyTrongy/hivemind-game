@@ -16,6 +16,7 @@ export const BODY_FRAG = /* glsl */ `
 precision highp float;
 ${LIGHT_GLSL}
 uniform sampler2D uScene;
+uniform float uCheap;
 uniform float uTime;
 uniform vec4 uLobe[${MAX_LOBES}];   // x, y, radius, seed
 uniform vec4 uCord[${MAX_LOBES}];   // the lobe it hangs from (x, y), strength, seed
@@ -88,8 +89,11 @@ void main() {
   // What is behind it, bent and tinted. The mantle is nearly clear, the inner mass is ink.
   vec2 uv = vClip.xy / vClip.w * 0.5 + 0.5, bend = -vec2(n.x, n.y) * high * 0.7 * uToUv; float gulp = 0.0; // the flesh clears around someone who is going down
   if (uGulp.z > 0.0) { vec2 gd = (vWorld - uGulp.xy) * vec2(1.35, 0.75); gulp = exp(-dot(gd, gd) * 2.0) * uGulp.w; core *= 1.0 - 0.9 * gulp; bend *= 1.0 - 0.85 * gulp; }
-  vec3 back = vec3(texture2D(uScene, uv + bend * 0.88).r, texture2D(uScene, uv + bend).g, texture2D(uScene, uv + bend * 1.14).b);
+  vec3 back = vec3(0.0);   // without a copy of the picture it is blended over it instead of bending it
+  if (uCheap < 0.5) {
+  back = vec3(texture2D(uScene, uv + bend * 0.88).r, texture2D(uScene, uv + bend).g, texture2D(uScene, uv + bend * 1.14).b);
   back = mix(back, 0.25 * (texture2D(uScene, uv + bend + uToUv * vec2(0.07, 0.03)).rgb + texture2D(uScene, uv + bend + uToUv * vec2(-0.03, 0.07)).rgb + texture2D(uScene, uv + bend + uToUv * vec2(-0.07, -0.03)).rgb + texture2D(uScene, uv + bend + uToUv * vec2(0.03, -0.07)).rgb), 0.6 * inside * (1.0 - gulp));
+  }
   float dense = mix(1.0, 0.16, dim) * (1.0 - 0.75 * dying); dense *= 1.0 - 0.8 * gulp;
   vec3 through = exp(-dense * (high * vec3(3.0, 2.3, 1.9) + core * vec3(2.9, 2.6, 2.3)));
 
@@ -109,15 +113,15 @@ void main() {
   vec3 c = back * through + (1.0 - through) * flesh * lum * wrap * 1.35 * mix(1.0, 0.3, dim);
   c += haze * (0.10 + 0.42 * grain * grain + 0.30 * spots * core) * mix(0.30, 1.0, core) * smoothstep(0.0, 0.35, inside) * mix(1.0, 0.45, fibres) * 0.62;
   c += (lum * 0.13 * veil + haze * 0.55) * (lines + cords * 0.6 * fine) * mix(1.0, 0.4, dim);
-  c *= mix(0.66, 1.0, mix(1.0, crease, core));
-  c *= 1.0 - 0.62 * smoothstep(0.35, 1.0, 1.0 - facing) * (1.0 - dim);     // thick glass is darkest near its edge
+  float shade = mix(0.66, 1.0, mix(1.0, crease, core)) * (1.0 - 0.62 * smoothstep(0.35, 1.0, 1.0 - facing) * (1.0 - dim)), clear = dot(through, vec3(0.333)) * shade;
+  c *= shade;     // thick glass is darkest near its edge
   c += organ + gulp * vec3(0.10, 0.22, 0.26) * (0.5 + 0.9 * lines) * (0.4 + uGulp.z);
 
   // Wet: a hard glint from the light field, a dim mirror of the room, and a thin film that shifts colour.
   vec3 l = normalize(dirv + vec3(0.0, 0.0, 1e-3)), h = normalize(l + vec3(0.0, 0.0, 1.0));
   float focus = clamp(length(dirv) / max(dot(light, vec3(0.299, 0.587, 0.114)), 1e-4), 0.0, 1.0), nh = max(dot(n, h), 0.0);
   c += light * focus * (pow(nh, 160.0) * 1.5 + pow(nh, 20.0) * 0.07) * mix(1.0, smoothstep(0.0, 0.3, limb), 0.6);
-  c += texture2D(uScene, clamp(uv + vec2(n.x, n.y) * 0.9 * uToUv, 0.0, 1.0)).rgb * (0.010 + 0.20 * fres);
+  if (uCheap < 0.5) c += texture2D(uScene, clamp(uv + vec2(n.x, n.y) * 0.9 * uToUv, 0.0, 1.0)).rgb * (0.010 + 0.20 * fres);
   vec3 film = 0.5 + 0.5 * cos(6.283 * (vec3(0.02, 0.30, 0.56) + n.z * 1.25 + high * 1.3 + wa * 0.7 + uTime * 0.015));
   c += film * (fres * 0.34 + 0.012) * (light * 0.40 + haze * 0.34 + 0.005);
   // Combs: rows of tiny beating plates along the edge of every bell, that split light like a comb jelly's.
@@ -131,5 +135,5 @@ void main() {
   c += hurt * hurt * vec3(0.95, 0.75, 1.0) * (0.04 + 0.55 * limb + 0.7 * flick * lines + 0.08 * spots);
   c += surge * vec3(0.35, 0.8, 1.0) * (limb * 1.3 + lines * 0.5);
   float cover = smoothstep(0.0, max(fwidth(phi) * 1.5, 0.02), phi) * (1.0 - smoothstep(0.75, 1.0, dying));
-  gl_FragColor = vec4(c * cover + haze * 0.05 * (1.0 - cover), cover);
+  gl_FragColor = vec4(c * cover + haze * 0.05 * (1.0 - cover), cover * (1.0 - clear * uCheap));
 }`;

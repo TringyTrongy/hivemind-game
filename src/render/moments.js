@@ -26,19 +26,19 @@ void main() {
 // A sheet of water that leaves a hole at speed uJump.x and falls: between two parabolas until it meets the floor, then it runs.
 const GUSH_VERT = 'uniform vec4 uBox; varying vec2 vW; void main() { vW = mix(uBox.xy, uBox.zw, position.xy * 0.5 + 0.5); gl_Position = projectionMatrix * viewMatrix * vec4(vW.x, -vW.y, 0.42, 1.0); }';
 const GUSH_FRAG = LIGHT_GLSL + SCENE_GLSL + NOISE_GLSL + /* glsl */ `
-uniform vec4 uHole, uJump; uniform float uTime; varying vec2 vW;        // hole: x, top, bottom, side; jump: speed, floor y, age, strength
+uniform vec4 uHole, uJump; uniform float uTime, uCheap; varying vec2 vW;        // hole: x, top, bottom, side; jump: speed, floor y, age, strength
 void main() {
   float dx = (vW.x - uHole.x) * uHole.w, v = uJump.x, front = v * uJump.z * 1.25; if (dx < -0.1) discard;
-  float n = fbm(vec2(dx * 0.9 - uTime * v * 0.75, vW.y * 1.6 - uTime * 2.0)), n2 = fbm(vec2(dx * 2.6 - uTime * v * 1.7, vW.y * 4.2 + uTime));
-  float fall = 11.0 * dx * dx / (v * v), top = uHole.y + fall * 0.55 + (n - 0.5) * 0.9 * min(1.0, dx), bottom = min(uHole.z + fall * 1.25, uJump.y);
+  float fall = 11.0 * dx * dx / (v * v), row = vW.y - fall, n = fbm(vec2(dx * 0.55 - uTime * v * 0.55, row * 1.5)), n2 = fbm(vec2(dx * 0.9 - uTime * v * 0.9 + 7.0, row * 5.5 + n * 2.0));
+  float top = uHole.y + fall * 0.55 + (n - 0.5) * 0.9 * min(1.0, dx), bottom = min(uHole.z + fall * 1.25, uJump.y);
   // On the floor it runs on as a low, breaking wave.
   float reach = sqrt(max(0.0, uJump.y - uHole.z) / 13.7) * v, run = max(0.0, dx - reach), low = uJump.y - (0.25 + 1.5 * exp(-run * 0.30) + 0.5 * (n2 - 0.4)) * smoothstep(front, front - 3.0, dx);
   top = min(mix(top, low, smoothstep(0.0, 2.5, run)), uJump.y);
   float inside = smoothstep(0.0, 0.22, vW.y - top) * smoothstep(0.0, 0.12, bottom - vW.y + 0.1) * smoothstep(front, front - 1.2, dx + (n2 - 0.5) * 1.6), a = inside * uJump.w; if (a < 0.01) discard;
-  float rim = smoothstep(0.55, 0.0, vW.y - top) + 0.7 * smoothstep(0.5, 0.0, abs(vW.y - bottom)) * smoothstep(uJump.y - 1.6, uJump.y, vW.y), foam = smoothstep(0.42, 0.78, n2 * 0.75 + n * 0.35 + 0.42 * rim + 0.12 * smoothstep(front - 4.0, front, dx));
+  float rim = smoothstep(0.55, 0.0, vW.y - top) + 0.7 * smoothstep(0.5, 0.0, abs(vW.y - bottom)) * smoothstep(uJump.y - 1.6, uJump.y, vW.y), foam = smoothstep(0.52, 0.98, n2 * 0.75 + n * 0.30 + 0.45 * rim + 0.12 * smoothstep(front - 4.0, front, dx));
   vec2 uv = sceneUv(); vec3 back = sceneAt(uv + (vec2(n, n2) - 0.5) * 0.035), l = lightAt(vW); l = l / (1.0 + 0.35 * l);
-  vec3 c = back * vec3(0.42, 0.66, 0.68) + l * vec3(0.05, 0.13, 0.14) + (l * 0.85 + vec3(0.02, 0.035, 0.04)) * foam * vec3(0.80, 0.95, 0.98) + l * pow(n2, 5.0) * 2.5;
-  gl_FragColor = vec4(c * a, a);
+  vec3 c = back * vec3(0.34, 0.66, 0.68) + (l + uAmbient * 2.0) * vec3(0.05, 0.20, 0.21) * (0.6 + 0.8 * n) + (l * 0.85 + vec3(0.02, 0.035, 0.04)) * foam * vec3(0.72, 0.95, 0.96) + l * pow(n2, 5.0) * 2.5;
+  gl_FragColor = vec4(c * a, a * (1.0 - 0.5 * uCheap * (1.0 - foam)));
 }`;
 
 // What one deck does by itself. `m` offers rays(slot, ...), light(...), heel(angle).

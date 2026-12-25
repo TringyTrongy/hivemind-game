@@ -51,7 +51,7 @@ void main() {
   }
   c += edge * front * (l * vec3(0.5, 0.75, 0.75) + vec3(0.010, 0.022, 0.026));
   float swirl = texture2D(uGrunge, w * 0.045 + vec2(uTime * 0.008, uTime * 0.003)).r + texture2D(uGrunge, w * 0.11 - vec2(uTime * 0.013, -uTime * 0.004)).r * 0.6;
-  c += l * uHaze * (0.010 + 0.050 * smoothstep(0.35, 1.25, swirl)) * mix(0.35, 1.0, front);
+  c += l * uHaze * (0.010 + 0.050 * smoothstep(0.35, 1.25, swirl)) * mix(0.35, 1.0, front) * (1.0 - 0.65 * info.b * (1.0 - under));
   bloom /= 1.0 + 0.22 * max(bloom.r, max(bloom.g, bloom.b)); c += bloom * (0.55 + 0.25 * uMind);
   if (uHum.z < 5.0) {                                                               // the hum: a ring, then the shape of the ship
     float d = distance(w, uHum.xy), ring = uHum.z * ${HUM_SPEED}.0, since = uHum.z - d / ${HUM_SPEED}.0, live = smoothstep(4.6, 3.0, uHum.z) * step(0.0, since);
@@ -116,6 +116,7 @@ export class Post {
     this.fade = sim.status === 'dead' ? Math.min(1, this.fade + dt * 0.75) : Math.max(0, this.fade - dt * 1.6);
   }
 
+  scenes() { return [this.down.s, this.up.s, this.final.s, this.smooth.s]; }
   draw(pass, target) { this.gl.setRenderTarget(target); this.gl.render(pass.s, this.camera); }
 
   frame(sim, events, dt, view, image, off) {

@@ -51,7 +51,7 @@ export function buildHull(sim, theme, kit, rng) {
   const PAD = 14, solid = (c, r) => g.solid(c, r);
   runs(g.w + PAD * 2, g.h + PAD * 2, (i, j) => solid(i - PAD, j - PAD), (a, b, j) => { for (let x = a; x < b; x += 12) cuts.add(x - PAD, j - PAD, Math.min(12, b - x), 1, DEPTH.CUT); });
   sides(g, theme, kit, wetFloors, rock);
-  if (!rock) { frames(g, theme, kit, H); pipeRuns(g, theme, kit, rng); }
+  if (!rock) { frames(g, theme, kit, H); pipeRuns(g, theme, kit, rng); if (theme.beam) tall(sim, theme, kit, H); }
   platforms(g, theme, kit); ladders(g, theme, kit); narrow(g, theme, kit, cuts);
   return { walls, cuts, wetFloors, heights: H };
 }
@@ -95,6 +95,27 @@ function frames(g, theme, kit, H) {
     kit.use(c, a).paint(theme.rib, S.PAINT, 0.4, 0, (c * 0.37) % 1).box(c - 0.04, a, 0.08, b - a, -2.6, -2.38, 'tb').box(c - 0.15, a, 0.3, b - a, -2.38, -2.32, 'tb');
     if (bottom) for (const s of [-1, 1]) kit.slab([[c + s * 0.04, b - 0.42], [c + s * 0.42, b], [c + s * 0.04, b]], -2.6, -2.36);
     if (top) { for (const s of [-1, 1]) kit.slab([[c + s * 0.04, a + 0.5], [c + s * 0.5, a], [c + s * 0.04, a]], -2.6, -2.36); if (theme.beam) { kit.paint(theme.rib.map((v) => v * 0.8), S.PAINT, 0.35, 0, (c * 0.7) % 1).box(c - 0.04, a, 0.08, 0.2, -2.4, 0.88, 't').box(c - 0.13, a + 0.2, 0.26, 0.045, -2.4, 0.88); } }
+  });
+}
+
+// Tall rooms would be a sheet of bare wall. Girders run across them storey by storey, and trunks and pipes climb them where nothing else hangs.
+function tall(sim, theme, kit, H) {
+  const g = sim.grid, room = (c, r) => !g.solid(c, r) && g.backAt(c, r) === BACK.ROOM && g.at(c, r) !== TILE.NARROW, high = (c, r) => room(c, r) && H.down[r * g.w + c] + H.up[r * g.w + c] > 8, iron = theme.rib.map((v) => v * 0.85);
+  runs(g.w, g.h, (c, r) => high(c, r) && H.evened[r * g.w + c] % 4 === 0 && H.up[r * g.w + c] > 2, (a, b, r) => {
+    if (b - a < 3) return;
+    for (let x = a; x < b; x += 8) { const w = Math.min(8, b - x); kit.use(x, r).paint(iron, S.PAINT, 0.4, 0, (r * 0.31) % 1).box(x, r - 0.02, w, 0.05, -2.6, -2.16, 'lr').box(x, r + 0.03, w, 0.26, -2.6, -2.36, 'lr').box(x, r + 0.29, w, 0.05, -2.6, -2.16, 'lr'); }
+    for (let x = a + 0.5; x < b; x += 1) kit.use(x, r).box(x - 0.02, r + 0.03, 0.04, 0.26, -2.36, -2.2);
+  });
+  const taken = [...sim.deco, ...sim.devices, ...sim.nests].map((o) => [o.x - (o.w || 1) / 2 - 0.4, o.x + (o.w || 1) / 2 + 0.4, (o.bottom ?? o.y + 1) - (o.h || 2) - 0.6, (o.bottom ?? o.y + 1) + 0.3]), free = (x, X, y, Y) => !taken.some(([a, b, c, d]) => X > a && x < b && Y > c && y < d);
+  for (let c = 2; c < g.w - 2; c++) runs(g.h, 1, (r) => high(c, r) && high(c + 1, r), (a, b) => {
+    const pick = Math.abs(Math.sin(c * 12.9898 + a * 4.1) * 43758.5) % 1; if (b - a < 8 || pick > 0.24 || c % Math.max(1, theme.ribEvery) === 0 || (c + 1) % Math.max(1, theme.ribEvery) === 0) return;
+    const top = g.solid(c, a - 1) ? a : a + 1, X = c + 1;
+    if (pick < 0.12) { // a sheet-metal trunk with flanges and a grille at head height
+      if (!free(c + 0.5, c + 1.5, top, b)) return; const y1 = b - 2.6; kit.use(c, a).paint([0.2, 0.21, 0.2], S.STEEL, 0.45, 0, pick * 8).box(X - 0.42, top, 0.84, y1 - top, -2.58, -2.02); kit.paint(iron, S.PAINT, 0.4); for (let y = top + 1; y < y1; y += 2) kit.box(X - 0.47, y, 0.94, 0.07, -2.58, -1.97);
+      kit.paint([0.02, 0.02, 0.02], S.RUBBER); for (let i = 0; i < 5; i++) kit.box(X - 0.3, y1 - 0.62 + i * 0.1, 0.6, 0.05, -2.02, -2.01);
+    } else { // pipes of two sizes, clamped to the plate
+      if (!free(c + 0.4, c + 1.6, top, b)) return; const col = theme.pipes[Math.floor(pick * 90) % theme.pipes.length]; kit.use(c, a).paint(col, S.PAINT, 0.5, 0, pick * 5).cyl(X - 0.18, top, -2.36, 0.15, b - top, 'y', 0.15, 10, false).cyl(X + 0.2, top, -2.4, 0.08, b - top, 'y', 0.08, 8, false); kit.paint(DARK, S.STEEL, 0.4); for (let y = top + 1.3; y < b - 0.5; y += 2.6) kit.box(X - 0.4, y, 0.76, 0.09, -2.58, -2.16);
+    }
   });
 }
 

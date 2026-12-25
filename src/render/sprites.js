@@ -5,6 +5,7 @@ import { LIGHT_GLSL, NOISE_GLSL } from './glsl.js';
 export const SPR = { GLOW: 0, SPARK: 1, SMOKE: 2, BUBBLE: 3, SHARD: 4, JELLY: 5, STAR: 6, FLAME: 7, DROP: 8, EGG: 9 };
 const MAX = 2048, CHUNKS = 160, RIPPLES = 8;
 const BUDGET = [300, 700, 1200, 1800], CHUNK_BUDGET = [30, 70, 120, 160];
+const hyp = (x, y) => Math.sqrt(x * x + y * y); // Math.hypot is slow and leaves garbage
 const quad = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
 const inst = (g, name, n, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
 const flush = (a, count) => { a.clearUpdateRanges(); a.addUpdateRange(0, count * a.itemSize); a.needsUpdate = true; };
@@ -23,7 +24,7 @@ const SPRITE_FRAG = /* glsl */ `
 precision highp float;
 ${LIGHT_GLSL}
 ${NOISE_GLSL}
-uniform sampler2D uScene; uniform vec2 uResolution; uniform float uTime;
+uniform sampler2D uScene; uniform vec2 uResolution; uniform float uTime, uCheap;
 varying vec2 vUv, vWorld; varying vec4 vTint; varying vec4 vLook; varying float vAge;
 void main() {
   int kind = int(vLook.z + 0.5); float r = length(vUv), seed = vLook.w, a = vTint.a; vec3 c = vTint.rgb;
@@ -49,7 +50,7 @@ void main() {
   float z = sqrt(1.0 - q * q); vec2 uv = gl_FragCoord.xy / uResolution; vec3 back = texture2D(uScene, uv - vUv * (1.0 - z) * 0.03).rgb, l = lightAt(vWorld);
   float vein = pow(abs(cos(atan(vUv.y, vUv.x) * 4.0 + seed * 20.0 + r * 3.0)), 18.0) * smoothstep(0.1, 0.5, q), beat = 0.75 + 0.25 * sin(uTime * 1.6 + seed * 30.0), rim = pow(1.0 - z, 2.2), hi = pow(max(0.0, dot(normalize(vec3(vUv, z)), normalize(vec3(-0.35, 0.6, 0.75)))), 60.0);
   vec3 k = back * exp(-z * vec3(1.9, 1.1, 0.9)) + c * beat * (exp(-q * q * 22.0) * 2.0 + exp(-q * q * 3.0) * 0.28 + vein * 0.22) + rim * (l * vec3(0.5, 0.8, 0.9) + c * 0.35) + l * hi * 1.5;
-  gl_FragColor = vec4(k, 1.0) * a * smoothstep(1.0, 0.95, q);
+  gl_FragColor = vec4(k, 1.0 - 0.55 * uCheap) * a * smoothstep(1.0, 0.95, q);
 }`;
 
 const CHUNK_VERT = /* glsl */ `
@@ -126,7 +127,7 @@ export class Sprites {
     this.n = 0; const p = this.p;
     for (let i = 0; i < this.live; i++) {
       const j = i * 22, age = p[j + 17] / p[j + 16], f = p[j + 21], vis = age < 0.08 && p[j + 10] === SPR.SMOKE ? age / 0.08 : age > 1 - f ? (1 - age) / f : 1; let rot = p[j + 7], stretch = 1;
-      if (p[j + 9]) { const v = Math.hypot(p[j + 3], p[j + 4]); rot = Math.atan2(-p[j + 4], p[j + 3]); stretch = 1 + v * p[j + 9]; }
+      if (p[j + 9]) { const v = hyp(p[j + 3], p[j + 4]); rot = Math.atan2(-p[j + 4], p[j + 3]); stretch = 1 + v * p[j + 9]; }
       this.now(p[j + 10], p[j], p[j + 1], p[j + 5], p[j + 12], p[j + 13], p[j + 14], p[j + 15] * vis, rot, stretch, p[j + 11], p[j + 2], age);
     }
   }
@@ -141,7 +142,7 @@ export class Sprites {
     this.chunks.forEach((c, i) => { const s = Math.min(1, c.life * 2); this.c.place.array.set([c.x, c.y, c.z, s], i * 4); this.c.spin.array.set([-c.a, c.b, 0, 0], i * 4); this.c.size.array.set(c.size, i * 3); this.c.tint.array.set([c.color[0], c.color[1], c.color[2], c.metal], i * 4); });
     for (const k in this.c) flush(this.c[k], this.chunks.length); this.solid.geometry.instanceCount = this.chunks.length;
     this.ripples.forEach((r, i) => { const f = (1 - r.t / r.life) * Math.min(1, Math.max(0, r.r / r.width - 0.6)); this.w.place.array.set([r.x, r.y, r.r / 0.9, r.width], i * 4); this.w.tint.array.set([...r.color, r.alpha * f], i * 4); });
-    for (const k in this.w) flush(this.w[k], this.ripples.length); this.waves.geometry.instanceCount = this.ripples.length;
+    for (const k in this.w) flush(this.w[k], this.ripples.length); this.waves.geometry.instanceCount = this.shared.quality ? this.ripples.length : 0; // they bend the copy of the picture
   }
   dispose() { for (const m of [this.sprites, this.solid, this.waves]) { m.geometry.dispose(); m.material.dispose(); } }
 }
