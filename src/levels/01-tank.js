@@ -86,7 +86,7 @@ export default {
     // ---- cold store ----
     { type: 'nest', id: 'nest2', x: 103, y: 27.5 }, zone('zCold', 76, 29, 106, 37),
     lamp('coldA', 'tube', 82, 29.3, { r: 7, color: [0.6, 0.85, 1] }), lamp('coldB', 'tube', 97.5, 29.3, { r: 5.5, color: [0.6, 0.85, 1] }), lamp('coldC', 'cage', 108, 32.4, { r: 5 }),
-    human('coldTech', 'tech', 78.5, 37, { job: 'work', face: -1 }), human('coldGuard', 'guard', 92, 37, { job: 'patrol', patrol: ['cg1', 'cg2'] }), mark('cg1', 87.5, 36.5), mark('cg2', 104.5, 36.5),
+    human('coldTech', 'tech', 78.5, 37, { job: 'work', face: -1, pal: 'coldGuard' }), human('coldGuard', 'guard', 92, 37, { job: 'patrol', patrol: ['cg1', 'cg2'] }), mark('cg1', 87.5, 36.5), mark('cg2', 104.5, 36.5),
     prop('crate', 91, 37), prop('barrel', 81.5, 37), prop('crate', 98.6, 36), prop('fish', 88, 37), prop('barrel', 103.5, 37),
     deco('fridge', 77.5, 37, 2, 2), deco('shelf', 81.5, 37, 2, 3), deco('meat', 92, 30.8, 4, 2), deco('autopsy', 97, 36, 3, 1), deco('cylinders', 90.6, 37, 2, 2), deco('sign', 104, 31.8, 3, 1, { text: 'SAMPLES' }), deco('fan', 91.5, 32, 2, 2),
     // ---- under the deck ----
@@ -95,8 +95,8 @@ export default {
     // ---- sample hall ----
     { type: 'nest', id: 'nest3', x: 108.3, y: 36 }, zone('zHall', 110, 26, 131, 37), mark('mHall', 113, 35), mark('mTop', 115, 9),
     lamp('hallA', 'flood', 111.5, 31.4, { aim: 0.9, r: 12 }), lamp('hallB', 'cage', 130.6, 27, { r: 6.5 }), lamp('hallC', 'cage', 110.4, 20.4, { r: 6 }), lamp('hallD', 'tube', 125.5, 11.6, { r: 6.5 }), lamp('hallE', 'bulb', 118.5, 5.4, { r: 7 }),
-    human('packer', 'hand', 124, 32, { job: 'work', face: 1 }), human('hallGuard', 'guard', 114, 25, { job: 'patrol', patrol: ['hg1', 'hg2'] }), mark('hg1', 111.5, 24.5), mark('hg2', 124, 24.5),
-    human('labeller', 'tech', 126.5, 18, { job: 'work', face: 1 }), cast('yaw', 113.2, 11, { face: 1 }),
+    human('packer', 'hand', 124, 32, { job: 'carry', patrol: ['pk1', 'pk2'], face: 1 }), mark('pk1', 119, 31.5), mark('pk2', 128, 31.5), human('hallGuard', 'guard', 114, 25, { job: 'patrol', patrol: ['hg1', 'hg2'] }), mark('hg1', 111.5, 24.5), mark('hg2', 124, 24.5),
+    human('labeller', 'tech', 126.5, 18, { job: 'work', patrol: ['lb1', 'lb2'], face: 1 }), mark('lb1', 119, 17.5), mark('lb2', 126.5, 17.5), cast('yaw', 113.2, 11, { face: 1 }),
     prop('crate', 126, 32), prop('crate', 127.4, 32), prop('barrel', 119, 25), prop('crate', 121, 18), prop('monitor', 119, 11), prop('toolbox', 117.5, 32), prop('barrel', 114, 37), prop('crate', 124, 37), prop('crate', 125.2, 37),
     door('riserLow', 'grate', 131, 33, 132, 35), door('riserMid', 'grate', 131, 21, 132, 23), door('riserHigh', 'grate', 131, 13, 132, 15), door('riserTop', 'grate', 115, 4, 117, 5),
     device('lever', 'doorLever', 110.6, 9.4, 'door release', [['open', 'out']]), door('out', 'bulk', 108, 7, 109, 11),
@@ -124,8 +124,8 @@ export default {
     { when: 'zone:zLab', do: [['goal', 'mHatch'], ['wait', 6], ['say', 'tank.dark']] },
     { when: 'zone:zBooth', do: [['say', 'tank.listen'], ['wait', 6], ['intercom', 'pa.tank.3']] },
     { when: 'zone:zCold', do: [['goal', 'mHall'], ['wait', 3], ['intercom', 'pa.tank.4']] },
-    { when: 'zone:zHall', do: [['objective', 'obj.tank.door'], ['goal', 'mLever'], ['say', 'tank.guard'], ['music', 'tank.hall']] },
-    { when: 'open:out', do: [['intercom', 'pa.tank.5'], ['alarm', true], ['goal', 'mOut'], ['off', 'hallE'], ['music', 'calm']] },
+    { when: 'zone:zHall', do: [['objective', 'obj.tank.door'], ['goal', 'mLever'], ['say', 'tank.guard'], ['music', 'fight']] },
+    { when: 'open:out', do: [['intercom', 'pa.tank.5'], ['alarm', true], ['goal', 'mOut'], ['off', 'hallE'], ['music', 'breath']] },
     { when: 'zone:zLanding', do: [['alarm', false], ['wait', 1], ['say', 'tank.leave']] },
   ],
 };

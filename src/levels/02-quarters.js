@@ -63,7 +63,7 @@ export default {
     door('corrVentA', 'grate', 19, 19, 21, 20), door('corrVentB', 'grate', 41, 19, 43, 20), { type: 'nest', id: 'nest3', x: 53, y: 14.2 }, zone('zVents', 14, 13, 62, 17),
     deco('locker', 26, 24, 3, 2), deco('photos', 33, 22, 2, 1), deco('lifering', 37, 22), deco('hose', 23, 22), deco('sign', 12.4, 21.4, 3, 1, { text: 'BUNKS' }), deco('clock', 44, 21.6), deco('poster', 49.5, 22), deco('boots', 36, 24), deco('sign', 58, 22.6, 3, 1, { text: 'MESS' }), prop('crate', 9.2, 24), prop('bag', 31, 24), prop('bottle', 34.4, 24),
     // ---- bunks ----
-    door('bunkVent', 'grate', 24, 13, 26, 14), zone('zBunks', 6, 6, 30, 13), lamp('nightLamp', 'red', 16, 6.4, { r: 6 }), cast('ewan', 21, 13, { face: 1 }), human('sleeper1', 'hand', 15, 13, { job: 'sleep' }), human('sleeper2', 'hand', 28, 13, { job: 'sleep', face: -1 }), { type: 'memory', id: 'sock', key: 'mem.sock', x: 19.2, y: 12.2 },
+    door('bunkVent', 'grate', 24, 13, 26, 14), zone('zBunks', 6, 6, 30, 13), lamp('nightLamp', 'red', 16, 6.4, { r: 6 }), cast('ewan', 21, 13, { face: 1 }), human('sleeper1', 'hand', 15, 13, { job: 'sleep' }), human('sleeper2', 'hand', 28, 13, { job: 'sleep', face: -1, pal: 'ewan' }), { type: 'memory', id: 'sock', key: 'mem.sock', x: 19.2, y: 12.2 },
     deco('bunk', 14, 13, 3, 4), deco('bunk', 20.5, 13, 3, 3), deco('bunk', 28, 13, 3, 4), deco('locker', 17.4, 13, 2, 2), deco('photos', 23.6, 10), deco('poster', 17.4, 9.6), deco('hammock', 25, 9, 3, 2), prop('chair', 18.4, 13), prop('toolbox', 12, 13),
     // ---- cabin ----
     door('cabinVent', 'grate', 39, 13, 41, 14), lamp('cabinLamp', 'bulb', 43, 7.4, { r: 5.5 }), { type: 'memory', id: 'letter', key: 'mem.letter', x: 45.4, y: 11.6 }, deco('desk', 45, 13, 3, 1), deco('cot', 36.5, 13, 2, 1), deco('mirror', 42, 10), deco('photos', 46, 9.6), deco('plant', 47.4, 13), prop('chair', 43.4, 13), prop('bag', 35.4, 13),
@@ -85,7 +85,7 @@ export default {
     // ---- officers' mess ----
     door('nookVent', 'grate', 101, 13, 103, 14), { type: 'nest', id: 'nest4', x: 106.6, y: 3 }, door('nookTop', 'grate', 104, 6, 106, 7), door('tableVent', 'grate', 110, 4, 112, 5), zone('zNook', 100, 7, 108, 13), zone('zOfficers', 109, 5, 134, 13), mark('mNook', 104, 11),
     lamp('chandelier', 'bulb', 119, 5.2, { r: 9.5 }), lamp('radioScreen', 'screen', 131, 11), lamp('doorSconce', 'sconce', 133.4, 9, { r: 5 }),
-    human('mate', 'officer', 115.4, 13, { job: 'sit', face: 1 }), human('escort', 'guard', 124, 13, { job: 'patrol', patrol: ['e1', 'e2'], face: -1 }), mark('e1', 118, 12.5), mark('e2', 126.5, 12.5), human('sparky', 'tech', 130, 13, { job: 'work', face: 1 }),
+    human('mate', 'officer', 115.4, 13, { job: 'sit', face: 1, pal: 'escort' }), human('escort', 'guard', 124, 13, { job: 'patrol', patrol: ['e1', 'e2'], face: -1 }), mark('e1', 118, 12.5), mark('e2', 126.5, 12.5), human('sparky', 'tech', 130, 13, { job: 'work', face: 1 }),
     device('radio', 'shipRadio', 131.4, 11.6, 'radio', []), door('navyDoor', 'clear', 135, 10, 136, 13, { color: 'navy' }), device('breaker', 'doorBreaker', 133.4, 11.6, 'door power', [['open', 'navyDoor']]), mark('mNavy', 135.5, 12),
     deco('table', 117.5, 13, 5, 1), deco('bookshelf', 111, 13, 2, 3), deco('chart', 122, 13, 2, 1), deco('radio', 131, 13, 2, 2), deco('photos', 116, 8.4, 3, 1), deco('flag', 127.6, 9), deco('counter', 105.4, 13, 3, 1), deco('bottles', 105.4, 12), deco('clock', 121, 8), deco('window', 124.6, 9.4, 2, 1), deco('sign', 133.4, 9.8, 2, 1, { text: 'OFFICERS' }),
     prop('chair', 114.4, 13), prop('chair', 120.6, 13), prop('bottle', 119.6, 13), prop('tray', 107, 13), prop('crate', 100.8, 13),
@@ -120,7 +120,7 @@ export default {
     { when: 'zonehost:zMess', do: [['say', 'quarters.cake'], ['goal', 'mHood']] },
     { when: 'zone:zGalley', do: [['wait', 5], ['intercom', 'pa.quarters.3']] },
     { when: 'zone:zNook', do: [['objective', 'obj.quarters.down'], ['goal', 'mNavy'], ['say', 'quarters.call']] },
-    { when: 'zone:zTrunk', do: [['goal', 'mHatch'], ['intercom', 'pa.quarters.4'], ['music', 'calm']] },
+    { when: 'zone:zTrunk', do: [['goal', 'mHatch'], ['intercom', 'pa.quarters.4'], ['music', 'breath']] },
     { when: 'zone:zPost', do: [['music', 'fight']] },
     { when: 'open:hatch', do: [['intercom', 'pa.quarters.5'], ['wait', 1], ['say', 'quarters.leave']] },
   ],

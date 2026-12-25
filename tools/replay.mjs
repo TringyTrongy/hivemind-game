@@ -15,11 +15,11 @@ await page.evaluate(async (rec) => {
   g.play(); g.sim = createSim(def, { seed: rec.simSeed, profile: rec.profile }); g.renderer.setLevel(g.sim); g.audio.setLevel(g.sim);
   const list = rec.runs.flatMap(([n, mx, my, ax, ay, keys]) => Array(n).fill({ mx, my, ax, ay, ...Object.fromEntries(keys.split(' ').filter(Boolean).map((k) => [k, true])) }));
   let i = 0;
-  // Steps to a time without drawing, then draws the last half second so that effects and light settle.
+  // Steps to a time without drawing, then draws the last moments so that effects and light settle.
   window.__to = (t) => {
     const last = Math.min(list.length, Math.round(t * 60)), canvas = document.getElementById('view');
-    while (i < last) { const events = []; const n = last - i > 32 ? last - i - 30 : Math.min(2, last - i), show = n <= 2; for (let k = 0; k < n; k++) { g.sim.step(list[i++]); if (show) events.push(...g.sim.events); } if (show) { g.renderer.frame(g.sim, events, n / 60, makeView(g.sim, canvas.clientWidth, canvas.clientHeight)); g.ui.frame(g.sim, events, n / 60); } }
+    while (i < last) { const events = []; const n = last - i > 40 ? last - i - 24 : Math.min(4, last - i), show = n <= 4; for (let k = 0; k < n; k++) { g.sim.step(list[i++]); if (show) events.push(...g.sim.events); } if (show) { if (g.renderer.light) g.renderer.light.warm = 48; g.renderer.frame(g.sim, events, n / 60, makeView(g.sim, canvas.clientWidth, canvas.clientHeight)); g.ui.frame(g.sim, events, n / 60); } }
   };
 }, rec);
-for (const [i, t] of times.entries()) { await page.evaluate((x) => window.__to(x), t); const name = `${out}-${every ? String(i).padStart(5, '0') : t}.png`; await page.screenshot({ path: name }); if (!every) console.log(name); }
+for (const [i, t] of times.entries()) { await page.evaluate((x) => window.__to(x), t); const name = `${out}-${every ? String(i).padStart(5, '0') : t}.png`; await page.screenshot({ path: name, timeout: 120000 }); if (!every) console.log(name); }
 await b.close(); close();
