@@ -1,0 +1,126 @@
+// The skin of the colony. Lobes are soft spheres joined in log space, which gives a smooth outline, a height and a normal in closed form.
+import { LIGHT_GLSL } from './glsl.js';
+
+export const MAX_LOBES = 72, MAX_LIGHTS = 14;
+
+export const BODY_VERT = /* glsl */ `
+varying vec2 vWorld; varying vec4 vClip;
+uniform vec4 uBox;
+void main() {
+  vWorld = mix(uBox.xy, uBox.zw, position.xy * 0.5 + 0.5);
+  vec4 clip = projectionMatrix * viewMatrix * vec4(vWorld.x, -vWorld.y, 0.0, 1.0), deep = projectionMatrix * viewMatrix * vec4(vWorld.x, -vWorld.y, 0.55, 1.0);
+  vClip = clip; gl_Position = vec4(clip.xy, deep.z / deep.w * clip.w, clip.w);
+}`;
+
+export const BODY_FRAG = /* glsl */ `
+precision highp float;
+${LIGHT_GLSL}
+uniform sampler2D uScene;
+uniform float uTime;
+uniform vec4 uLobe[${MAX_LOBES}];   // x, y, radius, seed
+uniform vec4 uCord[${MAX_LOBES}];   // the lobe it hangs from (x, y), strength, seed
+uniform int uLobes, uLights;
+uniform vec4 uLight[${MAX_LIGHTS}];  // x, y, strength, seed
+uniform vec3 uLightHue[${MAX_LIGHTS}];
+uniform vec4 uState;                 // hurt, dim, surge, dying
+uniform vec4 uHeart;                 // heart x, y, aim x, y
+uniform vec2 uToUv;                  // world units to screen uv
+varying vec2 vWorld; varying vec4 vClip;
+
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fbm(vec2 p) { return noise(p) * 0.55 + noise(p * 2.13 + 7.7) * 0.3 + noise(p * 4.31 + 3.1) * 0.15; }
+
+void main() {
+  float hurt = uState.x, dim = uState.y, surge = uState.z, dying = uState.w, lit = 1.0 - dim * 0.96;
+  vec2 q = vWorld - uHeart.xy;
+  // The outline is never still.
+  float wa = noise(q * 2.1 + uTime * 0.31), wb = noise(q * 2.1 + 19.7 - uTime * 0.27), wc = noise(q * 6.5 - uTime * 0.5);
+  vec2 p = vWorld + (vec2(wa, wb) - 0.5) * 0.26 + (wc - 0.5) * 0.045;
+  float f = 1e-9, fr = 0.0, fc = 1e-9, best = 0.0, second = 0.0, bestSeed = 0.0, rims = 0.0, cords = 0.0;
+  vec2 g = vec2(0.0), gc = vec2(0.0), local = vec2(0.0), bestAt = vec2(0.0);
+  for (int i = 0; i < uLobes; i++) {
+    vec4 b = uLobe[i]; vec2 d = p - b.xy; float ir = 1.0 / b.z, e = dot(d, d) * ir * ir;
+    float w = exp(-3.0 * e); f += w; g += w * d * ir; fr += w * b.z; local += w * (d * 1.2 + b.w * vec2(1.9, -1.3));
+    float c = exp(-8.0 * e) * b.z; fc += c; gc += c * d * ir;
+    if (c > best) { second = best; best = c; bestAt = d * ir; bestSeed = b.w; } else second = max(second, c);
+    // Bells within bells: the far wall of every lobe shows as a thin bright line.
+    float edge = (sqrt(e) - 0.86 + (wa - 0.5) * 0.16) * 9.0; rims += exp(-edge * edge) * (0.35 + 0.65 * fract(b.w * 7.31));
+    vec4 cd = uCord[i];
+    if (cd.z > 0.0) { vec2 ba = cd.xy - b.xy, pa = p + (vec2(wb, wa) - 0.5) * 0.14 - b.xy; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0), l = length(pa - ba * h); cords += cd.z * exp(-l * l * 1500.0) * (0.45 + 0.9 * smoothstep(0.8, 1.0, fract(h * 1.3 - uTime * 0.5 + cd.w))); }
+  }
+  float phi = 1.0 + log(f) / 3.0;
+  if (phi < -1.2) discard;
+  float radius = fr / f, inside = clamp(phi, 0.0, 1.0), root = sqrt(max(phi, 0.002)), high = radius * root * 1.6;
+  // Under the clear mantle hangs a darker, tighter mass of the same lobes.
+  float meat = 1.0 + log(fc * 3.2) / 8.0, core = smoothstep(0.40, 0.72, meat), rind = smoothstep(0.10, 0.0, abs(meat - 0.50));
+  local /= f;
+  vec3 light = lightAt(vWorld); light /= 1.0 + 0.7 * dot(light, vec3(0.3, 0.5, 0.2));
+  vec3 dirv = texture2D(uLightDir, lightUv(vWorld)).rgb;
+  float grain = fbm(local * 3.2 + vec2(uTime * 0.05, 0.0)), fibre = abs(noise(local * 5.0 + 11.0 + uTime * 0.04) - 0.5) * 2.0;
+
+  // Light from the taken: a bright organ in a capsule, and a haze that the flesh carries.
+  vec3 haze = vec3(0.0), organ = vec3(0.0);
+  for (int j = 0; j < uLights; j++) {
+    vec4 l = uLight[j]; vec2 d = vWorld - l.xy + (vec2(wa, wb) - 0.5) * 0.07; float turn = l.w * 6.283 + sin(uTime * 0.3 + l.w * 50.0) * 0.6; d = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * d * vec2(1.0, 0.72);
+    float r2 = dot(d, d), r = sqrt(r2);
+    vec3 hue = uLightHue[j] * l.z;
+    haze += hue * (0.014 / (r2 + 0.022)) * exp(-r * 1.5);
+    float shell = exp(-pow((r - 0.115) * 62.0, 2.0)), seedling = exp(-dot(d - vec2(0.0, 0.022), d - vec2(0.0, 0.022)) * 1500.0) + 0.8 * exp(-dot(d + vec2(0.012, 0.022), d + vec2(0.012, 0.022)) * 2100.0);
+    float web = pow(abs(cos(atan(d.y, d.x) * 3.0 + l.w * 40.0 + r * 9.0)), 14.0) * smoothstep(0.03, 0.06, r) * smoothstep(0.125, 0.09, r);
+    organ += hue * (exp(-r2 * 260.0) * 0.55 + shell * 0.30 + web * 0.35) + mix(hue, vec3(l.z), 0.65) * seedling * 1.7;
+  }
+  haze *= lit; organ *= lit;
+
+  if (phi <= 0.0) { // just outside: the glow it sheds into the air
+    gl_FragColor = vec4(haze * exp(phi * 3.2) * 0.05, 0.0); return;
+  }
+  vec3 soft = normalize(vec3(g / f / root, 1.0)), hard = normalize(vec3(gc / fc, 0.55));
+  float crease = smoothstep(0.0, 0.5, (best - second) / (best + second + 1e-6));
+  float wrinkle = noise(local * 8.0 + uTime * 0.06), wrinkle2 = noise(local * 8.0 + 31.0);
+  vec3 n = normalize(mix(soft, hard, 0.40 * inside) + vec3(vec2(wrinkle, wrinkle2) - 0.5, 0.0) * 0.34);
+  n.y = -n.y; soft.y = -soft.y;
+  float facing = clamp(soft.z, 0.0, 1.0), fres = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.4), limb = pow(1.0 - facing, 2.6) * (0.45 + 1.1 * wa);
+
+  // What is behind it, bent and tinted. The mantle is nearly clear, the inner mass is ink.
+  vec2 uv = vClip.xy / vClip.w * 0.5 + 0.5, bend = -vec2(n.x, n.y) * high * 0.7 * uToUv;
+  vec3 back = vec3(texture2D(uScene, uv + bend * 0.88).r, texture2D(uScene, uv + bend).g, texture2D(uScene, uv + bend * 1.14).b);
+  back = mix(back, 0.25 * (texture2D(uScene, uv + bend + uToUv * vec2(0.07, 0.03)).rgb + texture2D(uScene, uv + bend + uToUv * vec2(-0.03, 0.07)).rgb + texture2D(uScene, uv + bend + uToUv * vec2(-0.07, -0.03)).rgb + texture2D(uScene, uv + bend + uToUv * vec2(0.03, -0.07)).rgb), 0.6 * inside);
+  float dense = mix(1.0, 0.16, dim) * (1.0 - 0.75 * dying);
+  vec3 through = exp(-dense * (high * vec3(3.4, 1.7, 1.3) + core * vec3(2.3, 1.75, 1.5)));
+
+  // Skin: slow bands and spots that wander, canals that run out from the middle of every lobe.
+  float rad = length(bestAt), ang = atan(bestAt.y, bestAt.x);
+  float bands = 0.5 + 0.5 * sin(rad * 10.0 - uTime * 0.5 + bestSeed * 20.0 + grain * 6.0);
+  float spots = smoothstep(0.62, 0.74, noise(local * 7.0 + vec2(uTime * 0.09, -uTime * 0.07)));
+  float canals = pow(abs(cos(ang * 4.0 + bestSeed * 11.0 + (wc - 0.5) * 1.6)), 30.0) * smoothstep(0.15, 0.45, rad) * smoothstep(0.95, 0.6, rad);
+  float fibres = smoothstep(0.10, 0.0, fibre) * core;
+  vec3 ink = mix(vec3(0.010, 0.050, 0.070), vec3(0.060, 0.030, 0.120), clamp(grain * 1.9 - 0.45 + 0.25 * bands, 0.0, 1.0));
+  vec3 flesh = mix(vec3(0.035, 0.075, 0.085), ink * (0.7 + 0.6 * bands), core) + vec3(0.04, 0.13, 0.15) * spots * core;
+  vec3 veil = vec3(0.34, 0.62, 0.72);
+  float lines = rims * 0.20 * (1.0 - 0.5 * core) + canals * 0.22 + rind * 0.34 + fibres * 0.22;
+
+  vec3 lum = light * 1.4 + uAmbient * 2.0;
+  float wrap = dot(dirv, dirv) > 1e-8 ? 0.5 + 0.5 * dot(n, normalize(dirv + vec3(0.0, 0.0, 1e-3))) : 0.7;
+  vec3 c = back * through + (1.0 - through) * flesh * lum * wrap * 1.8 * mix(1.0, 0.3, dim);
+  c += haze * (0.10 + 0.42 * grain * grain + 0.30 * spots * core) * mix(0.55, 1.0, core) * smoothstep(0.0, 0.35, inside) * mix(1.0, 0.45, fibres) * 0.62;
+  c += (lum * 0.15 * veil + haze * 0.50) * (lines + cords * 0.6) * mix(1.0, 0.4, dim);
+  c *= mix(0.66, 1.0, mix(1.0, crease, core));
+  c += organ;
+
+  // Wet: a hard glint from the light field, a dim mirror of the room, and a thin film that shifts colour.
+  vec3 l = normalize(dirv + vec3(0.0, 0.0, 1e-3)), h = normalize(l + vec3(0.0, 0.0, 1.0));
+  float focus = clamp(length(dirv) / max(dot(light, vec3(0.299, 0.587, 0.114)), 1e-4), 0.0, 1.0), nh = max(dot(n, h), 0.0);
+  c += light * focus * (pow(nh, 160.0) * 1.5 + pow(nh, 20.0) * 0.07) * mix(1.0, smoothstep(0.0, 0.3, limb), 0.6);
+  c += texture2D(uScene, clamp(uv + vec2(n.x, n.y) * 0.9 * uToUv, 0.0, 1.0)).rgb * (0.02 + 0.45 * fres);
+  vec3 film = 0.5 + 0.5 * cos(6.283 * (vec3(0.02, 0.30, 0.56) + n.z * 1.25 + high * 1.3 + wa * 0.7 + uTime * 0.015));
+  c += film * (fres * 0.5 + 0.03) * (light * 0.42 + haze * 0.30 + 0.005);
+  c += (light * vec3(0.50, 0.78, 0.85) * 0.85 + haze * 0.45 + vec3(0.010, 0.026, 0.030)) * limb * (0.45 + 0.55 * max(0.0, dot(soft, l)));
+
+  // Pain runs over it as pale static; a surge leaves its edge burning.
+  float flick = 0.5 + 0.5 * sin(rad * 22.0 - uTime * 60.0 + bestSeed * 9.0);
+  c += hurt * vec3(0.95, 0.72, 1.0) * (0.12 + 0.5 * limb + 0.35 * flick * lines + 0.25 * spots);
+  c += surge * vec3(0.35, 0.8, 1.0) * (limb * 1.3 + lines * 0.5);
+  float cover = smoothstep(0.0, max(fwidth(phi) * 1.5, 0.02), phi) * (1.0 - smoothstep(0.75, 1.0, dying));
+  gl_FragColor = vec4(c * cover + haze * 0.05 * (1.0 - cover), cover);
+}`;
