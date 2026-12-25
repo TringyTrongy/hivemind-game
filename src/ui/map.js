@@ -2,6 +2,7 @@ import { TILE, BACK } from '../config.js';
 import { el } from './dom.js';
 import { goalOf } from './hud.js';
 import { CARDS } from './words.js';
+import { labels } from '../story/story.js';
 
 const TAU = Math.PI * 2;
 
@@ -60,5 +61,5 @@ function bounds(sim, seen) {
 
 export function mapLegend(sim) {
   const item = (cls, name, color) => el('li', el('i.' + cls, { style: color ? { background: color } : {} }), name), cards = [...new Set(sim.doors.filter((d) => d.kind === 'clear' && !d.broken).map((d) => d.color))];
-  return el('ul.legend', item('k-us', 'us'), sim.hosts().length ? item('k-mind', 'minds') : null, sim.nests.length ? item('k-nest', 'nest') : null, item('k-goal', 'wanted'), item('k-open', 'not felt yet'), cards.map((c) => item('k-door', `${c} door`, CARDS[c])));
+  return el('ul.legend', item('k-us', 'us'), sim.hosts().length ? item('k-mind', 'minds') : null, sim.nests.length ? item('k-nest', 'nest') : null, item('k-goal', 'wanted'), item('k-open', 'not felt yet'), cards.map((c) => item('k-door', (labels('map.door.' + c) || c + ' door').toLowerCase(), CARDS[c])));
 }

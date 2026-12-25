@@ -1,4 +1,7 @@
 import * as save from '../save.js';
+import { resetStory } from '../story/story.js';
+import { strike } from '../camera.js';
+import { gainLight } from '../sim/creature.js';
 
 // Which deck comes when, and what is carried along: from the title to the last card.
 export class Flow {
@@ -12,12 +15,12 @@ export class Flow {
   title() {
     this.veil(() => {
       const { game } = this, run = this.savedRun(), def = run?.def.playAs ? this.decks()[0] : run?.def || this.decks()[0];
-      game.mode = 'title'; game.load(def.id, { assist: { noDamage: true } }); game.events.length = 0; game.paused = false; game.audio.cue?.('title');
+      game.mode = 'title'; game.load(def.id, { assist: { noDamage: true } }); gainLight(game.sim, 6, null); strike(innerHeight > innerWidth ? { zoom: 1.15, x: 0.5, y: 0.5 } : { zoom: innerHeight < 480 ? 1.3 : 1.5, x: 0.7, y: 0.45 }); game.events.length = 0; game.paused = false; game.audio.cue?.('title');
       game.ui.reset(); game.ui.openOnly('title');
     });
   }
 
-  newGame() { this.startDeck(this.decks()[0], {}); }
+  newGame() { resetStory(); this.startDeck(this.decks()[0], {}); }
   startDeck(l, profile = this.game.progress.arrivals[l.id] || {}) { this.veil(() => this.begin(l, profile, null)); }
   resume() {
     const run = this.savedRun();
@@ -29,7 +32,7 @@ export class Flow {
 
   begin(l, profile, checkpoint) {
     const { game } = this, def = game.levels.find((d) => d.id === l.id) || l, p = game.progress;
-    this.arrival = profile; this.done = false; game.mode = 'play'; game.ui.reset();
+    this.arrival = profile; this.done = false; game.mode = 'play'; strike(); game.ui.reset();
     game.load(def.id, { ...profile, assist: { ...game.settings.assist } });
     if (checkpoint) {
       try { game.sim.load(checkpoint); game.sim.saved = checkpoint; Object.assign(game.sim.camera, { x: checkpoint.creature.x, y: checkpoint.creature.y }); game.events.length = 0; game.sim.events = []; } catch (e) { console.warn('checkpoint did not fit, starting the deck again', e.message); game.load(def.id, { ...profile, assist: { ...game.settings.assist } }); checkpoint = null; }

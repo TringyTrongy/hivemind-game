@@ -1,6 +1,7 @@
 import { hash, clamp } from './dsp/core.js';
 import { VOICE_LOUD } from './dsp/catalog.js';
 import { throat } from './people.js';
+import { crewNamed } from '../story/crew.js';
 
 const RATE = 22050, CRIES = ['run', 'held', 'gasp', 'smothered', 'grunt', 'groan', 'short'], KEEP = 9;
 // The radio officer reads everything the speakers say. Later the colony does it with the same mouth.
@@ -51,6 +52,12 @@ export class Mouths {
   call(h) { const say = ['over here', 'hey. come here', 'come and look at this', 'here. quick'][Math.floor(Math.random() * 4)]; this.utter(say, throat(h), 'plain', (sound) => this.player.play('call', { sound, loud: -21, x: h.x, y: h.y - 1.5, strip: 'voices', wet: 0.35, prio: 4, gap: 0.3 })); }
   intercom(sim, e) { const l = this.line(e, sim); this.utter((l.words ?? l) || 'attention all hands', INTERCOM, 'intercom', (sound) => { this.mixer.duck(0.6, sound.buffer.duration * 0.8, 1); const stolen = (e.mood || l.mood) === 'stolen';
     this.player.play('intercom', { sound, loud: VOICE_LOUD.plain, strip: 'voices', wet: 0.45, prio: 4, pan: -0.15 }); if (stolen) this.player.play('intercom2', { sound, loud: VOICE_LOUD.plain - 5, strip: 'voices', wet: 0.7, prio: 3, pan: 0.3, rate: 0.944, delay: 0.03 }); }); }
+
+  // One known person, close to the ear: a thought, a talk across a desk, or (radio) somebody at the other end of a wire.
+  voice(sim, e) {
+    const who = throat(crewNamed(e.who) || { name: e.who }), style = e.radio ? 'intercom' : 'plain';
+    this.utter(String(e.text), who, style, (sound) => { this.mixer.duck(0.65, sound.buffer.duration * 0.8, 1); this.player.play('voice', { sound, loud: VOICE_LOUD.plain, strip: 'voices', wet: e.radio ? 0.12 : 0.5, prio: 4, pan: e.radio ? 0.12 : 0, cut: e.radio ? 0 : 5200 }); });
+  }
 
   // The colony speaks with every mouth it has, almost together.
   say(sim, e) {

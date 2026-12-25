@@ -16,7 +16,7 @@ export class Hud {
     this.game = game; this.canvas = el('canvas.marks'); this.g = this.canvas.getContext('2d');
     this.tag = el('div.tag'); this.objective = el('p.objective'); this.saved = el('p.saved', (labels('toast.saved') || 'remembered').toLowerCase()); this.nope = el('p.nope'); this.no = null;
     this.host = el('div.host'); this.minds = el('ol.minds'); this.edge = el('div.edge'); this.tick = 0;
-    layer.append(this.canvas, this.edge, this.tag, this.nope, el('div.corner', this.objective, this.saved), this.host, this.minds);
+    layer.append(this.canvas, this.edge, this.tag, this.nope, el('div.corner', this.objective), this.saved, this.host, this.minds);
     this.reset();
   }
 
@@ -42,9 +42,9 @@ export class Hud {
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.clearRect(0, 0, this.w, this.h);
     this.tick++; this.savedT -= dt; this.objT -= dt; this.pop *= Math.exp(-3 * dt); this.hurt = Math.max(0, this.hurt - dt * 1.6);
     this.warm += ((sim.creature.seen > 0.3 ? 1 : 0) - this.warm) * Math.min(1, dt * 6);
-    put(this.saved, 'show', playing && this.savedT > 0);
+    put(this.saved, 'show', playing && this.savedT > 0 && !sim.playAs);
     this.edges(sim, view, playing);
-    if (!playing) { put(this.tag, 'show', false); put(this.host, 'show', false); put(this.minds, 'show', false); put(this.objective, 'show', false); put(this.nope, 'show', false); return; }
+    if (sim.playAs || !playing) { put(this.tag, 'show', false); put(this.host, 'show', false); put(this.minds, 'show', false); put(this.objective, 'show', playing && this.objT > 0); put(this.nope, 'show', false); return; } // the diver has a job and no lights
     put(this.objective, 'show', this.game.input.device !== 'touch' || sim.control.mode === 'body'); put(this.objective, '.faint', this.objT < 0);
     const body = sim.control.mode === 'body';
     if (this.game.settings.contrast) this.outlines(sim, view);
@@ -84,6 +84,7 @@ export class Hud {
       } else { g.strokeStyle = `rgba(${COLD},.65)`; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, em * 0.24, 0, TAU); g.stroke(); }
       x += step;
     }
+    put(this.saved, 'left', Math.round(x + em * 0.3) + 'px');
     if (this.pop < -0.05) { g.strokeStyle = `rgba(${WARM},${-this.pop})`; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, em * (0.3 + (1 + this.pop) * 1.2), 0, TAU); g.stroke(); }
   }
 
@@ -126,7 +127,7 @@ export class Hud {
     g.stroke();
     const line = (act, verb) => `<span class="does">${act ? glyph(input, act) : ''}${verb}</span>`;
     put(this.tag, 'html', `<b>${t.color ? `<i class="card" style="background:${CARDS[t.color]}"></i>` : ''}${t.name}</b>` + t.does.map(([act, verb]) => line(act, verb)).join(''));
-    const below = p.y + hh + 8, flip = below > view.h - 90;
+    const c0 = view.toScreen(cr.x, cr.y), m = view.scale * 0.8, below = p.y + hh + 8, flip = below > view.h - 90 || (Math.abs(c0.x - p.x) < 80 + m && c0.y + m > below && c0.y - m < below + 60 && c0.y > p.y); // not over the body either
     put(this.tag, 'transform', `translate(${Math.round(Math.min(view.w - 90, Math.max(90, p.x)))}px,${Math.round(flip ? p.y - hh - 8 : below)}px) translate(-50%,${flip ? '-100%' : '0'})`);
     put(this.tag, 'show', true);
   }

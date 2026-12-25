@@ -4,7 +4,7 @@ const PREFIX = 'with-all-hands.', VERSION = 1;
 
 export const DEFAULTS = {
   volume: { master: 0.9, music: 0.8, sfx: 1, voice: 1 },
-  shake: 1, flashes: true, text: 1, contrast: false, soundCaptions: false, quality: 'auto',
+  shake: 1, flashes: true, text: 1, contrast: false, brightness: 1, soundCaptions: false, quality: 'auto',
   keys: {}, reach: 'hold', thread: 'hold', dim: 'hold', sensitivity: 1, vibrate: true,
   assist: { noDamage: false, soft: false, slowCrew: false, extraLights: false },
 };
@@ -45,7 +45,8 @@ function merge(base, saved) {
   const out = structuredClone(base);
   for (const [k, v] of Object.entries(saved)) {
     if (!(k in base)) { if (!Object.keys(base).length) out[k] = v; continue; }
-    if (k === 'quality') { if (v === 'auto' || [0, 1, 2, 3].includes(v)) out[k] = v; }
+    if (k === 'brightness') { if (v >= 0.7 && v <= 1.6) out[k] = +v; }
+    else if (k === 'quality') { if (v === 'auto' || [0, 1, 2, 3].includes(v)) out[k] = v; }
     else if (Array.isArray(base[k])) { if (Array.isArray(v)) out[k] = v; }
     else if (typeof base[k] === 'object') out[k] = merge(base[k], v);
     else if (typeof v === typeof base[k] && v === v) out[k] = v;

@@ -56,11 +56,11 @@ export const CREW = [
   p(7, 'anselm', 'Anselm Weir', 'hand', 'moon pool winchman', 'to be told to open it', 'to be told to open it', { joaquim: 'worked the doors while he worked the crane' }, { job: 'sit' }),
 ];
 
+export const firstName = (c) => (c.id === 'captain' ? 'Captain Baros' : c.name.split(' ')[0]);
 const byId = new Map(CREW.map((c) => [c.id, c]));
-const byName = new Map(CREW.flatMap((c) => [[c.id, c], [c.name, c], [c.name.split(' ')[0], c]]));
+const byName = new Map(CREW.flatMap((c) => [[c.id, c], [c.name, c], [c.name.split(' ')[0], c], [firstName(c), c]]));
 
 export const crew = (id) => byId.get(id) || null;
 // Accepts an id, a full name or a first name, as the sim's lists may hold any of them.
 export const crewNamed = (name) => byName.get(name) || null;
 export const crewOn = (deck) => CREW.filter((c) => c.deck === deck);
-export const firstName = (c) => (c.id === 'captain' ? 'Captain Baros' : c.name.split(' ')[0]);

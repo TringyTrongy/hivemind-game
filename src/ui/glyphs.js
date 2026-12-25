@@ -43,7 +43,8 @@ export function glyph(input, action) {
   }
   if (action === 'flow') return mouse('left');
   if (action === 'reach') return mouse('right');
+  if (action === 'reachkey') return cap(keyName(controlsFor('reach', input.settings)[0]));
   if (action === 'fire') return mouse('left');
-  if (action === 'move' || action === 'walk') return (action === 'walk' ? ['left', 'right'] : ['up', 'left', 'down', 'right']).map((a) => cap(keyName(controlsFor(a, input.settings)[0]), 'tight')).join('');
+  if (action === 'move' || action === 'walk') return ['up', 'left', 'down', 'right'].map((a) => cap(keyName(controlsFor(a, input.settings)[0]), 'tight')).join('');
   return cap(keyName(controlsFor(action, input.settings)[0]));
 }

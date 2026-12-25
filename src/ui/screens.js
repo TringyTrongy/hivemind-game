@@ -24,13 +24,13 @@ export const SCREENS = {
   title(ui) {
     const { flow } = ui.game, run = flow.savedRun(), started = run || flow.decks().some((l) => flow.isOpen(l));
     return sheet('title',
-      el('h1', { 'aria-label': 'With All Hands' }, ...['With', 'All', 'Hands'].map((w) => el('span', { html: stencil(w) }))),
+      el('div', el('h1', { 'aria-label': 'With All Hands' }, ...['With', 'All', 'Hands'].map((w) => el('span', { html: stencil(w) }))), el('p.tagline', labels('title.tagline') || '')),
       el('nav',
         run ? item('Continue', () => flow.resume(), `${deckName(run.def)}, ${run.def.name}`) : null,
         item('New game', () => (run ? ui.open('sure', { ask: 'Start again from the tank?', note: `Your place on ${run.def.name} will be lost. Decks you have reached stay open.`, yes: () => flow.newGame() }) : flow.newGame())),
         started ? item('Decks', () => ui.open('decks')) : null,
         item('Options', () => ui.open('options')), item('Credits', () => ui.open('credits'))),
-      el('p.foot', el('span.turn', 'Turn the screen on its side for a wider view. '), 'Best in the dark, with headphones.'));
+      el(started ? 'p.foot' : 'p.foot.first', el('span.turn', 'Turn the screen on its side for a wider view. '), labels('menu.headphones') || ''));
   },
 
   sure(ui, { ask, note, yes }) {
@@ -81,15 +81,17 @@ export const SCREENS = {
     const g = ui.game, s = g.settings, set = (o, k) => (v) => { o[k] = v; g.applySettings(); }, get = (o, k) => () => o[k];
     const lv = (label, o, k, max, note) => level(label, get(o, k), set(o, k), max, note), on = (label, o, k, note) => toggle(label, get(o, k), set(o, k), note), pick = (label, list, o, k, note) => choice(label, list, get(o, k), set(o, k), note);
     const holds = [['hold', 'hold'], ['toggle', 'press']];
+    const light = brightness(s, g);
     const tabs = {
       Sound: () => [lv('Everything', s.volume, 'master'), lv('Music', s.volume, 'music'), lv('Ship and people', s.volume, 'sfx'), lv('Voices', s.volume, 'voice'), on('Write out sounds', s, 'soundCaptions', 'Speech is always written.')],
-      Picture: () => [pick('Text size', [[0.85, 'small'], [1, 'normal'], [1.25, 'large'], [1.5, 'largest']], s, 'text'), pick('Detail', [['auto', 'automatic'], [0, 'lowest'], [1, 'low'], [2, 'high'], [3, 'highest']], s, 'quality'), lv('Screen shake', s, 'shake'), on('Flashes', s, 'flashes', 'Lightning, gunfire, the red edge.'), on('High contrast', s, 'contrast', 'Outlines on people and things you can use.'), document.fullscreenEnabled ? toggle('Full screen', () => !!document.fullscreenElement, () => ui.fullscreen()) : null],
+      Picture: () => [light, pick('Text size', [[0.85, 'small'], [1, 'normal'], [1.25, 'large'], [1.5, 'largest']], s, 'text'), pick('Detail', [['auto', 'automatic'], [0, 'lowest'], [1, 'low'], [2, 'high'], [3, 'highest']], s, 'quality'), lv('Screen shake', s, 'shake'), on('Flashes', s, 'flashes', 'Lightning, gunfire, the red edge.'), on('High contrast', s, 'contrast', 'Outlines on people and things you can use.'), document.fullscreenEnabled ? toggle('Full screen', () => !!document.fullscreenElement, () => ui.fullscreen()) : null],
       Controls: () => [pick('Reach', holds, s, 'reach'), pick('Thread', holds, s, 'thread'), pick('Dim', holds, s, 'dim'), pick('Sensitivity', [[0.6, 'low'], [0.8, 'lower'], [1, 'normal'], [1.3, 'higher'], [1.7, 'high']], s, 'sensitivity'), on('Vibration', s, 'vibrate'), ...keyRows(ui)],
       Assist: () => [on('Nothing hurts', s.assist, 'noDamage'), on('Half the harm', s.assist, 'soft'), on('Slower crew', s.assist, 'slowCrew'), on('Extra lights', s.assist, 'extraLights', 'Two more, from the next nest or deck.'), el('p.note', labels('settings.assistNote') || '')],
     };
+    let screen = null;
     const body = el('div.rows'), names = Object.keys(tabs), bar = el('div.tabs', names.map((n) => el('button.tab', { type: 'button', onclick: () => show(n, true) }, n)));
-    const show = (n, keep) => { tab = n; body.replaceChildren(...tabs[n]().filter(Boolean)); [...bar.children].forEach((b, i) => { b.classList.toggle('on', names[i] === n); b.setAttribute('aria-pressed', names[i] === n); }); body.scrollTop = 0; if (keep) bar.children[names.indexOf(n)].focus(); };
-    const screen = sheet('options', head('Options'), bar, body, back(ui));
+    const show = (n, keep) => { tab = n; screen?.classList.toggle('see', n === 'Picture'); body.replaceChildren(...tabs[n]().filter(Boolean)); [...bar.children].forEach((b, i) => { b.classList.toggle('on', names[i] === n); b.setAttribute('aria-pressed', names[i] === n); }); body.scrollTop = 0; if (keep) bar.children[names.indexOf(n)].focus(); };
+    screen = sheet('options', head('Options'), bar, body, back(ui));
     screen.turn = (d) => show(names[(names.indexOf(tab) + d + names.length) % names.length], true); // shoulder buttons
     screen.redo = () => show(tab);
     show(tab);
@@ -113,11 +115,21 @@ export const SCREENS = {
       item(next ? 'Go on' : 'Go home', () => ui.game.flow.next(), next ? next.name : null));
   },
 
-  ending(ui, { eaten, spared, t }) {
-    const { flags } = ui.game.sim, how = flags['ending.take'] ? 'hold' : flags['ending.release'] ? 'letgo' : 'alone';
-    return sheet('ending', el('p.want', labels('end.' + how) || ''), el('div.count', el('strong', String(eaten)), el('p', eaten === 1 ? 'voice came with you' : 'voices came with you')), el('div.count', el('strong', String(spared)), el('p', spared === 1 ? 'was let go' : 'were let go')), el('p.note', `${clock(t)} aboard`), item('Go on', () => ui.open('credits', { ending: true })));
+  // `eaten` and `spared` count the whole night. Whoever was still held at the end came along; whoever was let go there went up.
+  ending(ui, { eaten, spared, held = 0, t }) {
+    const { sim } = ui.game, { flags } = sim, how = flags['ending.take'] ? 'hold' : flags['ending.release'] ? 'letgo' : 'alone', came = eaten + (how === 'hold' ? held : 0), up = sim.humans.filter((h) => h.alive && !h.gone && !h.host).length;
+    const line = (n, one, many) => el('div.count', el('strong', String(n)), el('p', n === 1 ? one : many));
+    return sheet('ending', el('header', { html: stencil((labels('end.' + how) || '').replace('.', '')) }), line(came, 'voice went down with you', 'voices went down with you'), how === 'letgo' ? line(up || spared, 'went back up', 'went back up') : null,
+      el('p.note', `${clock(t)} aboard. ${spared} let go along the way.`), item('Go on', () => ui.open('credits', { ending: true })));
   },
 };
+
+// Brightness, with three shapes to set it by. On a wide screen the real picture shows beside it as well.
+function brightness(s, g) {
+  const shapes = [0.0022, 0.009, 0.05].map((v) => [v, el('i')]), paint = () => shapes.forEach(([v, n]) => { const c = Math.round(255 * Math.pow(v * s.brightness, 1 / 2.2)); n.style.background = `rgb(${c * 0.8},${c},${c * 1.05})`; });
+  paint();
+  return el('div', level('Brightness', () => s.brightness, (v) => { s.brightness = v; g.applySettings(); paint(); }, 1.6, 'The first shape should be barely there.', 0.7), el('div.shapes', { 'aria-hidden': 'true' }, shapes.map(([, n]) => n)));
+}
 
 // Level files and the ship plan do not always use the same name for a deck.
 const BY_DECK = { 1: 'tank', 2: 'quarters', 3: 'engine', 4: 'hold', 5: 'weather', 6: 'bridge', 7: 'hands' };

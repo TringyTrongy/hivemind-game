@@ -34,7 +34,7 @@ const game = {
   applySettings() {
     const s = this.settings, r = this.renderer;
     for (const [kind, v] of Object.entries(s.volume)) this.audio.setVolume(kind, v);
-    if (r.opts) { r.opts.shake = s.shake; r.opts.flash = s.flashes; }
+    if (r.opts) { r.opts.shake = s.shake; r.opts.flash = s.flashes; r.opts.brightness = s.brightness; }
     if (!manual && s.quality !== this.quality) { this.quality = s.quality; if (s.quality !== 'auto') r.setQuality(s.quality); else if (r.auto) r.auto.on = true; }
     if (this.sim && this.mode === 'play') Object.assign(this.sim.assist, s.assist);
     document.documentElement.classList.toggle('contrast', s.contrast);

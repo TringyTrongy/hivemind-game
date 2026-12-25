@@ -20,15 +20,15 @@ export function choice(label, options, get, set, note) {
 export const toggle = (label, get, set, note) => choice(label, [[false, 'off'], [true, 'on']], get, set, note);
 
 // A level is shown the way the creature counts: a row of ten lights.
-export function level(label, get, set, max = 1, note) {
-  const lights = Array.from({ length: 10 }, () => el('i')), value = el('span.lights', lights), show = () => { const n = Math.round((get() / max) * 10); lights.forEach((l, i) => l.classList.toggle('on', i < n)); b.setAttribute('aria-valuenow', n); };
-  const to = (n) => { set((Math.max(0, Math.min(10, n)) / 10) * max); show(); };
-  const b = row('level', label, value, (d) => to(Math.round((get() / max) * 10) + d), note);
+export function level(label, get, set, max = 1, note, min = 0) {
+  const lights = Array.from({ length: 10 }, () => el('i')), value = el('span.lights', lights), at = () => Math.round(((get() - min) / (max - min)) * 10), show = () => { const n = at(); lights.forEach((l, i) => l.classList.toggle('on', i < n)); b.setAttribute('aria-valuenow', n); };
+  const to = (n) => { set(min + (Math.max(0, Math.min(10, n)) / 10) * (max - min)); show(); };
+  const b = row('level', label, value, (d) => to(at() + d), note);
   b.setAttribute('role', 'slider'); b.setAttribute('aria-valuemin', 0); b.setAttribute('aria-valuemax', 10); b.setAttribute('aria-label', label);
   const pick = (e) => { const r = value.getBoundingClientRect(); to(Math.round(((e.clientX - r.left) / r.width) * 10)); };
   value.addEventListener('pointerdown', (e) => { pick(e); value.setPointerCapture(e.pointerId); });
   value.addEventListener('pointermove', (e) => { if (e.buttons) pick(e); });
-  b.addEventListener('click', (e) => { if (!e.detail) to((Math.round((get() / max) * 10) + 1) % 11); }); // Enter steps it on
+  b.addEventListener('click', (e) => { if (!e.detail) to((at() + 1) % 11); }); // Enter steps it on
   show();
   return b;
 }

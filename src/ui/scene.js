@@ -12,7 +12,7 @@ export class Scene {
   }
 
   play(key, t) {
-    this.lines = this.lines.concat(t.raw.map((l) => (typeof l === 'string' ? { text: l } : l)).filter((l) => l?.text).map((l) => ({ text: l.text, who: l.speaker ?? t.speaker, ours: (l.voice || t.voice) === 'choir' })));
+    this.lines = this.lines.concat(t.raw.map((l) => (typeof l === 'string' ? { text: l } : l)).filter((l) => l?.text).map((l) => ({ text: l.text, who: l.speaker ?? t.speaker, voice: l.voice || t.voice, ours: (l.voice || t.voice) === 'choir' })));
     if (this.on) return;
     this.on = true; this.node.classList.toggle('end', key.startsWith('end')); this.body.replaceChildren(); put(this.node, 'show', true);
     this.ui.sync(); this.next();
@@ -25,7 +25,7 @@ export class Scene {
     if (!l) { this.finish(); return; }
     const p = el('span'), row = el('div.' + (l.ours ? 'ours' : 'theirs'), ...(l.who ? [el('b', l.who)] : []), p);
     this.body.append(row); while (this.body.children.length > 4) this.body.firstChild.remove();
-    this.ui.captions.voice(l.ours ? 'say' : 'intercom', l.text);
+    this.ui.captions.spoken(l.voice, l.text, l.who);
     this.now = { text: l.text, p, n: 0, rest: 2.2 + l.text.length * 0.075 };
   }
 

@@ -4,6 +4,7 @@ import { SCREENS } from './screens.js';
 import { Hud } from './hud.js';
 import { Captions } from './captions.js';
 import { Teach } from './teach.js';
+import { Gift } from './gift.js';
 import { Touch } from './touch.js';
 import { Scene } from './scene.js';
 import { ICONS } from './glyphs.js';
@@ -21,7 +22,7 @@ export class UI {
     game.ui = this;
     this.play = el('div.play'); this.screens = el('div.screens'); this.black = el('div.veil', el('p')); this.card = el('div.deckcard'); this.probe = el('div.probe');
     root.replaceChildren(this.probe, this.play, this.card, this.screens, this.black);
-    this.hud = new Hud(this.play, game); this.captions = new Captions(this.play, game); this.teach = new Teach(this.play, game);
+    this.hud = new Hud(this.play, game); this.captions = new Captions(this.play, game); this.teach = new Teach(this.play, game); this.gift = new Gift(this.play, game);
     this.thumbs = el('div.thumbs'); this.play.append(this.thumbs); this.touch = new Touch(game.canvas, this.thumbs, game.input);
     this.top = el('div.topkeys', el('button', { type: 'button', tabindex: '-1', 'aria-label': 'Map', html: ICONS.map, onclick: () => this.act('map') }), el('button', { type: 'button', tabindex: '-1', 'aria-label': 'Pause', html: ICONS.pause, onclick: () => this.act('pause') }));
     this.play.append(this.top);
@@ -33,7 +34,10 @@ export class UI {
     const { input } = this.game;
     input.onAction = (a) => this.act(a); input.onNav = (n) => this.nav(n); input.onAny = () => this.game.wake();
     addEventListener('keydown', (e) => this.key(e));
-    addEventListener('visibilitychange', () => { if (document.hidden) { this.game.audio.suspend?.(); if (!this.screen && this.game.mode === 'play' && !this.scene.on) this.open('pause'); } else this.game.audio.resume?.(); });
+    // Looking away stops the ship. A window can lose the focus for a blink (full screen does that), so that case waits a moment.
+    const away = () => { if (!this.game.manual && !this.screen && this.game.mode === 'play' && !this.blocking()) this.open('pause'); };
+    addEventListener('visibilitychange', () => { if (document.hidden) { this.game.audio.suspend?.(); away(); } else this.game.audio.resume?.(); });
+    addEventListener('blur', () => setTimeout(() => { if (!document.hasFocus()) away(); }, 300));
     this.screens.addEventListener('pointerdown', (e) => { input.setDevice(e.pointerType === 'touch' ? 'touch' : 'mouse'); input.onAny(); });
     // The pointer moves the focus, so that there is only ever one lit line.
     this.screens.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; const b = e.target.closest('button'); if (b && b !== document.activeElement && !this.capture) b.focus({ preventScroll: true }); });
@@ -45,7 +49,7 @@ export class UI {
   measure() {
     const s = getComputedStyle(this.probe), px = (v) => parseFloat(v) || 0, w = innerWidth, h = innerHeight;
     this.safe = { top: px(s.paddingTop), right: px(s.paddingRight), bottom: px(s.paddingBottom), left: px(s.paddingLeft) };
-    this.em = Math.max(13, Math.min(22, Math.min(w * 0.6, h) * 0.0215)) * this.game.settings.text;
+    this.em = Math.max(15, Math.min(24, Math.min(w * 0.6, h) * 0.0225)) * this.game.settings.text;
     this.root.style.fontSize = this.em + 'px';
     this.root.style.setProperty('--thumb', Math.max(0.86, Math.min(1.25, Math.min(w, h) / 420)).toFixed(3));
     this.root.classList.toggle('tall', h > w); this.root.classList.toggle('low', h < 480);
@@ -131,14 +135,14 @@ export class UI {
     if (t && !this.game.manual) this.scene.play(e.key, t); // tools that step the time cannot press a key
   }
 
-  reset() { this.hud.reset(); this.captions.reset(); this.teach.reset(); this.scene.stop(); this.touch.reset(); this.card.classList.remove('show'); this.veil(false); }
+  reset() { this.hud.reset(); this.captions.reset(); this.teach.reset(); this.gift.reset(); this.scene.stop(); this.touch.reset(); this.card.classList.remove('show'); this.veil(false); }
 
   frame(sim, events, dt) {
     const { game } = this, view = makeView(sim, game.canvas.clientWidth, game.canvas.clientHeight), live = game.mode === 'play', playing = live && !this.screen && !this.scene.on;
     this.t += dt;
     put(this.play, '.on', live && !this.scene.on); put(this.top, 'show', playing && game.input.device === 'touch');
     if (live && events.length) {
-      this.captions.events(sim, events); this.hud.events(sim, events);
+      this.captions.events(sim, events); this.hud.events(sim, events); this.gift.events(events);
       for (const e of events) {
         if (THUMPS[e.type]) game.input.buzz(...THUMPS[e.type]);
         if (e.type === 'death') this.veil(true, labels('death') || '');
@@ -149,7 +153,7 @@ export class UI {
     }
     if (live && !this.hud.objective.textContent && sim.objective) put(this.hud.objective, 'text', this.captions.words(sim.objective, sim)?.lines[0] || ' ');
     this.play.classList.toggle('diver', !!sim.playAs);
-    this.hud.frame(sim, view, dt, playing && !sim.playAs); this.captions.frame(sim, view, dt, playing); this.teach.frame(sim, events, dt, playing);
+    this.hud.frame(sim, view, dt, playing); this.captions.frame(sim, view, dt, playing); this.gift.frame(dt, playing, !!this.captions.paNow); this.teach.frame(sim, events, dt, playing && !this.gift.on);
     this.touch.frame(sim, playing); this.scene.frame(dt);
     this.screen?.tick?.(this.t);
   }
