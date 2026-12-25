@@ -1,0 +1,109 @@
+import { crew } from '../story/crew.js';
+import { drawMap, mark, zone, door, human, prop, lamp, deco, device } from './draw.js';
+
+// Deck 4, The Flooded Hold. Left to right along the bottom, then up with the water.
+//
+//   tween deck (62-128, y 3-13)  <- the end: the sea lifts the hatch cover and you with it       chamber (130-139), Emrys
+//   gallery -> dark pool -> dim corridor -> tally shelf -> THE HOLD (61-105) -> bulkhead -> pump room (108-139)
+//
+// One sea fills the whole deck. It stands at y = 26 until someone opens both sea valves.
+const who = (id) => { const c = crew(id); return { name: c.name, named: true, voice: 'taken.' + id, job: c.job || 'idle', ...(c.weapon === undefined ? {} : { weapon: c.weapon }) }; };
+const W = 142, H = 50, SEA = 26;
+const d = drawMap(W, H);
+
+// Arrival: a dry pump gallery and a shaft down to black water.
+d.box(1, 5, 4, 7, ',').box(4, 4, 21, 11).box(16, 11, 20, 22).box(4, 21, 27, 39);
+d.box(9, 33, 13, 39, '#').box(18, 21, 27, 24, '#').box(20, 34, 23, 39, '#');
+d.box(5, 39, 7, 41).box(1, 41, 8, 45); // drowned locker with a keepsake
+// The safe place to learn Dim, then a corridor with a lamp looking down it.
+d.box(27, 34, 32, 37).box(31, 29, 38, 40).box(38, 33, 57, 36).box(44, 30, 47, 33);
+// Tally shelf: a pool between two dry ledges.
+d.box(42, 17, 60, 29).box(42, 24, 46, 29, '#').box(53, 24, 60, 29, '#').box(48, 29, 52, 33);
+d.box(56, 33, 61, 36);
+// The hold. A cable duct runs over it to the control booth.
+d.box(61, 15, 105, 48).box(61, 15, 75, 18, '#').box(57, 16, 75, 17, ',');
+d.box(74, 15, 86, 21, '#').box(75, 16, 85, 20).box(74, 16, 75, 17, ',');
+d.box(65, 24, 70, 48, '#').box(65, 43, 70, 46).box(74, 30, 80, 48, '#').box(74, 41, 80, 44).box(85, 36, 89, 48, '#').box(93, 31, 98, 48, '#').box(93, 43, 98, 46);
+d.walk(61, 65, 24).walk(70, 105, 24).walk(86, 91, 20).ladder(88, 20, 24);
+d.box(85, 17, 86, 20).box(74, 18, 75, 20).box(60, 21, 61, 24);
+d.box(105, 21, 108, 24).box(105, 42, 108, 46);
+// Pump room: a dry deck over a sump.
+d.box(108, 16, 139, 24).box(108, 27, 139, 48).box(121, 24, 127, 27);
+d.box(131, 16, 132, 24, '#').box(131, 17, 132, 19, ',').box(131, 21, 132, 24);
+d.box(113, 38, 119, 48, '#').box(124, 34, 130, 48, '#').box(124, 46, 130, 47, 'n');
+// Tween deck, its hatch, the recompression chamber at the end, and a lift shaft with the night at the top of it.
+d.box(62, 3, 128, 13).box(66, 3, 67, 13, '#').box(66, 10, 67, 13).box(90, 13, 98, 15);
+d.walk(72, 126, 8).ladder(76, 8, 13).ladder(114, 8, 13);
+d.box(130, 4, 139, 13).box(132, 1, 137, 4, '~').box(130, 9, 139, 13, '#').box(128, 5, 130, 8);
+
+export default {
+  id: 'hold', deck: 4, name: 'The Flooded Hold', theme: 'hold',
+  floorMass: 5, startMass: 5, unlock: ['reach', 'hum', 'thread', 'surge'],
+  ambient: [0.012, 0.02, 0.03], look: { haze: 1.6, wet: 0.8 },
+  map: d.rows(), legend: {},
+  waters: [{ id: 'sea', x0: 1, y0: 3, x1: 139, y1: 48, level: SEA }],
+  entities: [
+    { type: 'spawn', x: 2.5, y: 6 }, { type: 'exit', id: 'out', to: 'dive', x: 134.5, y: 1.8, w: 5, h: 1 },
+    { type: 'nest', id: 'n1', x: 8, y: 9.6 }, { type: 'nest', id: 'n2', x: 44, y: 22.6 }, { type: 'nest', id: 'n3', x: 110, y: 46.6 }, { type: 'nest', id: 'n4', x: 131.2, y: 7.4 },
+    mark('shaft', 18, 16), mark('dimroom', 34.5, 36), mark('shelf', 49.5, 27), mark('holdview', 83, 28), mark('wheel', 103.4, 40), mark('sump', 122, 32), mark('floodview', 94, 14), mark('chamber', 135.5, 8),
+    mark('c1', 64, 24), mark('c2', 86, 24), mark('c3', 92, 24), mark('c4', 103, 24), mark('p1', 110, 24), mark('p2', 119, 24), mark('t1', 80, 8), mark('t2', 104, 8), mark('t3', 122, 8),
+    zone('z.pool', 14, 24, 22, 30), zone('z.dim', 32, 33, 38, 40), zone('z.lit', 38, 33, 43, 36), zone('z.past', 56, 33, 60, 36), zone('z.shelf', 47, 20, 53, 29), zone('z.hold', 61, 26, 65, 48), zone('z.booth', 75, 16, 85, 20), zone('z.breakers', 132, 16, 139, 24), zone('z.pump', 108, 38, 113, 48), zone('z.deck', 108, 16, 131, 24), zone('z.tween', 68, 3, 128, 13), zone('z.lift', 130, 3, 139, 9), zone('z.hull', 1, 40, 8, 45), zone('z.bet', 61, 15, 74, 26),
+    // Doors
+    door('d1', 'clear', 60, 21, 61, 24, { color: 'orange' }), door('g1', 'grate', 57, 33, 58, 36), door('g2', 'grate', 74, 16, 75, 17), door('win', 'glass', 74, 18, 75, 20), door('d2', 'slide', 85, 17, 86, 20),
+    door('pd', 'clear', 106, 21, 107, 24, { color: 'navy' }), door('bk', 'bulk', 106, 42, 107, 46), door('d3', 'slide', 131, 21, 132, 24), door('g3', 'grate', 131, 17, 132, 19),
+    door('cover', 'bulk', 90, 13, 98, 15), door('store', 'plank', 66, 10, 67, 13), door('gate', 'grate', 128, 5, 129, 8),
+    // People
+    human('gauge', 'hand', 14, 11, { job: 'sit', face: -1 }),
+    human('sione', 'hand', 58.5, 24, { ...who('sione'), face: -1 }), human('checker', 'tech', 55.5, 24, { job: 'work', face: -1 }),
+    human('rui', 'hand', 67.5, 24, who('rui')), human('harp1', 'guard', 80, 24, { job: 'patrol', patrol: ['c1', 'c2'] }), human('harp2', 'guard', 98, 24, { job: 'patrol', patrol: ['c4', 'c3'] }),
+    human('ottilie', 'operator', 79, 20, who('ottilie')), { type: 'rov', id: 'rov', operator: 'ottilie', x: 82.5, y: 33 },
+    human('haru', 'tech', 118, 24, who('haru')), human('burner1', 'burner', 112, 24, { job: 'patrol', patrol: ['p1', 'p2'] }), human('imke', 'officer', 136, 24, { ...who('imke'), face: -1 }),
+    human('t.harp1', 'guard', 84, 13, { job: 'guard' }), human('t.harp2', 'guard', 103, 13, { job: 'guard', face: -1 }), human('t.hand', 'hand', 108, 13, { job: 'work' }), human('t.hand2', 'hand', 118, 8, { job: 'idle', face: -1 }),
+    human('emrys', 'hand', 135.5, 9, who('emrys')),
+    // Light
+    lamp('l1', 'bulb', 13, 4.6, { r: 7 }), lamp('l2', 'cage', 18, 13, { r: 5 }),
+    lamp('a0', 'arc', 56.4, 33.6, { aim: Math.PI - 0.06, cone: 0.17, r: 16 }),
+    lamp('l3', 'bulb', 56.5, 18, { r: 7 }), lamp('l4', 'cage', 80, 16.5, { r: 5 }), lamp('scr', 'screen', 77, 18.6, {}),
+    lamp('a1', 'arc', 70.6, 23.4, { aim: 1.35, sweep: 0.3, period: 9, cone: 0.24, r: 22, circuit: 'arcs' }), lamp('a2', 'arc', 84, 25.3, { aim: 1.57, sweep: 0.6, period: 11, cone: 0.24, r: 22, circuit: 'arcs' }), lamp('a3', 'arc', 101.5, 25.3, { aim: 1.57, sweep: 0.3, period: 8, cone: 0.26, r: 23, circuit: 'arcs' }),
+    lamp('l5', 'cage', 66, 20, { r: 6 }), lamp('l6', 'cage', 100, 19, { r: 6 }),
+    lamp('l7', 'flood', 109, 16.6, { aim: 0.6, r: 14 }), lamp('l8', 'bulb', 135.5, 16.8, { r: 6 }), lamp('a4', 'arc', 138, 28, { aim: 2.45, sweep: 0.35, period: 8, cone: 0.25, r: 20, circuit: 'sumplamp' }),
+    lamp('a5', 'arc', 86, 12.3, { aim: 0, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a6', 'arc', 102, 12.3, { aim: Math.PI, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a7', 'arc', 108, 3.6, { aim: 2.2, sweep: 0.6, period: 7, cone: 0.24, r: 14, circuit: 'tier3' }), lamp('l9', 'flood', 126, 3.6, { aim: 2.6, r: 15 }), lamp('l10', 'red', 80, 3.6, { r: 7 }),
+    // Hands-on things
+    device('panel', 'booth.lamps', 78, 18.8, 'ARC LAMPS', [['toggle', 'arcs'], ['flag', 'lampsout']]), device('panel', 'booth.door', 82, 18.8, 'PUMP ROOM DOORS', [['flag', 'pumpopen'], ['open', 'bk'], ['open', 'pd']]),
+    device('breaker', 'brk.arcs', 90, 22.6, 'ARC LAMPS', [['toggle', 'arcs'], ['flag', 'lampsout']]), device('valve', 'wheel', 104.4, 40, 'BULKHEAD', [['flag', 'pumpopen'], ['open', 'bk']]),
+    device('panel', 'floodpanel', 119, 22.6, 'FLOOD CONTROL', [['flag', 'v1'], ['flag', 'v2']], { once: true }), device('valve', 'sv1', 137.4, 45.5, 'SEA VALVE', [['flag', 'v1']], { once: true }), device('valve', 'sv2', 138.4, 22.4, 'SEA VALVE', [['flag', 'v2']], { once: true }),
+    device('breaker', 'brk.sump', 128.5, 22.6, 'SUMP LAMP', [['toggle', 'sumplamp']]), device('breaker', 'brk.top', 124.5, 6.4, 'DECK LAMPS', [['toggle', 'tier3']]),
+    // Keepsakes
+    { type: 'memory', id: 'm1', key: 'mem.present', x: 2.5, y: 44 }, { type: 'memory', id: 'm2', key: 'mem.bet', x: 77, y: 43 }, { type: 'memory', id: 'm3', key: 'mem.biscuit', x: 63.5, y: 12 }, { type: 'egg', id: 'piece', x: 35, y: 38 },
+    // Loose cargo
+    prop('barrel', 22, 25), prop('fuel', 7, 26), prop('crate', 11, 33), prop('crate', 25, 26), prop('fuel', 24, 38), prop('crate', 66, 24), prop('crate', 76, 30), prop('fuel', 78, 30), prop('crate', 87, 36), prop('barrel', 95, 31), prop('crate', 96, 24), prop('toolbox', 63, 24), prop('fuel', 115, 38), prop('chair', 57, 24), prop('crate', 126, 34), prop('extinguisher', 84, 20), prop('crate', 74, 13), prop('fuel', 99, 13), prop('crate', 106, 13), prop('barrel', 120, 13),
+  ],
+  rules: [
+    { when: 'zone:z.pool', do: [['say', 'hold.swim'], ['goal', 'dimroom']] },
+    { when: 'zone:z.hull', do: [['say', 'hold.hull']] },
+    { when: 'zone:z.dim', do: [['give', 'dim'], ['say', 'hold.dim'], ['objective', 'obj.hold.dim'], ['goal', 'shelf']] },
+    { when: 'zone:z.lit', do: [['say', 'hold.arc']] },
+    { when: 'zone:z.shelf', do: [['intercom', 'pa.hold.2'], ['goal', 'wheel']] },
+    { when: 'zone:z.hold', do: [['objective', 'obj.hold.breaker'], ['camera', 'holdview', 0.7, 3.5], ['say', 'hold.robot']] },
+    { when: 'zone:z.bet', do: [['say', 'hold.bet']] },
+    { when: 'zone:z.booth', do: [['say', 'hold.operator']] },
+    { when: 'flag:lampsout', do: [['say', 'hold.breaker'], ['intercom', 'pa.hold.3']] },
+    { when: 'flag:pumpopen', do: [['shake', 0.3], ['goal', 'sump']] },
+    { when: 'zone:z.pump', do: [['objective', 'obj.hold.water'], ['goal', 'sv1']] },
+    { when: 'zone:z.breakers', do: [['say', 'hold.officer']] },
+    { when: ['flag:v1', '!flag:v2'], do: [['shake', 0.3], ['goal', 'sv2']] },
+    { when: ['flag:v2', '!flag:v1'], do: [['shake', 0.3], ['goal', 'sv1']] },
+    { when: ['flag:v1', 'flag:v2'], do: [
+      ['goal', 'floodview'], ['music', 'flood'], ['shake', 0.7], ['alarm', true], ['open', 'bk'], ['open', 'pd'], ['water', 'sea', 15, 0.6], ['say', 'hold.flood'],
+      ['wait', 1.5], ['off', 'arcs'], ['off', 'sumplamp'], ['intercom', 'pa.hold.4'],
+      ['wait', 16], ['shake', 0.8], ['open', 'cover'], ['goto', 't.harp1', 't1'], ['goto', 't.harp2', 't3'], ['goto', 't.hand', 't2'],
+      ['wait', 2], ['water', 'sea', 9, 0.45], ['wait', 6], ['off', 'tier2'], ['shake', 0.5],
+    ] },
+    { when: 'zone:z.tween', do: [['objective', 'obj.hold.hum'], ['goal', 'chamber'], ['intercom', 'pa.hold.5']] },
+    { when: 'zone:z.lift', do: [['alarm', false], ['music', 'breath'], ['say', 'hold.hum']] },
+    { when: 'held:emrys', do: [['say', 'hold.emrys'], ['wait', 4], ['exit', 'dive']] },
+    { when: 'eaten:emrys', do: [['wait', 4], ['exit', 'dive']] },
+    { when: ['dead:emrys', '!eaten:emrys'], do: [['say', 'hold.leave'], ['wait', 4], ['exit', 'dive']] },
+  ],
+  start: [['scene', 'title.hold'], ['say', 'hold.arrive'], ['goal', 'shaft'], ['wait', 6], ['intercom', 'pa.hold.1']],
+};
