@@ -1,0 +1,213 @@
+import * as THREE from '../../vendor/three.module.min.js';
+import { LIGHT_GLSL } from './glsl.js';
+
+// uInfo covers the level, 4 texels per unit: r signed distance to the nearest wall (+ in the open), g walking distance to the nearest nest, b open sky, a rain reaches here.
+export const INFO_GLSL = /* glsl */ `
+uniform sampler2D uInfo; uniform vec2 uLevelSize; uniform vec4 uNests[8];
+vec4 infoAt(vec2 w) { return texture2D(uInfo, vec2(w.x / uLevelSize.x, w.y / uLevelSize.y)); }
+`;
+
+// Living growth around awake nests: returns the cover (0..1) and adds its own light to \`glow\`.
+const GROWTH_GLSL = /* glsl */ `
+float growth(vec2 w, vec2 uv, float dist, out vec3 glow) {
+  float reach = 0.0; vec2 from = vec2(0.0);
+  for (int i = 0; i < 8; i++) { if (uNests[i].z <= 0.0) continue; float k = uNests[i].z * 10.0 - min(dist, 40.0); vec2 d = w - uNests[i].xy; if (dot(d, d) < 210.0 && k > reach) { reach = k; from = d; } }
+  glow = vec3(0.0);
+  if (reach <= 0.0) return 0.0;
+  vec4 a = texture2D(uGrunge, uv * 0.11), b = texture2D(uGrunge, uv * 0.31 + a.r * 0.06), c = texture2D(uGrunge, uv * 0.83);
+  float near = clamp(reach / 10.0, 0.0, 1.0), body = smoothstep(0.62 - near * 0.42, 0.7 - near * 0.36, b.r * 0.6 + a.r * 0.4 + c.r * 0.08);
+  float vein = smoothstep(0.045, 0.0, abs(a.r - 0.5)) + 0.7 * smoothstep(0.035, 0.0, abs(b.r - 0.5)) + 0.35 * smoothstep(0.04, 0.0, abs(c.r - 0.52));
+  vein *= smoothstep(0.0, 0.25, near) * (0.35 + 0.65 * body);
+  float pulse = 0.55 + 0.45 * sin(dist * 1.3 - uTime * 1.9 + a.r * 6.0), dots = smoothstep(0.80, 0.9, c.g) * body;
+  vec3 hue = mix(vec3(0.42, 0.3, 1.0), vec3(0.12, 0.78, 1.0), smoothstep(0.15, 0.7, near + b.g * 0.2));
+  glow = hue * (vein * (0.22 + 0.75 * pulse) * (0.35 + near) + dots * 0.5 * pulse + body * 0.018);
+  return max(body * 0.85, min(vein, 1.0) * 0.6);
+}
+`;
+
+const SURFACE_GLSL = /* glsl */ `
+uniform sampler2D uGrunge; uniform float uTime;
+${LIGHT_GLSL}
+${INFO_GLSL}
+${GROWTH_GLSL}
+// Like shade(), for things behind the play plane: \`lift\` 0..1 turns the light toward the viewer with depth.
+vec3 lit(vec2 w, vec3 n, vec3 v, vec3 alb, float gloss, float metal, float lift) {
+  vec2 uv = lightUv(w); vec3 c = texture2D(uLightColor, uv).rgb, d = texture2D(uLightDir, uv).rgb;
+  float lum = max(dot(c, vec3(0.299, 0.587, 0.114)), 1e-4), focus = clamp(length(d) / lum, 0.0, 1.0);
+  vec3 l = normalize(d + vec3(0.0, 0.0, lum * lift * 0.7 + 1e-4));
+  float wrap = mix(0.55, max(dot(n, l) * 0.88 + 0.12, 0.0), focus);
+  vec3 h = normalize(l + v); float p = mix(5.0, 120.0, gloss * gloss), nh = max(dot(n, h), 0.0);
+  float spec = pow(nh, p) * (p + 6.0) * 0.045 * gloss * focus, rim = pow(1.0 - max(dot(n, v), 0.0), 4.0) * gloss * 0.35;
+  vec3 tint = mix(vec3(0.9), alb * 2.2, metal);
+  return alb * (1.0 - metal * 0.55) * (c * wrap + uAmbient * (0.8 + 0.3 * n.y)) + tint * c * (spec + rim);
+}
+vec3 bump(vec3 n, vec3 p, float h) {
+  vec3 px = dFdx(p), py = dFdy(p); float hx = dFdx(h), hy = dFdy(h);
+  vec3 r1 = cross(py, n), r2 = cross(n, px); float det = dot(px, r1);
+  if (abs(det) < 1e-12) return n;
+  return normalize(abs(det) * n - sign(det) * (hx * r1 + hy * r2));
+}
+`;
+
+const UBER_VERT = /* glsl */ `
+attribute vec4 aMat, aFace;
+varying vec3 vP, vW, vN, vC; varying vec4 vFace; varying vec3 vMat; flat varying int vKind;
+#ifdef LAMP
+attribute vec3 aLamp; uniform sampler2D uLamps; varying vec3 vLampGlow;   // aLamp = index, pivot x, pivot y (gl)
+#endif
+void main() {
+  vec3 p = position, n = normal;
+  #ifdef LAMP
+    int i = int(aLamp.x + 0.5); vec4 a = texelFetch(uLamps, ivec2(i, 0), 0), b = texelFetch(uLamps, ivec2(i, 1), 0); vLampGlow = a.rgb;
+    float s = sin(b.x), c = cos(b.x); vec2 q = p.xy - aLamp.yz; p.xy = aLamp.yz + vec2(c * q.x + s * q.y, -s * q.x + c * q.y); n.xy = vec2(c * n.x + s * n.y, -s * n.x + c * n.y);
+  #endif
+  vec4 w = modelMatrix * vec4(p, 1.0); vP = p; vW = w.xyz; vN = normalize(mat3(modelMatrix) * n);
+  vC = color * color; vFace = aFace; vMat = aMat.yzw; vKind = int(aMat.x * 32.0 + 0.5);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`.replace('attribute vec4 aMat', 'attribute vec3 color; attribute vec4 aMat');
+
+const UBER_FRAG = SURFACE_GLSL + /* glsl */ `
+uniform sampler2D uPrint; uniform vec3 uGlow; uniform float uRust;
+varying vec3 vP, vW, vN, vC; varying vec4 vFace; varying vec3 vMat; flat varying int vKind;
+#ifdef LAMP
+varying vec3 vLampGlow;
+#endif
+void main() {
+  vec3 n = normalize(vN), v = normalize(cameraPosition - vW), an = abs(n), alb = vC, emit = vec3(0.0);
+  if (dot(n, v) < 0.0) n = -n;
+  vec2 uv = an.z > 0.6 ? vP.xy : an.y > 0.6 ? vP.xz : vP.zy, w = vec2(vW.x, -vW.y);
+  float gloss = vMat.x, metal = 0.0, seed = vMat.z, h = 0.0;
+  vec4 a = texture2D(uGrunge, uv * 0.17 + seed), b = texture2D(uGrunge, uv * 0.73 + seed * 3.0);
+  float edge = min(min(vFace.x, vFace.z - vFace.x), min(vFace.y, vFace.w - vFace.y)), worn = smoothstep(0.05, 0.0, edge + (b.r - 0.5) * 0.09);
+  if (vKind == 6) { gl_FragColor = vec4(vC * (vMat.y * 8.0)
+    #ifdef LAMP
+      * vLampGlow
+    #endif
+    * uGlow + lit(w, n, v, vC * 0.2, 0.5, 0.0, 0.3), 1.0); return; }
+  if (vKind == 0 || vKind == 13 || vKind == 14) {            // paint over steel
+    float pattern = 0.0;
+    if (vKind == 13) { vec2 q = uv * 5.0; vec2 f = fract(q) - 0.5; float o = mod(floor(q.x) + floor(q.y), 2.0) * 2.0 - 1.0; vec2 r = vec2(f.x + f.y * o, f.y - f.x * o) * 0.707; pattern = smoothstep(0.13, 0.06, abs(r.y)) * smoothstep(0.42, 0.34, abs(r.x)); h += pattern * 0.012; }
+    if (vKind == 14) { pattern = sin(uv.x * 25.13); h += smoothstep(-0.6, 0.6, pattern) * 0.05; alb *= 0.72 + 0.28 * smoothstep(-0.8, 0.2, pattern); }
+    float chip = smoothstep(0.55, 0.68, a.b * 0.62 * uRust + b.b * 0.22 + worn * 0.42), rust = smoothstep(0.38, 0.75, a.b * 0.7 * uRust + b.b * 0.25 + worn * 0.3);
+    alb *= 0.72 + 0.5 * a.r; alb *= 1.0 - 0.4 * a.a * (1.0 - an.y);
+    vec3 rusty = mix(vec3(0.16, 0.055, 0.018), vec3(0.055, 0.022, 0.012), b.r);
+    alb = mix(alb, rusty, rust * 0.75 * min(1.0, uRust + 0.3)); alb = mix(alb, vec3(0.3, 0.29, 0.27), worn * (1.0 - rust * 0.7) * 0.55); metal = worn * 0.7;
+    gloss = mix(gloss, 0.22, max(chip, rust)); h += (b.r * 0.012 - chip * 0.012); if (vKind == 13) { alb = mix(alb, vec3(0.25), pattern * 0.35); gloss += pattern * 0.25; }
+  } else if (vKind == 1) { alb *= 0.65 + 0.6 * a.r; alb = mix(alb, vec3(0.1, 0.045, 0.02), smoothstep(0.5, 0.8, a.b * uRust) * 0.6); alb += worn * 0.12; metal = 0.75; gloss *= 0.7 + 0.5 * b.g; h += b.g * 0.004; }
+  else if (vKind == 2) { alb = mix(vec3(0.2, 0.07, 0.02), vec3(0.06, 0.024, 0.014), a.r + (b.r - 0.5) * 0.5) * (0.6 + b.g * 0.7); gloss = 0.12; h += b.r * 0.03; }
+  else if (vKind == 3) { vec2 q = vFace.z > vFace.w ? uv.yx : uv; float grain = texture2D(uGrunge, vec2(q.x * 1.7, q.y * 0.16) + seed).r, line = texture2D(uGrunge, vec2(q.x * 5.0, q.y * 0.3) + seed).g; alb *= 0.5 + 0.7 * grain + 0.25 * line; alb = mix(alb, alb * 1.7 + 0.02, worn * 0.6); alb *= 1.0 - 0.4 * smoothstep(0.55, 0.8, a.b); h += grain * 0.012; }
+  else if (vKind == 4) { float weave = sin(uv.x * 190.0) * sin(uv.y * 190.0); alb *= 0.75 + 0.4 * a.r + 0.05 * weave; gloss = 0.04; h += a.r * 0.05; }
+  else if (vKind == 5) { alb *= 0.9 + 0.2 * a.r; gloss = max(gloss, 0.75) * (0.8 + 0.3 * b.r); }
+  else if (vKind == 7) { float k = texture2D(uPrint, vFace.xy).a; vec3 ink = texture2D(uPrint, vFace.xy).rgb; k *= smoothstep(0.75, 0.55, b.b * 0.6 + a.b * 0.5 * uRust); if (k < 0.35) discard; alb = ink * ink * vC * (0.7 + 0.5 * a.r); }
+  else if (vKind == 8) { alb *= 0.8 + 0.4 * b.r; gloss = 0.3; }
+  else if (vKind == 9) { float k = texture2D(uGrunge, uv * 0.4).r; h += (a.r * 0.5 + k * 0.25 + b.r * 0.06); alb *= 0.35 + 1.1 * a.r * (0.5 + k); gloss = 0.3; }
+  else if (vKind == 10) { float y = vFace.y / vFace.w, bub = 0.0; for (int i = 0; i < 3; i++) { float k = float(i); vec2 q = vec2(uv.x * (5.0 + k * 3.0) + k * 1.7, uv.y * (3.0 + k) - uTime * (0.5 + k * 0.25)); vec2 id = floor(q); vec2 f = fract(q) - 0.5; float r = fract(sin(dot(id, vec2(12.98, 78.2))) * 43758.5); bub += step(0.8, r) * smoothstep(0.12, 0.05, abs(length(f - (r - 0.9) * 2.0) - 0.12)); }
+    float caustic = texture2D(uGrunge, uv * 0.35 + vec2(uTime * 0.02, -uTime * 0.03)).r; emit = vC * (vMat.y * 3.0) * (0.35 + 0.9 * pow(y, 1.6) + (caustic - 0.5) * 0.9 + bub * 0.5) * uGlow; alb *= 0.3; gloss = 0.9; }
+  else if (vKind == 11) { vec2 q = vFace.xy / vFace.zw; float row = floor(q.y * 9.0), len = fract(sin(row * 12.7 + seed * 91.0 + floor(uTime * 0.7 + row * 0.37)) * 4375.5), wave = smoothstep(0.05, 0.0, abs(q.y - 0.5 - 0.25 * sin(q.x * 9.0 + uTime * 2.5) * sin(q.x * 31.0 + seed * 7.0 - uTime)));
+    float pic = seed > 0.5 ? step(q.x, len * 0.9) * step(0.35, fract(q.y * 9.0)) * step(0.05, q.x) : wave; emit = vC * vMat.y * (0.12 + pic * 2.6) * (0.85 + 0.15 * sin(q.y * 160.0)) * uGlow; alb = vec3(0.02); gloss = 0.9; }
+  else if (vKind == 12) { alb *= 0.7 + 0.5 * a.r; alb = mix(alb, vec3(0.05, 0.09, 0.07), smoothstep(0.55, 0.8, b.b) * 0.6); metal = 0.9; gloss = 0.75 - 0.3 * b.r; }
+  else if (vKind == 15) { float r = 1.0 - max(dot(n, v), 0.0); emit = vC * vMat.y * (0.25 + 2.0 * r * r + smoothstep(0.05, 0.0, abs(a.r - 0.5)) * (1.0 + sin(uTime * 1.6 + vP.y * 2.0))) * uGlow; alb *= 0.15; gloss = 0.85; }
+  if (h != 0.0) n = bump(n, vW, h);
+  float back = clamp(-vW.z / 2.6, 0.0, 1.0);
+  vec2 at = w + vec2(n.x, -n.y) * 0.22; vec4 info = infoAt(w);
+  if (info.g < 14.0 && vKind != 7) { vec3 g; float k = growth(w, uv, info.g, g); alb = mix(alb, vec3(0.012, 0.03, 0.045), k); gloss = mix(gloss, 0.85, k); emit += g * 0.8; }
+  vec3 col = lit(at, n, v, alb, clamp(gloss, 0.02, 1.0), metal, back) + emit;
+  col *= mix(1.0, 0.82, back) * mix(0.55, 1.0, smoothstep(-0.12, 0.35, info.r + (1.0 - an.z) * 0.6));
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const WALL_VERT = /* glsl */ `
+attribute vec3 aRoom; varying vec3 vP; varying vec3 vRoom;     // height above the floor, height below the ceiling, 0 wall 1 duct 2 grating
+void main() { vP = position; vRoom = aRoom; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }`;
+
+const WALL_FRAG = SURFACE_GLSL + /* glsl */ `
+uniform sampler2D uLowA, uLowN, uHighA, uHighN;
+uniform vec3 uLow, uHigh, uCap; uniform float uDado, uRust, uWet; uniform bool uRock;
+varying vec3 vP, vRoom;
+void main() {
+  vec2 w = vec2(vP.x, -vP.y), uv = vec2(vP.x, vP.y) / 12.0; vec3 v = normalize(cameraPosition - vP), n = vec3(0.0, 0.0, 1.0), alb, emit = vec3(0.0); float gloss, metal = 0.0;
+  vec4 info = infoAt(w), big = texture2D(uGrunge, vP.xy * 0.045), mid = texture2D(uGrunge, vP.xy * vec2(0.21, 0.17) + 0.37), fine = texture2D(uGrunge, vP.xy * 0.9);
+  float floorH = vRoom.x, ceilH = vRoom.y;
+  if (vRoom.z > 0.5 && vRoom.z < 1.5) {                       // inside a duct: thin folded sheet metal
+    vec2 f = vec2(fract(vP.x + 0.5) - 0.5, fract(vP.y) - 0.5); float seam = smoothstep(0.05, 0.02, abs(f.x)), lip = smoothstep(0.09, 0.05, abs(f.x)) - seam, fold = (abs(f.y) - abs(f.x)) * 0.12 * step(abs(f.x), abs(f.y));
+    vec2 q = vec2(abs(f.x) - 0.1, abs(f.y) - 0.4); float screw = smoothstep(0.03, 0.015, length(q));
+    n = normalize(vec3(sign(f.x) * (abs(f.x) < 0.09 ? 0.45 : -0.08) * step(0.03, abs(f.x)), sign(f.y) * -0.06, 1.0));
+    alb = vec3(0.2, 0.22, 0.22) * (0.55 + 0.6 * mid.r + 0.25 * lip + screw * 0.5) * (1.0 - seam * 0.6); alb = mix(alb, vec3(0.06, 0.045, 0.03), smoothstep(0.35, 0.9, big.r + 0.35 * mid.b)); alb *= 1.0 - 0.45 * mid.a; gloss = 0.45 * (0.6 + fine.g * 0.7); metal = 0.55;
+  } else if (vRoom.z > 1.5) {                                 // grating with dark pipes behind
+    vec2 par = (cameraPosition.xy - vP.xy) * 0.03, f = abs(fract(vP.xy * 4.0) - 0.5), g = abs(fract((vP.xy + par) * vec2(0.7, 1.0)) - 0.5);
+    float bar = max(smoothstep(0.36, 0.42, f.x), smoothstep(0.36, 0.42, f.y)), frame = max(smoothstep(0.46, 0.475, abs(fract(vP.x * 0.5) - 0.5)), smoothstep(0.46, 0.475, abs(fract(vP.y * 0.5) - 0.5))), pipe = sqrt(max(0.0, 1.0 - pow(g.y * 3.6, 2.0)));
+    n = bar > 0.5 ? normalize(vec3(sign(fract(vP.x * 4.0) - 0.5) * smoothstep(0.36, 0.42, f.x) * 0.4, sign(fract(vP.y * 4.0) - 0.5) * smoothstep(0.36, 0.42, f.y) * 0.4, 1.0)) : normalize(vec3(0.0, (fract(vP.y + par.y) - 0.5) * 3.0, 1.0));
+    alb = mix(vec3(0.05, 0.04, 0.03) * pipe, vec3(0.2, 0.21, 0.19) * (0.6 + 0.6 * mid.r), max(bar, frame)); alb = mix(alb, vec3(0.13, 0.05, 0.02), smoothstep(0.4, 0.8, mid.b) * bar * uRust); gloss = 0.4 * bar; metal = 0.5 * bar;
+  } else {
+    bool low = floorH < uDado || uRock; vec4 A = low ? texture2D(uLowA, uv) : texture2D(uHighA, uv), N = low ? texture2D(uLowN, uv) : texture2D(uHighN, uv);
+    n.xy = N.xy * 2.0 - 1.0; if (uRock) n.xy *= 1.3; n.z = sqrt(max(0.05, 1.0 - dot(n.xy, n.xy)));
+    alb = (low ? uLow : uHigh) * A.r * 1.45; gloss = A.b;
+    float dirt = smoothstep(0.35, 0.95, big.r * 0.75 + mid.r * 0.45 + 0.25 * smoothstep(1.2, 0.0, floorH) + 0.22 * smoothstep(1.4, 0.0, ceilH) - 0.12);
+    float drip = mid.a * smoothstep(0.35, 0.7, big.b + 0.25), rust = smoothstep(0.42, 0.85, uRust * (A.g * 0.55 + mid.b * 0.42 + big.b * 0.28 + drip * 0.35 + 0.18 * smoothstep(0.5, 0.0, floorH)));
+    alb *= mix(1.0, 0.42, dirt); alb = mix(alb, alb * vec3(0.55, 0.42, 0.33), drip * 0.7 * uRust);
+    alb = mix(alb, mix(vec3(0.17, 0.06, 0.02), vec3(0.05, 0.02, 0.012), fine.r), rust * (uRock ? 0.0 : 0.85)); gloss *= 1.0 - 0.75 * rust;
+    alb *= 1.0 - 0.72 * N.z;
+    if (uDado > 0.0 && !uRock) {                              // rail between the two treatments
+      float d = floorH - uDado, r = smoothstep(0.075, 0.06, abs(d)); if (r > 0.0) { n = normalize(mix(n, vec3(0.0, d * 14.0, 1.0), r)); alb = mix(alb, uCap * (0.6 + 0.6 * mid.r), r); gloss = mix(gloss, 0.55, r); }
+      alb *= 1.0 - 0.45 * smoothstep(0.16, 0.0, uDado - floorH - 0.07) * step(d, -0.06);
+    }
+    if (!uRock) { float kick = smoothstep(0.24, 0.22, floorH); alb = mix(alb, alb * 0.25 + 0.006, kick); }
+    // Condensation: beads that catch the lamps, more of them low and near the ceiling.
+    float bead = smoothstep(0.83, 0.93, texture2D(uGrunge, vP.xy * 1.7).g) * smoothstep(0.4, 0.75, big.r + 0.2) * uWet; gloss = mix(gloss, 0.95, max(bead, drip * uWet * 0.6)); n = normalize(n + vec3(bead * (fine.r - 0.5), bead * 0.5, 0.0));
+  }
+  float ao = mix(0.3, 1.0, smoothstep(-0.05, 1.1, info.r)) * mix(0.72, 1.0, smoothstep(0.0, 2.2, ceilH)); if (vRoom.z > 0.5 && vRoom.z < 1.5) ao = mix(0.55, 1.0, smoothstep(0.0, 0.4, info.r));
+  if (info.g < 14.0) { vec3 g; float k = growth(w, vP.xy, info.g, g); alb = mix(alb, vec3(0.014, 0.035, 0.05), k); gloss = mix(gloss, 0.85, k); metal *= 1.0 - k; emit = g; }
+  vec3 col = lit(w, n, v, alb, clamp(gloss, 0.02, 1.0), metal, vRoom.z > 0.5 ? 0.35 : 1.0) * ao + emit;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+// The sawn face of the steel, nearest to the viewer: a plate edge that catches light, some structure behind it, then black.
+const CUT_FRAG = SURFACE_GLSL + /* glsl */ `
+uniform bool uRock; uniform vec3 uCut;
+varying vec3 vP;
+void main() {
+  vec2 w = vec2(vP.x, -vP.y); vec4 info = infoAt(w); float d = max(0.0, -info.r);
+  vec2 e = vec2(0.12, 0.0), g = vec2(infoAt(w + e).r - infoAt(w - e).r, infoAt(w + e.yx).r - infoAt(w - e.yx).r); g /= max(length(g), 1e-3);
+  vec3 v = normalize(cameraPosition - vP), n = vec3(0.0, 0.0, 1.0); vec4 a = texture2D(uGrunge, vP.xy * 0.13), b = texture2D(uGrunge, vP.xy * 0.6);
+  vec3 near = lightAt(w + g * (d + 0.3)) , col;
+  if (uRock) {
+    float k = texture2D(uGrunge, vP.xy * 0.07).r + 0.3 * b.r; n = bump(n, vP, a.r * 0.5 + b.r * 0.1); vec3 l = normalize(vec3(g.x, -g.y, 0.35));
+    col = vec3(0.05, 0.058, 0.066) * (0.3 + k) * near * exp(-d * 2.0) * (0.25 + max(dot(n, l), 0.0) * 1.6) + vec3(0.0035, 0.005, 0.007) * k * exp(-d * 0.5);
+  } else {
+    float wob = (b.g - 0.5) * 0.012, plate = smoothstep(0.125, 0.115, d + wob), lip = smoothstep(0.035, 0.0, d + wob), inner = smoothstep(0.155, 0.145, d) - plate;
+    float along = abs(g.x) > abs(g.y) ? w.y : w.x, rib = smoothstep(0.045, 0.03, abs(fract(along) - 0.5)) * step(0.13, d) * smoothstep(0.62, 0.6, d), flange = smoothstep(0.03, 0.02, abs(d - 0.6)) ;
+    float frame = max(smoothstep(0.47, 0.485, abs(fract(w.x * 0.5) - 0.5)), smoothstep(0.47, 0.485, abs(fract(w.y * 0.5) - 0.5))), hatch = smoothstep(0.35, 0.5, abs(fract((w.x + w.y) * 5.0) - 0.5) * 1.0);
+    vec2 cell = floor(w), f = fract(w) - 0.5; float r = fract(sin(dot(cell, vec2(12.7, 311.7))) * 4358.5), pipe = r > 0.8 ? smoothstep(0.2, 0.185, length(f)) : 0.0, bore = r > 0.8 ? smoothstep(0.15, 0.14, length(f)) : 0.0, deep = smoothstep(0.55, 0.8, d);
+    vec3 steel = uCut * (0.6 + 0.8 * a.r) * (0.8 + 0.4 * b.g);
+    vec3 glow = near * exp(-d * 2.6);
+    col = steel * plate * (glow * 0.55 + uAmbient) + steel * lip * near * 1.5 + steel * inner * glow * 0.05;
+    col += uCut * (rib * 0.35 + flange * 0.3 + (1.0 - plate) * 0.05 * (0.5 + hatch * 0.5)) * glow * (1.0 - plate);
+    col += vec3(0.0030, 0.0042, 0.0055) * (0.35 + frame * 1.1 + (pipe - bore) * 1.6 - bore * 0.35 + a.r * 0.35) * deep * mix(1.0, 0.25, smoothstep(1.5, 5.0, d)) * (1.0 - plate);
+    col += vec3(0.016, 0.026, 0.036) * lip * (0.6 + 0.6 * a.r);  // a faint cool line, so ledges read even in the dark
+  }
+  if (info.g < 14.0) { vec3 q; float k = growth(w, vP.xy, info.g + d * 1.6, q); col = mix(col, col * 0.4, k) + q * exp(-d * 2.4) * 0.9; }
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+// All solid surfaces of the ship share these few programs and one set of uniforms.
+export function makeMaterials(shared, baker) {
+  const own = {
+    uGrunge: { value: baker.grunge }, uPrint: { value: null }, uInfo: { value: null }, uLevelSize: { value: new THREE.Vector2(1, 1) }, uNests: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
+    uLowA: { value: null }, uLowN: { value: null }, uHighA: { value: null }, uHighN: { value: null }, uLow: { value: new THREE.Vector3() }, uHigh: { value: new THREE.Vector3() }, uCap: { value: new THREE.Vector3() },
+    uDado: { value: 0 }, uRust: { value: 0.5 }, uWet: { value: 0.5 }, uRock: { value: false }, uCut: { value: new THREE.Vector3(0.1, 0.11, 0.115) }, uLamps: { value: null },
+  };
+  const uniforms = { ...shared.uniforms, ...own }, white = { value: new THREE.Vector3(1, 1, 1) };
+  const make = (vertexShader, fragmentShader, more = {}) => new THREE.ShaderMaterial({ uniforms: { ...uniforms, uGlow: white }, vertexShader, fragmentShader, side: THREE.DoubleSide, ...more });
+  const cutVert = 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }';
+  return {
+    uniforms, own,
+    uber: make(UBER_VERT, UBER_FRAG), lamp: make(UBER_VERT, UBER_FRAG, { defines: { LAMP: 1 } }), wall: make(WALL_VERT, WALL_FRAG), cut: make(cutVert, CUT_FRAG),
+    // The same program with a glow colour of its own, for things that change state.
+    glowing(color = [1, 1, 1]) { const m = make(UBER_VERT, UBER_FRAG); m.uniforms.uGlow = { value: new THREE.Vector3(...color) }; return m; },
+    setTheme(t, wet) {
+      const lo = baker.panel(t.low.wall, shared.quality ? 1024 : 512), hi = baker.panel(t.high.wall, shared.quality ? 1024 : 512);
+      own.uLowA.value = lo.a; own.uLowN.value = lo.n; own.uHighA.value = hi.a; own.uHighN.value = hi.n; own.uLow.value.set(...t.low.color); own.uHigh.value.set(...t.high.color); own.uCap.value.set(...t.cap);
+      own.uDado.value = t.dado; own.uRust.value = t.rust; own.uWet.value = wet; own.uRock.value = !!t.rock;
+    },
+  };
+}

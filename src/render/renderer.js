@@ -2,6 +2,7 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { LightField } from './light.js';
 import { World } from './world.js';
 import { Post } from './post.js';
+import { Reveal } from './reveal.js';
 
 const FOV = 28 * Math.PI / 180, TAN = Math.tan(FOV / 2);
 // Pixel budget of the picture by quality: device pixel ratio cap and most pixels drawn.
@@ -24,10 +25,10 @@ export class Renderer {
     this.shared = this.makeShared();
     this.off = new Set((query.get('off') || '').split(',')); // passes switched off, for measuring
     this.light = new LightField(this.gl, this.shared);
-    this.world = new World(this.shared);
-    this.post = new Post(this.gl, this.shared);
+    this.world = new World(this.shared, this.gl);
+    this.post = new Post(this.gl, this.shared, this.world.mats); this.reveal = new Reveal(this.shared);
     this.opaque = new THREE.Scene(); this.over = new THREE.Scene();
-    this.opaque.add(this.world.opaque); this.over.add(this.world.over);
+    this.opaque.add(this.world.opaque); this.over.add(this.world.over, this.reveal.mesh);
     this.copy = this.makeCopy();
     this.loadActors();
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
@@ -110,18 +111,18 @@ export class Renderer {
 
   frame(sim, events, dt, view) {
     if (this.lost || !(view.w > 0) || !this.front) return;
-    if (this.auto.on) this.watchSpeed();
+    this.lastView = view; if (this.auto.on) this.watchSpeed();
     const { gl, off } = this, u = this.shared.uniforms;
     gl.info.reset(); u.uTime.value = sim.t;
     this.world.frame(sim, events, dt, view); this.actors?.frame(sim, events, dt, view);
     if (!off.has('light')) this.light.frame(sim, events, dt, view);
     this.world.lampGlow?.(this.light.lampGlow);
-    this.aimCamera(view);
+    this.post.begin(sim, events, dt); this.reveal.frame(sim, view); this.aimCamera(view);
     gl.setClearColor(0, 1); gl.setRenderTarget(this.front); gl.clear(true, true, false);
     if (!off.has('opaque')) gl.render(this.opaque, this.camera);
     gl.setRenderTarget(this.back); gl.render(this.copy, this.camera);
     if (!off.has('over')) gl.render(this.over, this.camera);
-    this.post.frame(sim, events, dt, view, this.back.texture);
+    this.post.frame(sim, events, dt, view, this.back.texture, off);
     this.calls = gl.info.render.calls;
   }
 

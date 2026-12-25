@@ -1,21 +1,57 @@
 import * as THREE from '../../vendor/three.module.min.js';
-import { LIGHT_GLSL } from './glsl.js';
+import { makeRng } from '../sim/rng.js';
+import { Baker } from './bake.js';
+import { buildInfo } from './info.js';
+import { buildHull } from './hull.js';
+import { Dresser } from './dress.js';
+import { Kit } from './kit.js';
+import { makeMaterials } from './materials.js';
+import { PrintSheet, picture } from './print.js';
+import { themeOf } from './themes.js';
+import { Devices, Doors, Exits, Hazards, Lamps, Movers, Nests } from './fittings.js';
+import { Sky } from './sky.js';
+import { Water } from './water.js';
+import { WetFloor, Dust } from './air.js';
 
-// Placeholder boxes: enough to light and to stand on.
+// Everything that stays put: the ship, its fittings, the sea and the sky. Rebuilt for every level.
 export class World {
-  constructor(shared) { this.shared = shared; this.opaque = new THREE.Group(); this.over = new THREE.Group(); }
-  setLevel(sim) {
-    this.opaque.clear();
-    const pos = [], col = [], g = sim.grid;
-    const quad = (x, y, w, h, z, c) => { pos.push(x, -y, z, x, -y - h, z, x + w, -y - h, z, x, -y, z, x + w, -y - h, z, x + w, -y, z); for (let i = 0; i < 6; i++) col.push(...c); };
-    for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) {
-      if (g.solid(c, r)) quad(c, r, 1, 1, 0.9, [0.02, 0.025, 0.03]);
-      else quad(c, r, 1, 1, g.backAt(c, r) === 3 ? -0.9 : -2.6, (c + r) & 1 ? [0.3, 0.33, 0.33] : [0.27, 0.3, 0.3]);
-      if (g.stands(c, r) && !g.solid(c, r)) quad(c, r, 1, 0.12, 0.6, [0.4, 0.35, 0.2]);
-    }
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    this.opaque.add(new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { ...this.shared.uniforms }, vertexShader: 'attribute vec3 color; varying vec3 vC, vP; void main() { vC = color; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: LIGHT_GLSL + 'varying vec3 vC, vP; void main() { gl_FragColor = vec4(shade(vec2(vP.x, -vP.y), vec3(0, 0, 1), vC, 0.3, 0.0), 1.0); }' })));
+  constructor(shared, gl) {
+    this.shared = shared; this.opaque = new THREE.Group(); this.over = new THREE.Group(); this.sway = [0, 0];
+    this.gl = gl; this.mats = makeMaterials(shared, new Baker(gl));
   }
-  frame() {}
-  dispose() {}
+
+  setLevel(sim) {
+    this.clear(); this.sim = sim;
+    const { mats, shared } = this, look = sim.level.look || {}, theme = (this.theme = themeOf(sim.level)), rng = makeRng(hash(sim.level.id)), wet = look.wet ?? theme.wet;
+    mats.setTheme(theme, wet); mats.own.uInfo.value?.dispose(); mats.own.uInfo.value = buildInfo(sim); mats.own.uLevelSize.value.set(sim.grid.w, sim.grid.h);
+    const sheet = new PrintSheet(), kit = new Kit(true), prints = { stripes: picture(sheet, 'stripes') };
+    const hull = buildHull(sim, theme, kit, rng);
+    this.lamps = new Lamps(sim, mats, kit); this.doors = new Doors(sim, mats, kit, prints, theme); this.devices = new Devices(sim, mats, kit, sheet); this.hazards = new Hazards(sim, mats, kit);
+    this.movers = new Movers(sim, mats, prints, theme); this.nests = new Nests(sim, mats, rng); this.exits = new Exits(sim, mats);
+    this.dress = new Dresser(sim, theme, kit, sheet, mats, rng);
+    mats.own.uPrint.value?.dispose(); mats.own.uPrint.value = sheet.texture();
+    this.sky = new Sky(sim, theme, mats, look); this.water = new Water(sim, mats, shared); this.floor = new WetFloor(hull.wetFloors, mats); this.dust = new Dust(sim, mats);
+    // Near things first, so that what they hide costs nothing.
+    const add = (list, order) => { for (const m of list) { m.renderOrder = order; m.matrixAutoUpdate = false; this.opaque.add(m); } };
+    add(hull.cuts.meshes(mats.cut), -3); add(kit.meshes(mats.uber), -1); add(hull.walls.meshes(mats.wall), 1);
+    this.opaque.add(this.lamps.mesh, this.doors.group, this.devices.group, this.movers.group, this.nests.group, this.dress.group, this.sky.back);
+    this.over.add(this.floor.mesh, this.doors.glass, this.water.group, this.sky.front, this.lamps.halo, this.hazards.group, this.exits.group, this.dust.mesh);
+    this.calm = look.sway ?? theme.sway;
+  }
+
+  clear() {
+    for (const root of [this.opaque, this.over]) { root.traverse((o) => { o.geometry?.dispose(); }); root.clear(); }
+    this.water?.dispose(); this.lamps?.tex.dispose();
+  }
+
+  // After a respawn the sim's lists are new objects; the views read them through sim, so only lamps need the new list.
+  frame(sim, events, dt, view) {
+    const { shared } = this, add = shared.addLight, t = sim.t;
+    this.lamps.list = sim.lamps;
+    this.sway[0] = this.calm * (Math.sin(t * 0.43) * 0.55 + Math.sin(t * 0.27 + 1) * 0.3); this.sway[1] = this.calm * Math.sin(t * 0.61) * 0.16;
+    this.doors.frame(events, dt); this.devices.frame(shared, dt); this.hazards.frame(shared, dt); this.movers.frame(); this.nests.frame(); this.exits.frame(shared);
+    this.dress.frame(sim, dt, view, add); this.sky.frame(sim, events, dt, view, shared); this.water.frame(sim, events, dt, view);
+  }
+  lampGlow(glow) { this.lamps.frame(glow); }
 }
+const hash = (s) => { let h = 5381; for (const c of String(s)) h = (h * 33 + c.charCodeAt(0)) >>> 0; return h; };
