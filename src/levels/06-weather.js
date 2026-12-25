@@ -25,8 +25,8 @@ d.box(86, 32, 120, 44, '.').box(110, 38, 113, 44, '#').box(113, 41, 116, 44, '#'
 d.box(97, 29, 99, 30, '#');
 // The crane: a lattice tower, a cab, a boom.
 d.box(109, 11, 111, 30, '%').box(105, 15, 115, 21, '#').box(106, 16, 114, 20, '.').box(105, 17, 106, 19, '.').ladder(113, 20, DECK).walk(77, 121, 10);
-// Superstructure: the big door, a lobby, and the outside of the bridge tower.
-d.box(126, 3, 146, DECK, '#').box(126, 25, 128, 30, '.').box(128, 21, 143, 30, '.').box(143, 25, 146, 28, '.').box(133, 21, 137, 23, '#').box(144, 12, 146, 15, '~').box(144, 19, 146, 22, '~').box(145, 5, 146, 8, '~').walk(146, 151, 10);
+// Superstructure (as high as the sky, so that nobody climbs over it): the big door, a lobby, and the outside of the bridge tower.
+d.box(126, 0, 146, DECK, '#').box(126, 25, 128, 30, '.').box(128, 21, 143, 30, '.').box(143, 25, 146, 28, '.').box(133, 21, 137, 23, '#').box(144, 12, 146, 15, '~').box(144, 19, 146, 22, '~').box(145, 5, 146, 8, '~').walk(146, 151, 10);
 d.box(161, 9, 163, DECK, '%').walk(159, 165, 9);
 
 const who = (id) => { const c = crew(id); return { name: c.name, named: true, voice: 'taken.' + id, job: c.job || 'idle', ...(c.weapon === undefined ? {} : { weapon: c.weapon }) }; };
