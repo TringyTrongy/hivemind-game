@@ -51,7 +51,7 @@ function costMap(sim) {
 
 // Dijkstra from the body until `goal(c, r)` is true. Returns the cells of the path, or null and the set reached.
 export function creaturePath(sim, goal, start = sim.creature) {
-  const g = sim.grid, solid = (c, r) => sim.creatureSolid(c, r) || toCargo(sim, c + 0.5, r + 0.5) < 0.45, hold = holdMap(sim), extra = costMap(sim), c0 = Math.floor(start.x), r0 = Math.floor(start.y);
+  const g = sim.grid, solid = (c, r) => sim.creatureSolid(c, r) || sim.moverAt(c, r) || toCargo(sim, c + 0.5, r + 0.5) < 0.45, hold = holdMap(sim), extra = costMap(sim), c0 = Math.floor(start.x), r0 = Math.floor(start.y);
   const dist = new Map([[r0 * g.w + c0, 0]]), from = new Map(), heap = [[0, r0 * g.w + c0]], done = new Set();
   while (heap.length) {
     const [d, k] = pop(heap);
@@ -375,10 +375,10 @@ export class Bot {
 }
 
 // Plays a whole level. Returns a report; `record` collects the inputs for a replay.
-export function playLevel(def, walkthrough, { sloppy = 0, seed = 1, simSeed = 7, profile = {}, limit = 1500, maxDeaths = 6, record = null, log = null } = {}) {
-  const sim = createSim(def, { seed: simSeed, profile }), bot = new Bot(sim, { sloppy, seed });
+export function playLevel(def, walkthrough, { sloppy = 0, seed = 1, simSeed = 7, profile = {}, limit = 1500, maxDeaths = 6, record = null, log = null, make = Bot } = {}) {
+  const sim = createSim(def, { seed: simSeed, profile }), bot = new make(sim, { sloppy, seed });
   const rep = { id: def.id, ok: false, t: 0, damage: 0, byKind: {}, deaths: [], steps: [], fail: null, sim };
-  let i = 0, saved = 0, pause = 0, time = 0;
+  let i = 0, saved = 0, savedAt = 0, pause = 0, time = 0;
   const tick = (raw) => {
     const inp = bot.blur(raw), clean = { mx: q(clamp(inp.mx, -1, 1)), my: q(clamp(inp.my, -1, 1)), ax: q(inp.ax), ay: q(inp.ay) };
     for (const b of BUTTONS) clean[b] = !!inp[b];
@@ -386,7 +386,8 @@ export function playLevel(def, walkthrough, { sloppy = 0, seed = 1, simSeed = 7,
     sim.step(clean); time += DT;
     for (const e of sim.events) {
       if (e.type === 'hurt') { rep.damage += e.amount; rep.byKind[e.kind] = (rep.byKind[e.kind] || 0) + e.amount; }
-      if (e.type === 'checkpoint') saved = i;
+      if (e.type === 'checkpoint') { saved = i; savedAt = time; }
+      bot.feel?.(e);
       if (log && ['spotted', 'lost', 'death', 'thread_out', 'host_die', 'checkpoint', 'door_break', 'eat', 'say', 'intercom', 'objective', 'give', 'light_lose'].includes(e.type)) log(`      ${time.toFixed(1).padStart(6)}  ${e.type} ${[e.id, e.who, e.key, e.what, e.kind].filter(Boolean).join(' ')}`);
     }
   };
@@ -403,10 +404,11 @@ export function playLevel(def, walkthrough, { sloppy = 0, seed = 1, simSeed = 7,
     }
     rep.steps.push({ i, what: describe(step), t: time - t0 });
     if (sim.status === 'dead') {
-      rep.deaths.push({ step: i, what: describe(step), t: time, x: sim.creature.x, y: sim.creature.y });
+      rep.deaths.push({ step: i, what: describe(step), t: time, lost: time - savedAt, by: sim.creature.hurtKind, x: sim.creature.x, y: sim.creature.y });
       if (rep.deaths.length >= maxDeaths) { rep.fail = { step: i, what: describe(step), why: `died ${maxDeaths} times`, picture: ascii(sim) }; break; }
       bot.hold = null; bot.look = null; bot.dimming = false; bot.queue = [];
       while (sim.status === 'dead') tick(bot.base({}));
+      bot.died?.(); savedAt = time;
       i = saved; // the world went back to the checkpoint, and so does the plan
       continue;
     }

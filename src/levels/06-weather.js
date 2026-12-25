@@ -119,5 +119,5 @@ export default {
     { when: 'zone:z.climb', do: [['say', 'weather.climb'], ['music', 'weather']] },
     { when: 'zone:z.tower', do: [['say', 'weather.leave']] },
   ],
-  start: [['scene', 'title.weather'], ['say', 'weather.arrive'], ['goal', 'up'], ['wait', 5], ['flag', 'bolt']],
+  start: [['scene', 'title.weather'], ['engine', false], ['say', 'weather.arrive'], ['goal', 'up'], ['wait', 5], ['flag', 'bolt']],
 };

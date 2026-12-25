@@ -4,6 +4,7 @@ import { TILE, BACK } from '../config.js';
 // The still part of the level is worked out once per sim; doors, water and steam are looked at when a plan is made.
 
 const DROP = 4;                 // rows someone will jump down by choice
+const DROP_IN_FEAR = 3;         // ... and when they run for their life: they want to be able to run on
 const PLANS_PER_TICK = 4;       // the rest wait for a later tick
 const cache = new WeakMap();
 
@@ -87,6 +88,8 @@ function startCell(sim, nav, h) {
   if (holds(nav, h, c, r) || !h.onGround) return r * nav.w + c;
   const s = h.x - c > 0.5 ? 1 : -1;
   for (const d of [s, -s]) if (c + d >= 0 && c + d < nav.w && holds(nav, h, c + d, r) && !shut(sim, nav, h, c + d, r)) return r * nav.w + c + d;
+  // Standing on a pile of crates: the plan starts on the first thing below that would carry them.
+  for (let d = 1; r + d < nav.h && !nav.wall[(r + d) * nav.w + c]; d++) if (holds(nav, h, c, r + d)) return (r + d) * nav.w + c;
   return r * nav.w + c;
 }
 
@@ -148,7 +151,7 @@ function search(sim, nav, h, start, goal, limit, avoid, seen) {
 }
 
 function expand(sim, nav, h, c, r, go) {
-  const w = nav.w, tall = rowsOf(h), k = r * w + c, climber = h.kind !== 'suit';
+  const w = nav.w, tall = rowsOf(h), k = r * w + c, climber = h.kind !== 'suit', drop = h.state === 'flee' ? DROP_IN_FEAR : DROP;
   // Feet on something, not half way up a ladder: only then can they jump up or down.
   const below = r + 1 < nav.h ? k + w : k, footing = nav.firm[below] === 1 || (nav.ladder[below] === 1 && !nav.ladder[k]) || (nav.wet[k] === 1 && climber);
   for (const s of [-1, 1]) {
@@ -162,7 +165,7 @@ function expand(sim, nav, h, c, r, go) {
     if (holds(nav, h, n, r)) { go(n, r, 1); continue; }
     for (let d = 1; footing && d <= DROP + 4; d++) {
       if (shut(sim, nav, h, n, r + d)) break;
-      if (holds(nav, h, n, r + d)) { if (d <= DROP || nav.wet[(r + d) * w + n]) go(n, r + d, 1 + d * 2); break; }
+      if (holds(nav, h, n, r + d)) { if (d <= drop || nav.wet[(r + d) * w + n]) go(n, r + d, 1 + d * 2); break; }
     }
   }
   if (climber) {

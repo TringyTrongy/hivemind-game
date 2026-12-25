@@ -66,7 +66,7 @@ export default {
     door('bunkVent', 'grate', 24, 13, 26, 14), zone('zBunks', 6, 6, 30, 13), lamp('nightLamp', 'red', 16, 6.4, { r: 6 }), cast('ewan', 21, 13, { face: 1 }), human('sleeper1', 'hand', 15, 13, { job: 'sleep' }), human('sleeper2', 'hand', 28, 13, { job: 'sleep', face: -1, pal: 'ewan' }), { type: 'memory', id: 'sock', key: 'mem.sock', x: 19.2, y: 12.2 },
     deco('bunk', 14, 13, 3, 4), deco('bunk', 20.5, 13, 3, 3), deco('bunk', 28, 13, 3, 4), deco('locker', 17.4, 13, 2, 2), deco('photos', 23.6, 10), deco('poster', 17.4, 9.6), deco('hammock', 25, 9, 3, 2), prop('chair', 18.4, 13), prop('toolbox', 12, 13),
     // ---- cabin ----
-    door('cabinVent', 'grate', 39, 13, 41, 14), lamp('cabinLamp', 'bulb', 43, 7.4, { r: 5.5 }), { type: 'memory', id: 'letter', key: 'mem.letter', x: 45.4, y: 11.6 }, deco('desk', 45, 13, 3, 1), deco('cot', 36.5, 13, 2, 1), deco('mirror', 42, 10), deco('photos', 46, 9.6), deco('plant', 47.4, 13), prop('chair', 43.4, 13), prop('bag', 35.4, 13),
+    door('cabinVent', 'grate', 39, 13, 41, 14), zone('zCabin', 34, 7, 48, 13), lamp('cabinLamp', 'bulb', 43, 7.4, { r: 5.5 }), { type: 'memory', id: 'letter', key: 'mem.letter', x: 45.4, y: 11.6 }, deco('desk', 45, 13, 3, 1), deco('cot', 36.5, 13, 2, 1), deco('mirror', 42, 10), deco('photos', 46, 9.6), deco('plant', 47.4, 13), prop('chair', 43.4, 13), prop('bag', 35.4, 13),
     // ---- mess ----
     door('messDoor', 'clear', 61, 21, 62, 24, { color: 'orange' }), door('messVent', 'grate', 63, 15, 64, 17), zone('zRafters', 64, 14, 94, 18), zone('zMess', 64, 18, 94, 24), mark('mMess', 66, 16),
     device('panel', 'messLights', 66, 22.4, 'lights', [['toggle', 'mess']]), lamp('messA', 'bulb', 71, 18.4, { r: 8, circuit: 'mess' }), lamp('messB', 'bulb', 79, 18.4, { r: 8, circuit: 'mess' }), lamp('messC', 'bulb', 87, 18.4, { r: 8, circuit: 'mess' }), lamp('cakeLight', 'candle', 79, 22.4, { r: 5 }),
@@ -114,6 +114,8 @@ export default {
     { when: 'zone:zCorridor', do: [['say', 'quarters.medic'], ['wait', 8], ['say', 'quarters.card']] },
     { when: 'zone:zVents', do: [['goal', 'mMess'], ['wait', 4], ['intercom', 'pa.quarters.2']] },
     { when: 'zone:zBunks', do: [['say', 'quarters.sleepers']] },
+    // Her letter: in the cabin where it was hung up to dry, or in the head of whoever wrote it.
+    { when: 'zone:zCabin', do: [['wait', 1], ['say', 'quarters.letter']] }, { when: ['held:marisol', '!zone:zCabin'], do: [['wait', 3], ['say', 'quarters.letter']] },
     { when: 'zone:zRafters', do: [['say', 'quarters.cake'], ['goal', 'mHood'], ['music', 'party']] },
     { when: ['zone:zHood', '!open:damper'], do: [['goal', 'mDamper']] },
     { when: 'open:damper', do: [['objective', 'obj.quarters.down'], ['goal', 'mNook']] },

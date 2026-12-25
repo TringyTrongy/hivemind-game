@@ -47,7 +47,8 @@ export function takeHost(sim, h) {
   if (h.host || !h.alive || h.gone) return;
   const cr = sim.creature;
   h.host = true; h.threaded = true; h.lent = sim.crowd || cr.mass <= 1 ? 0 : 1; h.state = 'host'; h.path = null; h.stun = 0; h.pose = 'stand'; h.known = 0; h.climbing = 0;
-  if (h.lent) { setMass(sim, cr, cr.mass - 1); cr.spent++; }
+  h.since = sim.t; h.light = null;
+  if (h.lent) { h.light = { ...cr.lights[cr.lights.length - 1] }; setMass(sim, cr, cr.mass - 1); cr.spent++; }
   sim.stats.threaded++;
   if (sim.crowd) { refresh(sim); sim.crowd.took(h); } else enter(sim, h.id);
   sim.emit('thread_in', h.x, h.y - 1.5, { id: h.id, who: h.name, kind: h.kind, voice: h.voice });
@@ -69,6 +70,7 @@ export function stepMinds(sim, input, pressed) {
   if (pressed.all && ids.length > 1) sim.control = { ...sim.control, mode: sim.control.mode === 'all' ? 'host' : 'all', id: sim.control.id || ids[0], ids };
   if (pressed.release && sim.control.rov) sim.control.rov = null; // from the ROV back to its operator
   else if (pressed.release && sim.control.mode !== 'body') { if (sim.control.mode === 'all') releaseAll(sim); else releaseHost(sim, sim.byId(sim.control.id)); }
+  else if (pressed.release && ids.length && !sim.crowd) releaseHost(sim, sim.hosts().reduce((a, b) => (b.since > a.since ? b : a))); // the last mind taken goes first
   holdLeash(sim);
   if (pressed.use) useHands(sim);
 }
@@ -79,13 +81,22 @@ function cycle(sim, ids) {
   sim.emit('switch', o.x, o.y, { id: next });
 }
 
+// Torn out of somebody against the player's will. `driven` says whether the player was looking through those eyes;
+// then the body also ignores the stick for a moment, so that a key held for walking does not send it into the light.
+const JOLT = 0.35;
+function snap(sim, h, why) {
+  const driven = sim.isDriven(h) && (sim.control.mode === 'host' || sim.hosts().length < 2);
+  sim.emit('thread_snap', h.x, h.y - 1.5, { id: h.id, why, driven });
+  if (driven) sim.creature.jolt = JOLT;
+}
+
 // A thread that is stretched too far lets go by itself. `control.strain` (0..1) warns before that.
 function holdLeash(sim) {
   const cr = sim.creature, reach = sim.crowd ? Infinity : C.threadLeash;
   let strain = 0;
   for (const h of sim.hosts()) {
     const d = Math.hypot(h.x - cr.x, h.y - 1 - cr.y) / reach;
-    if (d > 1) { sim.emit('thread_snap', h.x, h.y - 1.5, { id: h.id }); releaseHost(sim, h); } else if (sim.isDriven(h)) strain = Math.max(strain, (d - STRAIN_FROM) / (1 - STRAIN_FROM));
+    if (d > 1) { snap(sim, h, 'leash'); releaseHost(sim, h); } else if (sim.isDriven(h)) strain = Math.max(strain, (d - STRAIN_FROM) / (1 - STRAIN_FROM));
   }
   sim.control.strain = clamp(strain, 0, 1);
 }
@@ -95,7 +106,7 @@ function holdLeash(sim) {
 export function releaseHost(sim, h, how = 'free') {
   if (!h || !h.host) return;
   h.host = false;
-  if (h.lent) { sim.creature.spent--; h.lent = 0; if (how === 'free') gainLight(sim, 1, null); }
+  if (h.lent) { sim.creature.spent--; h.lent = 0; if (how === 'free') gainLight(sim, 1, h.light?.who ?? null, h.light); }
   if (how !== 'died') {
     h.state = 'dazed'; h.stun = 2.2; h.fear = 0.6; h.path = null; h.timer = 3; h.climbing = 0;
     if (h.job === 'sleep') h.job = 'idle';
@@ -114,8 +125,9 @@ export function releaseAll(sim, how) { for (const h of sim.hosts()) releaseHost(
 
 // Part of you was in there: it can be fetched for a while.
 export function hostDied(sim, h) {
-  if (h.lent) sim.dropLight(h.x, h.y - 1, { vy: -2, ttl: LIGHT_AT_HOST });
+  if (h.lent) sim.dropLight(h.x, h.y - 1, { vy: -2, ttl: LIGHT_AT_HOST, who: h.light?.who ?? null, light: h.light });
   sim.emit('host_die', h.x, h.y - 1, { id: h.id });
+  snap(sim, h, 'died');
   releaseHost(sim, h, 'died');
 }
 

@@ -112,12 +112,14 @@ function fall(sim, h) {
   if (hit.floor && vy > 15.8 && h.alive && h.kind !== 'suit') damageHuman(sim, h, (vy - 13.5) * 0.6, 'fall');
 }
 
-const pace = (h) => (h.run ? H.run : H.walk) * (h.kind === 'suit' ? (h.wet ? 0.3 : 0.55) : h.swim ? 0.6 : h.carry ? 0.8 : 1);
+// The assist option: everything the crew does takes longer.
+export const ease = (sim) => (sim.assist.slowCrew ? 1.5 : 1);
+const pace = (sim, h) => (sim.assist.slowCrew && !h.host ? 0.7 : 1) * (h.run ? H.run : H.walk) * (h.kind === 'suit' ? (h.wet ? 0.3 : 0.55) : h.swim ? 0.6 : h.carry ? 0.8 : 1);
 
 function move(sim, h) {
   if (h.climbing) return climb(sim, h);
   const dir = Math.sign(h.want);
-  h.vx += (h.want * pace(h) - h.vx) * damp(h.onGround || h.swim ? 14 : 5, DT);
+  h.vx += (h.want * pace(sim, h) - h.vx) * damp(h.onGround || h.swim ? 14 : 5, DT);
   if (dir && !h.keep && h.kind !== 'suit') h.face = dir;
   const c = Math.floor(h.x + dir * (h.w / 2 + 0.2)), r = Math.floor(h.y - 0.1);
   if (dir && (h.onGround || h.swim) && (h.hop || (sim.personBlocked(h, c, r) && !sim.personBlocked(h, c, r - 1) && !sim.personBlocked(h, c, r - 2)))) h.vy = -8.5;
@@ -134,7 +136,7 @@ function move(sim, h) {
 }
 
 function climb(sim, h) {
-  const solid = sim.personSolidFor(h), up = h.climbing < 0, y = h.y + h.climbing * H.climb * (h.run ? 1.35 : 1) * DT;
+  const solid = sim.personSolidFor(h), up = h.climbing < 0, y = h.y + h.climbing * H.climb * (h.run ? 1.35 : 1) * (h.host ? 1 : 1 / ease(sim)) * DT;
   h.vx = h.vy = 0; h.pose = 'climb'; h.onGround = false;
   if (solid(Math.floor(h.x), Math.floor(up ? y - h.h : y - 0.01))) return; // a hatch that is still opening
   const before = Math.floor(h.phase / Math.PI);
@@ -182,7 +184,7 @@ function waitForJet(sim, h, p) {
   const z = jetAt(sim, p.c, p.r) || (h.path[1] && jetAt(sim, h.path[1].c, h.path[1].r));
   if (!z || jetAt(sim, Math.floor(h.x), Math.floor(h.y - 0.05))) return false;
   const cycle = z.onTime + z.offTime, now = (sim.t + z.phase) % cycle, clearFor = now < z.onTime ? 0 : cycle - now;
-  if (z.offTime > 0 && clearFor > 2.4 / pace(h)) return false;
+  if (z.offTime > 0 && clearFor > 2.4 / pace(sim, h)) return false;
   h.stuckT = 0; h.waiting = true;
   return true;
 }
@@ -209,7 +211,7 @@ export function shoot(sim, h, aim, wild = 1) {
   if (h.weapon === 'torch') { h.cool = 0.05; sim.flame(mx, my, aim, 3.4, h.id); h.pose = 'shoot'; return; }
   if (h.weapon === 'claw') return suitSwing(sim, h);
   if (!g) { h.cool = 0.5; swing(sim, h, aim, 0.8, 1.5); return; }
-  h.cool = h.host ? g.hostEvery : g.every; h.flash = 1; h.pose = 'shoot';
+  h.cool = h.host ? g.hostEvery : g.every * ease(sim); h.flash = 1; h.pose = 'shoot';
   const a = aim + (sim.rng() - 0.5) * 2 * g.spread * wild;
   sim.shots.push({ x: mx, y: my, vx: Math.cos(a) * g.speed, vy: Math.sin(a) * g.speed, kind: 'bullet', t: 0, from: h.id, dmg: g.dmg });
   sim.emit('shot', mx, my, { kind: h.weapon, a, id: h.id }); sim.noise(mx, my, 1.6);
@@ -233,6 +235,9 @@ function driveHost(sim, h, input) {
     const up = my < 0, on = sim.grid.ladder(c, up ? Math.floor(h.y - 0.05) : Math.floor(h.y + 0.05));
     if (on) { h.x += (c + 0.5 - h.x) * 0.25; h.climbing = Math.sign(my); return; }
   }
+  // Off a ladder with the feet a hair above or below the floor: level them, or the edge would stop the boots.
+  const line = Math.round(h.y);
+  if (Math.abs(mx) > 0.15 && Math.abs(h.y - line) < 0.15 && !h.swim && (sim.grid.ladder(c, line - 1) || sim.grid.ladder(c, line)) && sim.grid.stands(c + Math.sign(mx), line)) h.y = line;
   if (input.fire && (h.weapon || h.cool <= 0)) { h.face = Math.sign(input.ax - h.x) || h.face; h.pose = 'aim'; h.keep = true; if (h.cool <= 0) shoot(sim, h, h.aim); }
   else if (h.pose !== 'stand' && h.pose !== 'walk' && h.pose !== 'run' && !(h.weapon === 'claw' && h.wind > 0)) h.pose = 'stand';
   h.run = Math.abs(mx) > 0.6;

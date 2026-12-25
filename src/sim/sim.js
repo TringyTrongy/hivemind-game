@@ -22,6 +22,7 @@ const IDLE = { mx: 0, my: 0, ax: 0, ay: 0 };
 const DEAD_FOR = 1.6;        // seconds between dying and the last nest
 const NEST_REACH = 1.6, NEST_LEAVE = 5;
 const EXTRA_LIGHTS = 2;      // the assist option
+const CARRY = 2;             // this many lights more than the deck asks for come along from the last one
 
 export function createSim(def, opts = {}) { return new Sim(def, opts); }
 
@@ -39,7 +40,8 @@ class Sim {
     this.buildWorld(def);
     this.creature = { x: this.spawnAt.x, y: this.spawnAt.y, mass: 0, nodes: [], inNarrow: false };
     this.creatureSolid = creatureSolid(this);
-    this.creature = makeCreature(this, this.spawnAt.x, this.spawnAt.y, Math.min(C.maxMass, Math.max(profile.mass || 0, (def.startMass || C.startMass) + this.extraLights)));
+    this.creature = makeCreature(this, this.spawnAt.x, this.spawnAt.y, this.massOnArrival(profile.mass || 0));
+    this.creature.lights.forEach((l, i) => { l.who = this.stats.names.at(-1 - i) || null; }); // the newest voices are the loudest
     this.camera = { x: this.creature.x, y: this.creature.y, zoom: 1, override: null };
     if (def.playAs) startDive(this, def.playAs);
     this.gatherCrowd();
@@ -48,6 +50,8 @@ class Sim {
     this.checkpoint(true);
   }
 
+  // A feast on one deck must not flatten the next.
+  massOnArrival(carried) { const start = this.level.startMass || C.startMass; return Math.min(C.maxMass, clamp(carried, start, start + CARRY) + this.extraLights); }
   get extraLights() { return this.assist.extraLights ? EXTRA_LIGHTS : 0; }
   get floorMass() { return (this.level.floorMass || C.startMass) + this.extraLights; }
 
@@ -239,6 +243,7 @@ class Sim {
     for (const b of BUTTONS) { pressed[b] = !!input[b] && !this.prev[b]; this.prev[b] = !!input[b]; }
     if (this.status === 'dead') return this.stepDeath();
     this.creature.seen = Math.max(0, this.creature.seen - DT * 0.5);
+    if (Number.isFinite(input.ax + input.ay)) { this.creature.ax = input.ax; this.creature.ay = input.ay; }
     this.flash = Math.max(0, this.flash - DT * 1.4); // lightning, see the `thunder` action
     gatherBoxes(this);
     if (this.crowd) input = this.crowd.step(input, pressed);

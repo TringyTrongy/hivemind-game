@@ -10,6 +10,7 @@ export { explode } from './props.js';
 const SMASH_SPEED = 8;
 export const DEVICE_TYPES = new Set(['lever', 'panel', 'valve', 'breaker', 'radio', 'alarm', 'touch']);
 const CREATURE_USES = new Set(['lever', 'valve', 'breaker']);
+const ARC_BURNS = 1.5;     // lights a second
 const LAMP_COLOR = { tube: 'tube', bulb: 'tungsten', cage: 'tungsten', flood: 'sodium', arc: 'arc', red: 'alarm', sconce: 'tungsten', screen: 'screen', candle: 'sodium' };
 const LAMP_R = { tube: 8, bulb: 6.5, cage: 6, flood: 13, arc: 15, red: 6, sconce: 5, screen: 3.5, candle: 3 };
 
@@ -102,7 +103,7 @@ function stepLamps(sim) {
     if (l.sweep) l.aim = l.base + Math.sin((sim.t / l.period) * Math.PI * 2) * l.sweep;
     if (l.kind !== 'arc') continue;
     l.burning = l.level > 0.5 && l.taken < 0.5 && cr.alive && cr.dim < 0.6 && sim.inBeam(l, cr.x, cr.y);
-    if (l.burning) { hurtCreature(sim, 1.1 * DT, 'light'); cr.seen = 1; }
+    if (l.burning) { hurtCreature(sim, ARC_BURNS * DT, 'light'); cr.seen = 1; }
   }
 }
 
@@ -196,6 +197,7 @@ function struck(sim, s, x, y) {
 // ---- pickups ----
 
 const WISP_WAKES = 0.6;    // seconds before a lost light can be caught again
+const WISP_SHY = 1.5;      // and this long after the last hit: there is no healing in the middle of a fire
 const WISP_FEELS = 3.2;    // how near it must be to drift home by itself
 
 function stepPickups(sim) { sim.pickups = sim.pickups.filter((p) => stepPickup(sim, p)); }
@@ -205,17 +207,18 @@ function stepPickup(sim, p) {
   p.age += DT;
   if (p.kind === 'wisp') { p.ttl -= DT; if (p.ttl <= 0) return false; drift(sim, p, d); }
   if (p.fresh && d > 1.6) p.fresh = false; // a shed egg stays until the body has left it once
-  const ready = cr.alive && !p.fresh && (p.kind !== 'wisp' || p.age > WISP_WAKES) && (p.kind === 'memory' || cr.mass < C.maxMass);
+  const ready = cr.alive && !p.fresh && (p.kind !== 'wisp' || awake(sim, p)) && (p.kind === 'memory' || cr.mass < C.maxMass);
   if (!ready || d > 0.9 + (p.kind === 'wisp' ? cr.mass * 0.03 : 0)) return true;
   sim.emit('pickup', p.x, p.y, { kind: p.kind, key: p.key });
-  if (p.kind === 'memory') { sim.stats.memories.push(p.key); sim.emit('say', p.x, p.y, { key: p.key, memory: true }); } else gainLight(sim, p.value, p.who);
+  if (p.kind === 'memory') { sim.stats.memories.push(p.key); sim.emit('say', p.x, p.y, { key: p.key, memory: true }); } else gainLight(sim, p.value, p.who, p.light);
   return false;
 }
+const awake = (sim, p) => p.age > WISP_WAKES && sim.t - sim.creature.hitAt > WISP_SHY;
 
 function drift(sim, p, d) {
   const cr = sim.creature;
   p.vx *= 0.96; p.vy = p.vy * 0.96 + Math.sin(sim.t * 3 + p.x) * 0.02;
-  if (p.age > WISP_WAKES && d < WISP_FEELS && d > 0.01) { p.vx += ((cr.x - p.x) / d) * 26 * DT; p.vy += ((cr.y - p.y) / d) * 26 * DT; }
+  if (awake(sim, p) && d < WISP_FEELS && d > 0.01) { p.vx += ((cr.x - p.x) / d) * 26 * DT; p.vy += ((cr.y - p.y) / d) * 26 * DT; }
   if (sim.solidAt(Math.floor(p.x + p.vx * DT), Math.floor(p.y))) p.vx *= -0.5; else p.x += p.vx * DT;
   if (sim.solidAt(Math.floor(p.x), Math.floor(p.y + p.vy * DT))) p.vy *= -0.5; else p.y += p.vy * DT;
 }

@@ -82,7 +82,7 @@ export default {
     deco('bell', 130, 21, 3, 4), deco('hook', 126, 9, 1, 4), deco('stool', 116.4, 28), deco('console', 107.4, 28), deco('net', 142, 14, 5, 3), deco('banner', 126, 6, 8, 1, { text: 'PERPETUA' }), deco('chain', 120.5, 14, 1, 9), deco('chain', 132, 12, 1, 7), deco('buoy', 146, 28), deco('stripes', 126, 28, 14, 1),
     deco('colony', 126, 88, 30, 16), deco('colony', 100, 60, 26, 12, { z: -2.5 }), deco('wreck', 136, 62, 8, 4), deco('vents', 131, 62, 3, 5), deco('kelp', 144, 62, 3, 6), deco('bones', 146, 62, 6, 2), deco('growth', 114, 90, 6, 4), deco('growth', 133, 80, 3, 5), deco('rocks', 141, 62, 4, 2),
   ],
-  start: [['scene', 'title.hands'], ['give', 'allhands'], ['say', 'hands.arrive'], ['music', 'hands'], ['objective', 'obj.hands.gather'], ['goal', 'g.store'], ['wait', 6], ['intercom', 'pa.hands.1']],
+  start: [['scene', 'title.hands'], ['engine', false], ['give', 'allhands'], ['say', 'hands.arrive'], ['music', 'hands'], ['objective', 'obj.hands.gather'], ['goal', 'g.store'], ['wait', 6], ['intercom', 'pa.hands.1']],
   rules: [
     { when: 'zone:z.store', do: [['say', 'hands.gather']] },
     { when: 'zone:z.prep', do: [['goal', 'g.prep']] },

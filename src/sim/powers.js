@@ -101,6 +101,6 @@ function shed(sim, cr) {
   if (cr.mass <= 1) return;
   const light = cr.lights[cr.lights.length - 1];
   setMass(sim, cr, cr.mass - 1);
-  sim.addPickup({ id: 'egg' + sim.tick, kind: 'egg', x: cr.x, y: cr.y, ttl: sim.FOREVER, who: light.who, fresh: true });
+  sim.addPickup({ id: 'egg' + sim.tick, kind: 'egg', x: cr.x, y: cr.y, ttl: sim.FOREVER, who: light.who, light, fresh: true });
   sim.emit('shed', cr.x, cr.y);
 }

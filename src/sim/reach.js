@@ -265,5 +265,5 @@ function swallow(sim, cr, h) {
   sim.flags['eaten:' + h.id] = true;
   gainLight(sim, RICH.has(h.kind) ? 2 : 1, h.name || h.kind);
   sim.emit('eat', cr.x, cr.y, { id: h.id, who: h.name, kind: h.kind, voice: h.voice, alive });
-  if (h.voice) sim.emit('say', cr.x, cr.y, { key: h.voice });
+  sim.emit('say', cr.x, cr.y, { key: !alive && !h.voice ? 'taken.cold' : h.voice || 'taken.' + h.kind });
 }

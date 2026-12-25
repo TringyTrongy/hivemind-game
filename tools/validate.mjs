@@ -6,14 +6,17 @@ import { createSim } from '../src/sim/sim.js';
 import { parseMap, raycast } from '../src/sim/grid.js';
 import { canStand, findPath } from '../src/sim/nav.js';
 
+const POWERS = new Set(['reach', 'hum', 'thread', 'surge', 'dim', 'chorus', 'allhands']);
 const TYPES = new Set(['spawn', 'exit', 'nest', 'zone', 'mark', 'human', 'prop', 'door', 'lever', 'panel', 'valve', 'breaker', 'radio', 'alarm', 'touch', 'lamp', 'steam', 'flame', 'spark', 'mover', 'egg', 'memory', 'deco', 'rov']);
 // Which argument of an action names a thing in the level, or a story key.
-const ID_ARG = { open: 0, close: 0, toggle: 0, lock: 0, unlock: 0, break: 0, on: 0, off: 0, water: 0, kill: 0, camera: 0, bark: 0 };
+const ID_ARG = { open: 0, close: 0, toggle: 0, lock: 0, unlock: 0, break: 0, drop: 0, shock: 0, host: 0, free: 0, on: 0, off: 0, water: 0, kill: 0, camera: 0, bark: 0 };
 const KEY_ARG = { say: 0, bark: 1, intercom: 0, objective: 0, scene: 0 };
-const PLAIN = new Set(['give', 'flag', 'spawn', 'alarm', 'shake', 'wait', 'checkpoint', 'music', 'exit', 'engine', 'thunder', 'goto', 'goal', 'wash']);
+const PLAIN = new Set(['give', 'flag', 'spawn', 'alarm', 'shake', 'wait', 'checkpoint', 'music', 'exit', 'engine', 'thunder', 'goto', 'goal', 'wash', 'drop', 'shock', 'host', 'free']);
 // Decos that stand on something (docs/DECO.md). Small things that may stand on a table are left out.
 const STANDS = new Set('table desk bench counter chair stool bunk cot locker cabinet fridge stove sink shelf bookshelf crates barrels sacks cylinders tank aquarium autopsy trolley pump boiler generator engine flywheel shaft console wheel telegraph rack washer toilet shower trashcan mop boots buckets winch capstan bollard container cargo cowl rail mast funnel crane bell suitrack buoy anchor plant'.split(' '));
 const HANGS = new Set('chain hook net laundry wires bunting banner duct tarp meat hammock shipbell periscope'.split(' '));
+// Flags set by src/sim/finale.js.
+const FINALE = ['under', 'letall', 'let1', 'let2', 'let3'];
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 const story = await import('../src/story/story.js').catch(() => null), crewMod = await import('../src/story/crew.js').catch(() => null);
@@ -47,14 +50,14 @@ export function validate(def) {
   for (const ch of spawned(def)) if (legend[ch]?.id) ids.set(legend[ch].id, legend[ch]);
   for (const a of actions(def)) if (a[0] === 'spawn' && a[1]?.id) ids.set(a[1].id, a[1]);
   for (const x of def.waters || []) ids.set(x.id, x);
-  const circuits = new Set(all.map((e) => e.circuit).filter(Boolean)), people = all.filter((e) => e.type === 'human'), flagsSet = new Set(actions(def).filter((a) => a[0] === 'flag').map((a) => a[1]));
+  const circuits = new Set(all.map((e) => e.circuit).filter(Boolean)), people = all.filter((e) => e.type === 'human'), flagsSet = new Set([...actions(def).filter((a) => a[0] === 'flag').map((a) => a[1]), ...(def.unlock?.includes('allhands') ? FINALE : []), ...all.map((e) => e.station)]);
 
   // ---- ids and story keys ----
   const keys = new Set();
   for (const a of actions(def)) {
     const [name, ...args] = a;
     if (!(name in ID_ARG) && !(name in KEY_ARG) && !PLAIN.has(name)) warn(`unknown action ${JSON.stringify(a)}`);
-    if (name in ID_ARG && !ids.has(args[ID_ARG[name]]) && !circuits.has(args[ID_ARG[name]])) err(`action ${JSON.stringify(a)}: no such id`);
+    if (name in ID_ARG && !(args[0] === 'all' && (name === 'host' || name === 'free')) && !ids.has(args[ID_ARG[name]]) && !circuits.has(args[ID_ARG[name]])) err(`action ${JSON.stringify(a)}: no such id`);
     if (name === 'goto') { if (!ids.has(args[0])) err(`${JSON.stringify(a)}: no such person`); if (!ids.has(args[1])) err(`${JSON.stringify(a)}: no such mark`); }
     if (name === 'goal' && args[0] && !ids.has(args[0])) err(`${JSON.stringify(a)}: no such mark`);
     if (name === 'spawn' && typeof args[0] === 'string' && !legend[args[0]] && !def.spawns?.[args[0]]) err(`${JSON.stringify(a)}: nothing to spawn`);
@@ -65,7 +68,7 @@ export function validate(def) {
   for (const rule of def.rules || []) for (const raw of [rule.when].flat()) {
     const m = /^!?(\w+):(.+)$/.exec(raw);
     if (!m) { if (!/^!?(mass|time|eatencount|threads)[<>]=\d/.test(raw)) err(`condition "${raw}" is not understood`); continue; }
-    if (m[1] === 'flag') { if (!flagsSet.has(m[2]) && !m[2].startsWith('eaten:') && !/^\w+[.:]/.test(m[2])) warn(`condition "${raw}": nothing sets that flag`); } else if (m[1] === 'alldead') { if (m[2] !== 'all' && !people.some((p) => p.kind === m[2])) err(`condition "${raw}": there is no ${m[2]}`); } else if (!ids.has(m[2])) err(`condition "${raw}": no such id`);
+    if (m[1] === 'flag') { if (!flagsSet.has(m[2]) && !m[2].startsWith('eaten:') && !/^\w+[.:]/.test(m[2])) warn(`condition "${raw}": nothing sets that flag`); } else if (m[1] === 'alldead') { if (m[2] !== 'all' && !people.some((p) => p.kind === m[2])) err(`condition "${raw}": there is no ${m[2]}`); } else if (m[1] === 'has') { if (!POWERS.has(m[2])) err(`condition "${raw}": no such power`); } else if (!ids.has(m[2])) err(`condition "${raw}": no such id`);
   }
   for (const p of all) for (const k of p.type === 'human' ? p.patrol || [] : p.type === 'mover' ? [p.to] : []) if (ids.get(k)?.type !== 'mark') err(`${p.id}: no mark called ${k}`);
   for (const p of all) { if (p.key) keys.add(p.key); if (p.voice) keys.add(p.voice); }
@@ -90,7 +93,7 @@ export function validate(def) {
     if (l.id.startsWith('~')) continue; // hung on purpose, on a chain or a stand
     const c = Math.floor(l.x), r = Math.floor(l.y);
     if (g.solid(c, r)) err(`lamp ${l.id} is inside a wall (${c}, ${r})`);
-    else if (l.kind !== 'screen' && l.kind !== 'candle' && l.w < 2 && !N8.some(([a, b]) => g.solid(c + a, r + b) || g.at(c + a, r + b) === TILE.PLATFORM || g.solid(c + a * 2, r + b * 2))) warn(`lamp ${l.id} hangs in the air (${c}, ${r})`);
+    else if (l.kind !== 'screen' && l.kind !== 'candle' && l.kind !== 'glow' && l.w < 2 && !N8.some(([a, b]) => g.solid(c + a, r + b) || g.at(c + a, r + b) === TILE.PLATFORM || g.solid(c + a * 2, r + b * 2))) warn(`lamp ${l.id} hangs in the air (${c}, ${r})`);
   }
   for (const d of all.filter((e) => ['panel', 'radio', 'alarm', 'lever', 'valve', 'breaker'].includes(e.type))) {
     let ok = false;

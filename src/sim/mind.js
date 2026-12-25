@@ -1,6 +1,6 @@
 import { HUMAN as H, DT, clamp, damp } from '../config.js';
 import { askPath, canStand, flood, jetAt, spend, ventsOf } from './nav.js';
-import { GUNS, shoot, follow, backOff, dropWeapon } from './humans.js';
+import { GUNS, ease, shoot, follow, backOff, dropWeapon } from './humans.js';
 import { suitAttack } from './foes.js';
 import { useDevice } from './things.js';
 
@@ -254,14 +254,14 @@ function heed(sim, h, x, y, next, key, time, urgent = false) {
 
 // It is real. A gasp, half a second if they were calm, less if they were already on edge.
 export function react(sim, h, why) {
-  if (h.host || !h.alive) return;
+  if (h.host || !h.alive || h.calm) return;
   if (h.job === 'sleep') h.job = 'idle';
   h.why = why; h.alert = 1;
   if (!h.lastSeen) h.lastSeen = { x: sim.creature.x, y: sim.creature.y };
   sim.emit('spotted', h.x, h.y - h.h, { id: h.id, why, target: h.target });
   if (STEADY.has(h.kind)) { enter(sim, h, 'attack'); say(sim, h, h.kind === 'suit' ? 'suit.wake' : why === 'host' ? 'crew.host_seen' : 'crew.see', 8, true); if (h.kind === 'captain') shout(sim, h, 18); return; }
   frighten(h, why === 'host' ? 0.2 : armed(h) ? 0.15 : 0.4);
-  const slow = 0.5 - 0.3 * h.wary;
+  const slow = (0.5 - 0.3 * h.wary) * ease(sim);
   enter(sim, h, 'startle'); h.timer = slow; h.wary = 1; h.carryDrop = !!h.carry;
 }
 
@@ -666,7 +666,7 @@ function gunfight(sim, h) {
     if (h.cool <= 0) { if (friendInLine(sim, h, h.aim, dist + 0.5) && h.fear < 0.9) h.burst = 0; else { shoot(sim, h, h.aim, captain ? 0.7 : 1 + h.fear * 1.6); h.mag = (h.mag || 0) + 1; h.burst--; } if (!h.burst) startReload(sim, h); }
   } else {
     const onIt = Math.abs(turnOf(goal - h.aim)) < 0.14 + h.fear * 0.1;
-    h.steady = clamp(h.steady + (h.seeing && onIt ? DT / (g.settle * (1 + h.fear * 0.5) * (captain ? 0.8 : 1)) : -DT * 1.2), 0, 1);
+    h.steady = clamp(h.steady + (h.seeing && onIt ? DT / (g.settle * ease(sim) * (1 + h.fear * 0.5) * (captain ? 0.8 : 1)) : -DT * 1.2), 0, 1);
     if (h.steady >= 1 && h.cool <= 0 && h.seeing) openFire(sim, h, g, dist);
     else if (!h.seeing && h.seenT > 0.6 && h.seenT < 4) nervousShot(sim, h);
   }

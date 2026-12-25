@@ -354,6 +354,58 @@ test('nothing breaks with odd input or odd entities', () => {
   sim.step({}); sim.step(undefined); run(sim, 2, { mx: 5, my: -5, grab: true, thread: true, surge: true, ax: 9, ay: 10 }); assert.ok(Number.isFinite(sim.creature.x + sim.creature.y));
 });
 
+// ---- second round ----
+
+const bullet = (sim, dmg = 1) => { sim.shots.push({ x: sim.creature.x + 3, y: sim.creature.y, vx: -40, vy: 0, kind: 'bullet', t: 0, from: 'x', dmg }); };
+test('everybody has a last thought, the dead are cold, the suit is worth two', () => {
+  const taste = (more, dead) => { const sim = make({}, man('a', 7, FLOOR, more)), a = still(sim.byId('a')); if (dead) act(sim, 'kill', 'a'); run(sim, 0.4, () => ({ grab: true, ...at(a, -0.5) })); run(sim, 3, (s) => ({ grab: true, ax: s.creature.x, ay: s.creature.y }), () => a.gone); return [sim.log.find((e) => e.type === 'say')?.key, sim.creature.mass]; };
+  assert.deepEqual(taste({}), ['taken.hand', 5]); assert.deepEqual(taste({}, true), ['taken.cold', 5]); assert.deepEqual(taste({ voice: 'taken.ewan' }, true), ['taken.ewan', 5]);
+  const sim = make({}, man('s', 8, FLOOR, { kind: 'suit' })), s = still(sim.byId('s')); s.open = true; run(sim, 0.4, () => ({ grab: true, ...at(s, -1) })); assert.equal(sim.creature.grab?.id, 's'); run(sim, 4, (q) => ({ grab: true, ax: q.creature.x, ay: q.creature.y }), () => s.gone); assert.equal(sim.creature.mass, 6);
+});
+test('explosions and shots hurt the ROV', () => {
+  const sim = make({ h: 14, waters: [{ id: 'w', x0: 1, y0: 2, x1: 39, y1: 13, level: 2 }] }, { type: 'rov', id: 'r', x: 20, y: 8 }), r = sim.byId('r'), hp = r.hp;
+  sim.shots.push({ x: 17, y: r.y, vx: 40, vy: 0, kind: 'bullet', t: 0, from: 'x', dmg: 0.5 }); run(sim, 0.2); assert.ok(r.hp < hp); sim.add({ type: 'prop', kind: 'fuel', id: 'f', x: r.x + 1, y: r.y + 1 }); act(sim, 'break', 'f'); assert.ok(r.broken);
+});
+test('what is carried from deck to deck: at most two lights more, and the voices', () => {
+  const start = (mass, more = {}) => make({ mass: 5, profile: { mass, ...more } }).creature; assert.equal(start(12).mass, 7); assert.equal(start(6).mass, 6); assert.equal(start(1).mass, 5);
+  assert.deepEqual(start(12, { stats: { names: ['Ann', 'Bo'] } }).lights.slice(0, 3).map((l) => l.who), ['Bo', 'Ann', null]);
+});
+test('a lost light flies, and waits until the hurting stops', () => {
+  const sim = make({ mass: 5 }, { type: 'flame', id: 'f', x: 5, y: 11, dir: 'up', len: 4, off: 0 }); run(sim, 2.5); assert.ok(sim.creature.mass <= 2 || !sim.creature.alive, 'fire was free: ' + sim.creature.mass); assert.ok(!saw(sim, 'pickup'));
+  const two = make({}); bullet(two); run(two, 0.4); let far = 0; run(two, 0.8, {}, () => { const p = two.pickups[0]; if (p) far = Math.max(far, Math.hypot(p.x - two.creature.x, p.y - two.creature.y)); return false; }); assert.ok(far > 1.8, 'only ' + far); assert.ok(!saw(two, 'pickup'));
+});
+test('a swung body hurts the same person once in half a second', () => {
+  const sim = make({ mass: 8 }, man('a', 8, FLOOR, { kind: 'burner', weapon: null }), man('b', 9, FLOOR, { kind: 'burner', weapon: null })), a = still(sim.byId('a')), b = still(sim.byId('b')); a.tank = b.tank = 0; a.hp = b.hp = 99;
+  run(sim, 0.3, () => ({ grab: true, ...at(a, -1) })); sim.log = []; run(sim, 0.45, (s, i) => ({ grab: true, ax: b.x + (i % 8 < 4 ? 2 : -2), ay: 9.8 })); assert.ok(sim.log.filter((e) => e.type === 'hit' && e.id === 'b' && e.kind === 'hit').length <= 1);
+});
+test('release from the body lets the last mind go', () => {
+  const sim = make({ mass: 6 }, man('a', 9), man('b', 13)); act(sim, 'host', 'b'); run(sim, 0.1); act(sim, 'host', 'a'); run(sim, 0.05, { cycle: true }); while (sim.control.mode !== 'body') { run(sim, 0.05); run(sim, 0.05, { cycle: true }); }
+  run(sim, 0.05, { release: true }); assert.deepEqual([sim.byId('a').host, sim.byId('b').host], [false, true]); run(sim, 0.05); run(sim, 0.05, { release: true }); assert.equal(sim.hosts().length, 0); assert.equal(sim.creature.mass, 6);
+});
+test('a mind gives back the very light it was lent', () => {
+  const sim = make({}, man('a', 9)), l = sim.creature.lights.at(-1); Object.assign(l, { who: 'Ann', hue: 0.77, seed: 0.33 }); act(sim, 'host', 'a'); assert.ok(!sim.creature.lights.some((q) => q.who === 'Ann')); act(sim, 'free', 'a');
+  const b = sim.creature.lights.at(-1); assert.deepEqual([b.who, b.hue, b.seed], ['Ann', 0.77, 0.33]);
+  act(sim, 'host', 'a'); act(sim, 'kill', 'a'); run(sim, 4, (s) => ({ mx: Math.sign(9 - s.creature.x) * 0.5 }), () => sim.creature.mass === 4); assert.equal(sim.creature.lights.at(-1).who, 'Ann', 'through a death too');
+});
+test('torn out of a mind: the event says why, and the stick rests for a moment', () => {
+  const sim = make({ w: 80 }, man('a', 9)), a = sim.byId('a'); act(sim, 'host', 'a'); act(sim, 'kill', 'a'); assert.ok(saw(sim, 'thread_snap', (e) => e.why === 'died' && e.driven)); const x = sim.creature.x; run(sim, 0.25, { mx: 1 }); assert.ok(Math.abs(sim.creature.x - x) < 0.2); run(sim, 0.6, { mx: 1 }); assert.ok(sim.creature.x > x + 2);
+  const two = make({ w: 80 }, man('a', 9)); act(two, 'host', 'a'); two.byId('a').x = 60; run(two, 0.05); assert.ok(saw(two, 'thread_snap', (e) => e.why === 'leash'));
+});
+test('the aim is on the creature, calm people never call out, arc lamps burn', () => {
+  const sim = make({ at: [18, 9] }, man('a', 20, FLOOR, { calm: true, face: -1 }), { type: 'lamp', kind: 'tube', id: 'l', x: 19, y: 1.5, r: 20 }); run(sim, 3, { ax: 11, ay: 7 }); assert.deepEqual([sim.creature.ax, sim.creature.ay], [11, 7]); act(sim, 'kill', 'nobody'); sim.witness(sim.byId('a')); run(sim, 0.3, () => ({ grab: true, ...at(sim.byId('a'), -1) })); run(sim, 1.5); assert.ok(!saw(sim, 'spotted'));
+  const lit = make({ mass: 8 }, { type: 'lamp', kind: 'arc', id: 'arc', x: 5, y: 1.5, aim: Math.PI / 2 }); run(lit, 2.2); const sum = lit.log.filter((e) => e.type === 'hurt').reduce((a, e) => a + e.amount, 0); assert.ok(sum > 1.6 && sum < 3.4, sum + ' in two seconds');
+});
+test('running for their life, nobody jumps down four floors', () => {
+  const cells = [[1, 7, 20, 1, '#']], sim = make({ cells, at: [12, 5] }, man('a', 18, 7)); const a = sim.byId('a'); sim.lamps.length = 0; a.lastSeen = { x: 12, y: 5 }; a.state = 'flee'; run(sim, 3); assert.ok(a.hp === 2);
+});
+test('off a ladder with the feet a hair low, and a plan from the top of a pile', () => {
+  const sim = make({ cells: [[10, 7, 1, 4, 'H'], [11, 7, 8, 1, '=']] }, man('a', 10.5, 7.12)), a = sim.byId('a'); act(sim, 'host', 'a'); a.y = 7.12; run(sim, 1, { mx: 1 }); assert.ok(a.x > 12 && Math.abs(a.y - 7) < 0.05, `at ${a.x}, ${a.y}`);
+  const pile = make({ at: [2, 2] }, prop('c', 'crate', 9), prop('d', 'crate', 9, FLOOR - 0.94), man('b', 9, FLOOR - 1.9), { type: 'mark', id: 'm', x: 20, y: FLOOR }), b = pile.byId('b'); run(pile, 0.5); act(pile, 'goto', 'b', 'm'); run(pile, 6); assert.ok(b.x > 18, 'stays on the pile at ' + b.x);
+});
+test('option: a slower crew', () => {
+  const far = (slowCrew) => { const sim = make({ at: [2, 2], profile: { assist: { slowCrew } } }, man('a', 9), { type: 'mark', id: 'm', x: 36, y: FLOOR }); act(sim, 'goto', 'a', 'm'); run(sim, 6); return sim.byId('a').x - 9; }; assert.ok(far(true) < far(false) * 0.8);
+});
+
 test('speed: a crowded level', () => {
   const crowd = [...Array.from({ length: 25 }, (_, i) => man('h' + i, 6 + i * 5, 49, { kind: i % 4 ? 'hand' : 'guard', job: i % 3 ? 'work' : 'patrol', patrol: ['m1', 'm2'] })), ...Array.from({ length: 40 }, (_, i) => prop('p' + i, i % 3 ? 'crate' : 'pot', 8 + i * 3, 49)), ...Array.from({ length: 30 }, (_, i) => ({ type: 'lamp', kind: 'tube', id: 'l' + i, x: 4 + i * 4.4, y: 42 })), { type: 'mark', id: 'm1', x: 20, y: 49 }, { type: 'mark', id: 'm2', x: 110, y: 49 }, { type: 'exit', id: 'x', x: 137, y: 3 }];
   const sim = make({ w: 140, h: 50, mass: 10, at: [70, 45] }, ...crowd); run(sim, 1); const batches = [];

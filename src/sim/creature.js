@@ -9,13 +9,14 @@ const COMFORT = 0.62;      // the part of the grip range in which the hold is pe
 const LOST_AFTER = 7;      // a lobe further away than this ignores walls on its way home
 const MAX_LOBE = 48;
 const GRACE = 0.3;         // seconds without damage after losing a light
+const WISP_FLIES = 10;     // a lost light goes some four tiles before it hangs still
 const HURT_EVERY = 0.25;   // burns and steam report themselves this often
 
 export function makeCreature(sim, x, y, mass) {
   const cr = {
     x, y, vx: 0, vy: 0, mass, spent: 0, nodes: [], lights: [], tendrils: [], trail: [{ x, y }],
     grab: null, thread: null, eating: null, dim: 0, energy: 1, tired: false, surge: 0, surgeX: 0, surgeY: 0, hum: 99,
-    grip: 1, inWater: false, inDuct: false, inNarrow: false, hurt: 0, alive: true, seen: 0, speed: 0, wound: 0, near: null,
+    ax: x, ay: y, jolt: 0, hitAt: -9, grip: 1, inWater: false, inDuct: false, inNarrow: false, hurt: 0, alive: true, seen: 0, speed: 0, wound: 0, near: null,
     run: 0, wall: null, room: { l: 1, r: 1, u: 1, d: 1 },
   };
   for (let i = 0; i < mass; i++) addLight(sim, cr, null);
@@ -49,10 +50,12 @@ export function setMass(sim, cr, mass) {
   fitNodes(sim, cr);
 }
 
-export function gainLight(sim, n, who) {
+// `back`: a light that was lent or lost comes home as the same light, with its colour and its voice.
+export function gainLight(sim, n, who, back = null) {
   const cr = sim.creature;
   for (let i = 0; i < n && cr.mass < C.maxMass; i++) {
     cr.mass++; addLight(sim, cr, who);
+    if (back) Object.assign(cr.lights[cr.lights.length - 1], { seed: back.seed, hue: back.hue, who: back.who });
     sim.emit('light_gain', cr.x, cr.y, { mass: cr.mass, who });
   }
   cr.wound = 0;
@@ -84,7 +87,7 @@ const onBackSurface = (sim, x, y) => {
 export function stepCreature(sim, input) {
   const cr = sim.creature, wet = cr.inWater;
   cr.hurt = Math.max(0, cr.hurt - DT * 2.5);
-  cr.hum += DT;
+  cr.hum += DT; cr.jolt = Math.max(0, cr.jolt - DT);
   cr.inDuct = sim.grid.backAt(Math.floor(cr.x), Math.floor(cr.y)) === BACK.DUCT;
   cr.inNarrow = sim.grid.at(Math.floor(cr.x), Math.floor(cr.y)) === TILE.NARROW;
   cr.inWater = !!sim.waterAt(cr.x, cr.y);
@@ -127,7 +130,7 @@ function feelSurfaces(sim, cr) {
 
 function wish(sim, cr, input) {
   let x = input.mx || 0, y = input.my || 0;
-  if (sim.control.mode !== 'body' || !cr.alive) return { x: 0, y: 0, m: 0 };
+  if (sim.control.mode !== 'body' || !cr.alive || cr.jolt > 0) return { x: 0, y: 0, m: 0 };
   let m = Math.hypot(x, y);
   if (m > 1) { x /= m; y /= m; m = 1; }
   if (cr.eating) { x *= 0.3; y *= 0.3; m *= 0.3; }
@@ -358,7 +361,7 @@ function trailPoint(cr, dist) {
 export function hurtCreature(sim, amount, kind, dx = 0, dy = 0) {
   const cr = sim.creature;
   if (!cr.alive || sim.invulnerable > 0 || sim.assist.noDamage || sim.status !== 'play') return;
-  cr.hurt = 1; cr.wound += amount * (sim.assist.soft ? 0.5 : 1);
+  cr.hurt = 1; cr.hitAt = sim.t; cr.wound += amount * (sim.assist.soft ? 0.5 : 1);
   cr.vx += dx * 3; cr.vy += dy * 3;
   reportHurt(sim, cr, amount, kind);
   while (cr.wound >= C.lightHp && cr.alive) { cr.wound -= C.lightHp; sim.invulnerable = GRACE; loseLight(sim, cr); }
@@ -378,7 +381,7 @@ function loseLight(sim, cr) {
   if (cr.mass <= 1) return killCreature(sim);
   const light = cr.lights[cr.lights.length - 1], a = sim.rng() * Math.PI * 2;
   setMass(sim, cr, cr.mass - 1);
-  sim.dropLight(cr.x, cr.y, { vx: Math.cos(a) * 5, vy: Math.sin(a) * 5 - 2, ttl: C.wispTime, who: light?.who ?? null });
+  sim.dropLight(cr.x, cr.y, { vx: Math.cos(a) * WISP_FLIES, vy: Math.sin(a) * WISP_FLIES * 0.7 - 2, ttl: C.wispTime, who: light?.who ?? null, light });
   sim.emit('light_lose', cr.x, cr.y, { mass: cr.mass });
 }
 

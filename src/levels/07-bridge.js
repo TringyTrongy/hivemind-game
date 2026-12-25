@@ -127,7 +127,7 @@ export default {
     deco('photos', 47, 22, 3, 1), deco('plant', 41, 25), deco('bookshelf', 51.5, 25, 2, 3), deco('porthole', 44, 21.5), deco('sign', 35, 20.8, 2, 1, { text: 'MASTER' }), deco('bunk', 27, 25, 3, 1), deco('desk', 30.5, 25, 2, 1), deco('photo', 26.6, 22), deco('mirror', 21.5, 22),
     deco('wheel', 50, 16), deco('telegraph', 48.2, 16), deco('binnacle', 53.6, 16), deco('console', 30, 17, 3, 1), deco('console', 37, 17, 3, 1), deco('console', 44.4, 16, 2, 1), deco('periscope', 33, 11, 1, 4), deco('window', 20, 11, 8, 3), deco('window', 33, 11, 8, 3), deco('window', 46, 11, 8, 3), deco('window', 57, 11, 6, 3), deco('chart', 20, 17, 3, 1), deco('shipbell', 41, 8), deco('rail', 4, 16, 7, 1), deco('rail', 68, 16, 7, 1), deco('clock', 28, 9),
   ],
-  start: [['scene', 'title.bridge'], ['say', 'bridge.arrive'], ['objective', 'obj.bridge.radio'], ['music', 'bridge'], ['goal', 'g.stair'], ['wait', 7], ['intercom', 'pa.bridge.1'], ['flag', 'storm']],
+  start: [['scene', 'title.bridge'], ['engine', false], ['say', 'bridge.arrive'], ['objective', 'obj.bridge.radio'], ['music', 'bridge'], ['goal', 'g.stair'], ['wait', 7], ['intercom', 'pa.bridge.1'], ['flag', 'storm']],
   rules: [
     { when: 'flag:storm', once: false, do: [['flag', 'storm', false], ['wait', 13], ['thunder'], ['flag', 'storm']] },
     { when: 'zone:z.stair', do: [['goal', 'g.locker']] },

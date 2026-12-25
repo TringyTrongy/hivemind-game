@@ -141,5 +141,5 @@ export default {
     { when: 'eaten:emrys', do: [['wait', 4], ['exit', 'dive']] },
     { when: ['dead:emrys', '!eaten:emrys'], do: [['say', 'hold.leave'], ['wait', 4], ['exit', 'dive']] },
   ],
-  start: [['scene', 'title.hold'], ['say', 'hold.arrive'], ['goal', 'shaft'], ['wait', 6], ['intercom', 'pa.hold.1']],
+  start: [['scene', 'title.hold'], ['engine', false], ['say', 'hold.arrive'], ['goal', 'shaft'], ['wait', 6], ['intercom', 'pa.hold.1']],
 };
