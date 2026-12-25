@@ -19,7 +19,7 @@ d.box(36, 8, 38, 30, '%').walk(34, 41, 13);
 d.box(51, 22, 56, 30, '#').box(53, 16, 56, 22, '#');
 d.box(38, 32, 55, 44, '.').walk(42, 48, DECK).box(42, 31, 48, 32, '.').box(46, 39, 50, 44, '#').box(38, 41, 41, 44, '#').box(55, 34, 56, 37);
 // The Well: one container left hanging on its chain, a derrick above. Two real jumps, or two pulls on a tendril.
-d.box(68, 31, 72, 35, '#').walk(56, 69, 12);
+d.walk(56, 69, 12);
 // Hold two, a ladder to the deck, a hatch behind the guards.
 d.box(86, 32, 120, 44, '.').box(110, 38, 113, 44, '#').box(113, 41, 116, 44, '#').box(84, 34, 86, 37, '.').walk(95, 103, 38).ladder(96, 38, 44).ladder(92, DECK, 44).walk(102, 106, DECK).box(102, 31, 106, 32, '.').box(86, 41, 89, 44, '#');
 d.box(97, 29, 99, 30, '#');
@@ -43,18 +43,18 @@ const dress = [
   // Bottom of the lift.
   deco('sign', 10, 40, 3, 1, text('CARGO LIFT')), deco('cables', 14, 38, 8, 1), deco('barrels', 19, 42, 3, 2), deco('stripes', 14, 45, 5, 1), deco('mop', 7, 45), deco('chain', 13, 37, 1, 7), deco('lifering', 17, 40),
   // Cargo deck: people clipped to rails, being counted.
-  deco('rail', 6, 30, 4, 1), deco('lifering', 5.6, 28.6), deco('bollard', 10.5, 30), deco('cowl', 18.2, 30, 1, 2), deco('container', 24, 30, 8, 3, text('PERPETUA', { color: rust, z: -1.4 })), deco('container', 24, 27, 8, 3, { color: blue }), deco('container', 25, 24, 4, 3, { color: white }), deco('container', 32.5, 30, 3, 3, { color: yellow }),
-  deco('shelf', 24, 30, 3, 2), deco('mast', 37, 30, 2, 22), deco('flag', 38.5, 10), deco('wires', 45, 14, 14, 4), deco('capstan', 40.2, 30), deco('stripes', 45, 30, 6, 1), deco('container', 53.5, 30, 5, 8, text('NO STEP', { color: blue })), deco('container', 54.5, 22, 3, 6, { color: rust }), deco('tarp', 32, 27, 3, 2),
+  deco('rail', 6, 30, 4, 1), deco('lifering', 5.6, 28.6), deco('bollard', 10.5, 30), deco('cowl', 18.2, 30, 1, 2), deco('container', 24, 30, 8, 3, text('PERPETUA', { color: rust, z: -1.4 })), deco('container', 16.6, 30, 5, 3, { color: blue, z: -2.2 }), deco('container', 30, 30, 5, 5, text('SALV 11', { color: yellow, z: -2.2 })),
+  deco('shelf', 24, 30, 3, 2), deco('mast', 37, 30, 2, 22), deco('flag', 38.5, 10), deco('wires', 45, 14, 14, 4), deco('capstan', 40.2, 30), deco('stripes', 45, 30, 6, 1), deco('container', 47.4, 30, 6, 3, { color: white, z: -2.4 }), deco('container', 47, 27, 5, 3, { color: rust, z: -2.4 }), deco('tarp', 32, 27, 3, 2),
   // Hold one.
-  deco('cargo', 41, 41, 4, 3), deco('net', 44, 38, 4, 5), deco('crates', 48, 39, 2, 2, text('CABLE')), deco('chain', 50.6, 38, 1, 6), deco('sign', 53.4, 36, 2, 1, text('SHELL DOOR')), deco('laundry', 42, 35, 5, 1), deco('hammock', 52, 41, 3, 2), deco('stain', 47, 36, 4, 3),
+  deco('cargo', 39.5, 41, 3, 3), deco('net', 44, 38, 4, 5), deco('crates', 48, 39, 2, 2, text('CABLE')), deco('chain', 50.6, 38, 1, 6), deco('sign', 53.4, 36, 2, 1, text('SHELL DOOR')), deco('laundry', 42, 35, 5, 1), deco('hammock', 52, 41, 3, 2), deco('stain', 47, 36, 4, 3),
   // The Well.
-  deco('container', 70, 35, 4, 4, text('SALV 11', { color: yellow })), deco('chain', 70, 31, 1, 31), deco('scratches', 57, 34, 1, 3), deco('net', 57, 37, 2, 6), deco('net', 83, 37, 2, 6), deco('wires', 62, 14, 12, 3), deco('growth', 83, 38, 2, 2),
+  deco('scratches', 57, 34, 1, 3), deco('net', 57, 37, 2, 6), deco('net', 83, 37, 2, 6), deco('wires', 62, 14, 12, 3), deco('growth', 83, 38, 2, 2),
   // Hold two: a camp.
   deco('table', 97.5, 44, 2, 1), deco('radio', 97.5, 43), deco('cot', 88, 41, 2, 1), deco('candles', 90, 44), deco('photo', 89.4, 41.8), deco('cylinders', 107, 44, 2, 2), deco('rack', 101.5, 38, 2, 2), deco('sign', 107.4, 34, 3, 1, text('CREW THIS WAY')), deco('arrow', 104, 34), deco('cargo', 111.5, 38, 3, 2), deco('crates', 114.5, 41, 2, 2), deco('bookshelf', 117.5, 44, 3, 3), deco('growth', 119, 44, 2, 2),
   // Foredeck, barricade, crane.
-  deco('rail', 88, 30, 6, 1), deco('tarp', 95, 28, 4, 2), deco('stripes', 98, 30, 2, 1), deco('crane', 110, 30, 4, 20), deco('chain', 100, 21, 1, 11), deco('hook', 100, 21), deco('winch', 107, 30, 2, 2), deco('stripes', 117.5, 30, 3, 1), deco('sign', 117.5, 27.6, 3, 1, text('PLATE: STAND HERE')), deco('arrow', 119.4, 27.6, 1, 1, { flip: true }), deco('lifeboat', 123, 24, 4, 2), deco('davit', 124.4, 24, 1, 4), deco('cowl', 122.6, 30, 1, 2), deco('chair', 109, 20), deco('photo', 111, 17.8), deco('gauge', 112.6, 18),
+  deco('rail', 88, 30, 6, 1), deco('stripes', 98, 29, 2, 1), deco('crane', 110, 30, 4, 20), deco('chain', 100, 21, 1, 11), deco('hook', 100, 21), deco('winch', 107, 30, 2, 2), deco('stripes', 117.5, 30, 3, 1), deco('sign', 124.6, 27, 2, 1, text('KEEP CLEAR')), deco('stripes', 125.6, 29.8, 1, 5), deco('lifeboat', 122.4, 30, 4, 2), deco('davit', 124.6, 30, 1, 4), deco('chair', 109, 20), deco('photo', 111, 17.8), deco('gauge', 112.6, 18),
   // Lobby and the outside of the tower.
-  deco('rail', 130, 30, 3, 1), deco('map', 135, 26.6, 4, 3), deco('sign', 131, 25, 4, 1, text('MUSTER A')), deco('bench', 138.6, 30, 3, 1), deco('suitrack', 141.6, 30, 2, 3), deco('corkboard', 139, 26, 2, 1), deco('window', 137, 18, 14, 2), deco('window', 137, 9, 14, 2), deco('window', 137, 13.4, 14, 2), deco('porthole', 141, 23.4), deco('vpipes', 146.6, 30, 1, 20), deco('rail', 149, 10, 4, 1), deco('mast', 162, 30, 2, 22), deco('funnel', 156, 30, 5, 9), deco('cowl', 152, 30, 1, 2), deco('lifeboat', 165.4, 30, 4, 2), deco('stripes', 148.5, 5, 5, 1),
+  deco('rail', 130, 30, 3, 1), deco('map', 135, 26.6, 4, 3), deco('sign', 131, 25, 4, 1, text('MUSTER A')), deco('bench', 138.6, 30, 3, 1), deco('suitrack', 141.6, 30, 2, 3), deco('corkboard', 139, 26, 2, 1), deco('porthole', 141, 23.4), deco('vpipes', 146.6, 30, 1, 20), deco('rail', 149, 10, 4, 1), deco('mast', 162, 30, 2, 22), deco('funnel', 156, 30, 5, 9), deco('cowl', 152, 30, 1, 2), deco('lifeboat', 165.4, 30, 4, 2), deco('stripes', 148.5, 5, 5, 1),
 ];
 
 export default {
@@ -67,7 +67,7 @@ export default {
     ...dress,
     { type: 'spawn', x: 8.5, y: 43 }, { type: 'exit', id: 'out', to: 'bridge', x: 148.5, y: 3.5, w: 5, h: 1.4 },
     { type: 'nest', id: 'n1', x: 14, y: 41 }, { type: 'nest', id: 'n2', x: 43, y: 42.6 }, { type: 'nest', id: 'n3', x: 87.3, y: 39.6 }, { type: 'nest', id: 'n4', x: 131, y: 28.4 }, { type: 'nest', id: 'n5', x: 92, y: 9.2 },
-    mark('up', 14, 29), mark('group', 44, 28), mark('hatchview', 45, 31), mark('well', 58, 35), mark('wellview', 70, 27), mark('holdtwo', 88, 35), mark('behind', 104, 31), mark('cab', 108, 18), mark('slam', 122.2, 27), mark('bigdoor', 124, 26), mark('tower', 148.5, 6),
+    mark('up', 14, 29), mark('group', 44, 28), mark('hatchview', 45, 31), mark('well', 58, 35), mark('wellview', 70, 27), mark('holdtwo', 88, 35), mark('behind', 104, 31), mark('cab', 108, 18), mark('slam', 122.2, 27), mark('swinglow', 70.8, 34), mark('bigdoor', 124, 26), mark('tower', 148.5, 6),
     mark('net0', 2.6, 29), mark('net1', 57, 34.6), mark('net2', 83, 34.6), mark('w1', 39, 30), mark('w2', 50, 30), mark('g1', 88, 30), mark('g2', 95, 30), mark('g3', 107, 30), mark('g4', 119, 30),
     zone('z.deck', 8, 20, 22, 30), zone('z.rail', 1, 24, 12, 30), zone('z.chorus', 23, 12, 38, 30), zone('z.count', 34, 8, 51, 30), zone('z.hold1', 39, 33, 55, 44), zone('z.well', 56, 10, 62, 37), zone('z.sea0', 0, 39.4, 4, 46), zone('z.sea1', 56, 39.4, 70, 46), zone('z.sea2', 70, 39.4, 84, 46),
     zone('z.hold2', 86, 32, 120, 44), zone('z.line', 84, 24, 97, 30), zone('z.fore', 102, 18, 126, 32), zone('z.plate', 116, 27, 119, 30), zone('z.lobby', 128, 21, 143, 30), zone('z.climb', 146, 22, 168, 30), zone('z.tower', 146, 3, 152, 10),
@@ -82,7 +82,7 @@ export default {
     human('joaquim', 'hand', 109, 20, { ...who('joaquim'), face: -1 }),
     // Light: masts, work lamps, one arc that owns the deck in front of the barricade.
     lamp('l0', 'cage', 9, 37.5, { r: 6 }), lamp('l1', 'cage', 5.4, 28.8, { r: 5 }), lamp('m1', 'flood', 37, 13.6, { aim: 1.15, sweep: 0.35, period: 9, r: 21, circuit: 'mast' }), lamp('m2', 'flood', 35, 13.6, { aim: 2.2, r: 18, circuit: 'mast' }), lamp('l2', 'cage', 50.5, 24, { r: 6 }),
-    lamp('l3', 'cage', 52, 32.6, { r: 7 }), lamp('s1', 'flood', 84.6, 29.4, { aim: 2.75, sweep: 0.3, period: 8, r: 24, cone: 0.24 }), lamp('l4', 'red', 70, 35.3, { r: 6 }), lamp('l5', 'red', 60, 12.6, { r: 5 }),
+    lamp('l3', 'cage', 52, 32.6, { r: 7 }), lamp('s1', 'flood', 84.6, 29.4, { aim: 2.75, sweep: 0.3, period: 8, r: 24, cone: 0.24 }), lamp('l4', 'red', 57, 33.4, { r: 6 }), lamp('l5', 'red', 60, 12.6, { r: 5 }),
     lamp('l6', 'bulb', 96, 32.6, { r: 6.5 }), lamp('arc2', 'arc', 78.2, 10.7, { aim: Math.PI - 0.06, cone: 0.15, sweep: 0.1, period: 7, r: 25, circuit: 'boom' }), lamp('l7', 'cage', 101, 38.6, { r: 6 }),
     lamp('arc1', 'arc', 98, 28.5, { aim: Math.PI - 0.05, cone: 0.24, r: 15, circuit: 'barricade' }), lamp('f1', 'flood', 105.6, 21.4, { aim: 2.45, r: 20 }), lamp('f2', 'flood', 114.4, 21.4, { aim: 0.95, sweep: 0.25, period: 10, r: 18 }), lamp('l8', 'bulb', 110, 16.5, { r: 6 }), lamp('l9', 'red', 121, 10.6, { r: 5 }), lamp('l10', 'sconce', 125.5, 23, { r: 6 }),
     lamp('l11', 'bulb', 139, 21.6, { r: 7 }), lamp('l12', 'red', 150.6, 11, { r: 5 }), lamp('arc3', 'arc', 160.6, 13, { aim: Math.PI, cone: 0.13, sweep: 0.55, period: 8, r: 17, circuit: 'towerlamp' }), lamp('l13', 'cage', 160.6, 28, { r: 6 }),
@@ -90,10 +90,11 @@ export default {
     device('panel', 'con.a', 35.2, 28.8, 'HATCH, PORT', lit('ha')), device('panel', 'con.b', 50.4, 28.8, 'HATCH, STARBOARD', lit('hb')),
     device('breaker', 'brk.mast', 33, 26.4, 'MAST LAMPS', [['toggle', 'mast']]), device('breaker', 'brk.arc', 119.4, 35, 'BARRICADE LAMP', [['toggle', 'barricade']]),
     device('panel', 'slew', 107.6, 18.8, 'SLEW', lit('slew')), device('lever', 'brake', 103.5, 11.4, 'CRANE BRAKE', lit('slew')),
+    { type: 'mover', id: 'swing', kind: 'load', x: 70, y: 32.4, w: 4, h: 3, to: 'swinglow', speed: 0.55, auto: true, pause: 0.4 },
     { type: 'mover', id: 'load', kind: 'load', x: 100, y: 22.5, w: 4, h: 3, to: 'slam', speed: 13 },
     // Keepsakes
     { type: 'memory', id: 'k1', key: 'mem.logbook', x: 22.6, y: 29 }, { type: 'memory', id: 'k2', key: 'mem.chess', x: 118.5, y: 43 }, { type: 'memory', id: 'k3', key: 'mem.glove', x: 79, y: 9 },
-    prop('crate', 18.5, 30), prop('barrel', 30, 30), prop('crate', 32, 27), prop('toolbox', 40, 30), prop('crate', 49.3, 39), prop('barrel', 53, 44), prop('crate', 69.2, 31), prop('crate', 94, 30), prop('barrel', 95.4, 30), prop('fuel', 96.3, 30), prop('crate', 98, 29), prop('crate', 97, 38), prop('fuel', 104.5, 44), prop('gascan', 100.5, 44), prop('chair', 90.8, 44), prop('crate', 121, 30), prop('extinguisher', 111.6, 20), prop('chair', 135, 30), prop('bag', 140, 30),
+    prop('crate', 18.5, 30), prop('barrel', 30, 30), prop('crate', 32, 27), prop('toolbox', 40, 30), prop('crate', 49.3, 39), prop('barrel', 53, 44), prop('crate', 94, 30), prop('barrel', 95.4, 30), prop('fuel', 96.3, 30), prop('crate', 98, 29), prop('crate', 97, 38), prop('fuel', 104.5, 44), prop('gascan', 100.5, 44), prop('chair', 90.8, 44), prop('crate', 121, 30), prop('extinguisher', 111.6, 20), prop('chair', 135, 30), prop('bag', 140, 30),
   ],
   rules: [
     { when: 'flag:bolt', once: false, do: [['flag', 'bolt', false], ['thunder'], ['wait', 10.5], ['flag', 'bolt', true]] },

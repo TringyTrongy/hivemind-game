@@ -13,13 +13,16 @@ class Stuck extends Error {}
 
 // ---- finding a way for the body ----
 
+// Cargo hanging from a crane is something to hold on to, and something in the way.
+const toCargo = (sim, x, y) => Math.min(Infinity, ...sim.movers.filter((m) => m.kind === 'load').map((m) => Math.hypot(Math.max(0, Math.abs(x - m.x) - m.w / 2), Math.max(0, Math.abs(y - m.y) - m.h / 2))));
+
 // Which cells can it hold on in? Elsewhere it falls.
 function holdMap(sim) {
   const g = sim.grid, range = C.gripRange + C.gripRangePerMass * sim.creature.mass - 0.35, k = Math.ceil(range), cache = new Map();
   return (c, r) => {
     const key = r * g.w + c, seen = cache.get(key);
     if (seen !== undefined) return seen;
-    let ok = g.backAt(c, r) >= BACK.GRATING || g.at(c, r) === TILE.PLATFORM || !!sim.waterAt(c + 0.5, r + 0.5);
+    let ok = g.backAt(c, r) >= BACK.GRATING || g.at(c, r) === TILE.PLATFORM || !!sim.waterAt(c + 0.5, r + 0.5) || toCargo(sim, c + 0.5, r + 0.5) < range;
     for (let y = r - k; y <= r + k && !ok; y++) for (let x = c - k; x <= c + k && !ok; x++) {
       if (!sim.solidAt(x, y) && g.at(x, y) !== TILE.PLATFORM) continue;
       ok = Math.hypot(clamp(c + 0.5, x, x + 1) - c - 0.5, clamp(r + 0.5, y, y + 1) - r - 0.5) < range;
@@ -48,7 +51,7 @@ function costMap(sim) {
 
 // Dijkstra from the body until `goal(c, r)` is true. Returns the cells of the path, or null and the set reached.
 export function creaturePath(sim, goal, start = sim.creature) {
-  const g = sim.grid, solid = sim.creatureSolid, hold = holdMap(sim), extra = costMap(sim), c0 = Math.floor(start.x), r0 = Math.floor(start.y);
+  const g = sim.grid, solid = (c, r) => sim.creatureSolid(c, r) || toCargo(sim, c + 0.5, r + 0.5) < 0.45, hold = holdMap(sim), extra = costMap(sim), c0 = Math.floor(start.x), r0 = Math.floor(start.y);
   const dist = new Map([[r0 * g.w + c0, 0]]), from = new Map(), heap = [[0, r0 * g.w + c0]], done = new Set();
   while (heap.length) {
     const [d, k] = pop(heap);
