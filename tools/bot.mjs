@@ -328,7 +328,8 @@ export class Bot {
   *ready() { while (this.cr.energy < C.surgeCost + 0.02) yield this.base({}); }
   *dim(sec) { this.dimming = true; for (let t = 0; t < sec; t += DT) yield this.base({}); this.dimming = false; }
   *hum() { yield* this.press('hum'); }
-  *shed() { yield* this.press('shed'); }
+  // Leaves one light behind, or as many as it takes to be this small.
+  *shed(mass = this.cr.mass - 1) { for (let i = 0; i < 12 && this.cr.mass > mass; i++) yield* this.press('shed'); }
   // Picks up the nearest egg, wisp or keepsake, or the one with this id.
   *pick(id) {
     const list = () => this.sim.pickups.filter((p) => !id || p.id === id || p.kind === id || p.key === id), n = list().length;

@@ -61,7 +61,7 @@ The plan is `src/levels/walk/<id>.js`, which exports `walkthrough`, a list of in
 | `['hostGoto', id]` or `x, y`, `['call']`, `['fire', id, sec]` | as the person under control |
 | `['use', id]` | as the body: pull a lever, valve or breaker. As a host: walk there and use it |
 | `['surge', 'left']` or `['surge', id]` | a direction, or through a door or person |
-| `['dim', sec]` `['hum']` `['shed']` `['pick', id]` | |
+| `['dim', sec]` `['hum']` `['shed']` or `['shed', 4]` (until that small) `['pick', id]` | |
 | `['wait', sec]` `['wait', cond, limit]` `['expect', cond]` | `cond` is a rule condition, or a function `(sim) => bool` |
 | `['when', cond, ...intents]` `['maybe', ...intents]` | for people who wander: only if, and carry on if it fails |
 
