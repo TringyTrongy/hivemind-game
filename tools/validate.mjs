@@ -118,9 +118,9 @@ export function validate(def) {
   // ---- nests along the way ----
   const path = run.path(exits[0]);
   if (path) {
-    let since = 0, worst = 0, at = path[0], from = path[0];
+    let since = 0, worst = 0, at = path[0], from = path[0], last = path[0];
     const nests = all.filter((e) => e.type === 'nest');
-    path.forEach((p) => { since++; if (nests.some((n) => Math.hypot(n.x - p[0], n.y - p[1]) < 9)) { since = 0; from = p; } if (since > worst) { worst = since; at = p; } });
+    path.forEach((p) => { since++; if (nests.some((n) => Math.hypot(n.x - p[0], n.y - p[1]) < 9)) { since = 0; last = p; } if (since > worst) { worst = since; at = p; from = last; } });
     info.push(`shortest way ${path.length} tiles, ${nests.length} nests, longest stretch without one ${worst}`);
     if (worst > 60) warn(`${worst} tiles without a nest, before (${at.map(Math.floor)}), after (${from.map(Math.floor)})`);
   }
