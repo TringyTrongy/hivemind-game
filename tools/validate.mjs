@@ -59,6 +59,7 @@ export function validate(def) {
     if (!(name in ID_ARG) && !(name in KEY_ARG) && !PLAIN.has(name)) warn(`unknown action ${JSON.stringify(a)}`);
     if (name in ID_ARG && !(args[0] === 'all' && (name === 'host' || name === 'free')) && !ids.has(args[ID_ARG[name]]) && !circuits.has(args[ID_ARG[name]])) err(`action ${JSON.stringify(a)}: no such id`);
     if (name === 'goto') { if (!ids.has(args[0])) err(`${JSON.stringify(a)}: no such person`); if (!ids.has(args[1])) err(`${JSON.stringify(a)}: no such mark`); }
+    if (name === 'checkpoint' && args[0] && !ids.has(args[0])) err(`${JSON.stringify(a)}: no such mark`);
     if (name === 'goal' && args[0] && !ids.has(args[0])) err(`${JSON.stringify(a)}: no such mark`);
     if (name === 'spawn' && typeof args[0] === 'string' && !legend[args[0]] && !def.spawns?.[args[0]]) err(`${JSON.stringify(a)}: nothing to spawn`);
     if (name === 'spawn' && typeof args[0] === 'object' && args[0].at && !ids.has(args[0].at)) err(`${JSON.stringify(a)}: no such mark`);

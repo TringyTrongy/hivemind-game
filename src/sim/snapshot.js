@@ -4,6 +4,7 @@ import { startDive } from './diver.js';
 // Saving and loading a running sim. A save is plain data and survives JSON.
 const LISTS = ['humans', 'props', 'doors', 'devices', 'lamps', 'hazards', 'movers', 'nests', 'waters', 'pickups', 'rovs'];
 const PLAIN = ['objective', 'alarm', 'engine', 'lastNest', 'goal', 't', 'tick'];
+const HUNTING = new Set(['notice', 'look', 'investigate', 'search', 'startle', 'attack', 'flee', 'cower', 'alarm']);
 const SAFE_AFTER = 1.5; // seconds without harm after coming back
 
 export function saveSim(sim) {
@@ -49,6 +50,9 @@ function wakeUp(sim, h) {
   h.held = h.thrown = false;
   if (h.host && sim.crowd) return;
   if (h.state === 'host') h.state = 'idle';
+  // A fair start: nobody is in the middle of a hunt.
+  if (HUNTING.has(h.state)) { h.state = 'return'; h.path = null; }
+  h.alert = 0; h.target = null; h.lastSeen = null; h.seenT = 99; h.reload = h.burst = h.wind = 0; h.was = h.state;
   h.host = false; h.lent = 0;
 }
 

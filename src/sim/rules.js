@@ -62,16 +62,16 @@ export function runActions(sim, list) {
   for (let i = 0; i < list.length; i++) {
     const [name, a, b, c] = list[i];
     if (name === 'wait') { sim.waiting.push({ t: a, rest: list.slice(i + 1) }); return; }
-    if (name === 'checkpoint') { if (i + 1 < list.length) sim.waiting.push({ t: 0, rest: list.slice(i + 1) }); safely(sim); return; } // what is still to come is saved with it
+    if (name === 'checkpoint') { if (i + 1 < list.length) sim.waiting.push({ t: 0, rest: list.slice(i + 1) }); safely(sim, a); return; } // what is still to come is saved with it
     const fn = ACTIONS[name];
     if (fn) fn(sim, a, b, c);
   }
 }
 
-// Never remembers a moment in which somebody is hunting.
-function safely(sim) {
-  if (sim.creature.seen > 0.2 || sim.t - sim.creature.hitAt < 1 || !sim.creature.alive) sim.waiting.push({ t: 0.5, rest: [['checkpoint']] });
-  else sim.checkpoint();
+// Never remembers a moment in which somebody is hunting. With a mark, that is where the body wakes up.
+function safely(sim, id) {
+  if (sim.creature.seen > 0.2 || sim.t - sim.creature.hitAt < 1 || !sim.creature.alive) sim.waiting.push({ t: 0.5, rest: [['checkpoint', id]] });
+  else sim.checkpoint(false, sim.byId(id));
 }
 
 const here = (sim) => [sim.creature.x, sim.creature.y];

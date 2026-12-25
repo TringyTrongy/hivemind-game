@@ -125,8 +125,8 @@ function fall(sim, h) {
   if (hit.floor && vy > 15.8 && h.alive && h.kind !== 'suit') damageHuman(sim, h, (vy - 13.5) * 0.6, 'fall');
 }
 
-// The assist option: everything the crew does takes longer.
-export const ease = (sim) => (sim.assist.slowCrew ? 1.5 : 1);
+// How long the crew takes over everything: the assist option, and how rattled or seasoned they are on this deck (`drill` in the level).
+export const ease = (sim) => (sim.assist.slowCrew ? 1.5 : 1) * (sim.level.drill || 1);
 const pace = (sim, h) => (sim.assist.slowCrew && !h.host ? 0.7 : 1) * (h.run ? H.run : H.walk) * (h.kind === 'suit' ? (h.wet ? 0.3 : 0.55) : h.swim ? 0.6 : h.carry ? 0.8 : 1);
 
 function move(sim, h) {
@@ -149,7 +149,7 @@ function move(sim, h) {
 }
 
 function climb(sim, h) {
-  const solid = sim.personSolidFor(h), up = h.climbing < 0, y = h.y + h.climbing * H.climb * (h.run ? 1.35 : 1) * (h.host ? 1 : 1 / ease(sim)) * DT;
+  const solid = sim.personSolidFor(h), up = h.climbing < 0, y = h.y + h.climbing * H.climb * (h.run ? 1.35 : 1) * (sim.assist.slowCrew && !h.host ? 0.7 : 1) * DT;
   h.vx = h.vy = 0; h.pose = 'climb'; h.onGround = false;
   if (solid(Math.floor(h.x), Math.floor(up ? y - h.h : y - 0.01))) return; // a hatch that is still opening
   const before = Math.floor(h.phase / Math.PI);
@@ -224,7 +224,7 @@ export function shoot(sim, h, aim, wild = 1) {
   if (h.weapon === 'torch') { h.cool = 0.05; sim.flame(mx, my, aim, 3.4, h.id); h.pose = 'shoot'; return; }
   if (h.weapon === 'claw') return suitSwing(sim, h);
   if (!g) { h.cool = 0.5; swing(sim, h, aim, 0.8, 1.5); return; }
-  h.cool = h.host ? g.hostEvery : g.every * ease(sim); h.flash = 1; h.pose = 'shoot';
+  h.cool = h.host ? g.hostEvery : g.every * (sim.assist.slowCrew ? 1.5 : 1); h.flash = 1; h.pose = 'shoot';
   const a = aim + (sim.rng() - 0.5) * 2 * g.spread * wild;
   sim.shots.push({ x: mx, y: my, vx: Math.cos(a) * g.speed, vy: Math.sin(a) * g.speed, kind: 'bullet', t: 0, from: h.id, dmg: g.dmg });
   sim.emit('shot', mx, my, { kind: h.weapon, a, id: h.id }); sim.noise(mx, my, 1.6);

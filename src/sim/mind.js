@@ -690,7 +690,7 @@ function startReload(sim, h) {
   h.mag = 0; h.reload = 0.001;
   sim.emit('reload', h.x, h.y - 1, { id: h.id, kind: h.weapon, time: g.reload }); say(sim, h, 'guard.reload', 5);
 }
-function reload(sim, h, g) { h.reload += DT / (g.reload * (1 + h.fear * 0.4)); if (h.reload >= 1) { h.reload = 0; h.steady = 0.35; } }
+function reload(sim, h, g) { h.reload += DT / (g.reload * ease(sim) * (1 + h.fear * 0.4)); if (h.reload >= 1) { h.reload = 0; h.steady = 0.35; } }
 
 // Keeps the distance they like: back from something close, up to something far, and after it when it is out of sight.
 function holdGround(sim, h, dist, far) {

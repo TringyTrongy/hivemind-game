@@ -20,6 +20,7 @@ import { witnessed } from './mind.js';
 const BUTTONS = ['grab', 'thread', 'surge', 'dim', 'hum', 'use', 'fire', 'shed', 'cycle', 'all', 'release'];
 const IDLE = { mx: 0, my: 0, ax: 0, ay: 0 };
 const DEAD_FOR = 1.6;        // seconds between dying and the last nest
+const SPIRAL = 15;
 const NEST_REACH = 1.6, NEST_LEAVE = 5;
 const EXTRA_LIGHTS = 2;      // the assist option
 const CARRY = 2;             // this many lights more than the deck asks for come along from the last one
@@ -231,9 +232,19 @@ class Sim {
     this.checkpoint();
   }
   save() { return saveSim(this); }
-  load(data) { loadSim(this, data); }
-  checkpoint(quiet) { this.saved = this.save(); if (!quiet) this.emit('checkpoint', this.creature.x, this.creature.y); }
-  respawn() { this.load(this.saved); this.emit('respawn', this.creature.x, this.creature.y); }
+  load(data) { if (data !== this.saved) this.savedAtNest = null; loadSim(this, data); } // a save from outside: the nests of this run are not its own
+  checkpoint(quiet, at = null) {
+    this.saved = this.save(); this.again = 0;
+    if (at) Object.assign(this.saved.creature, { x: at.x, y: at.y });
+    if (quiet || this.atNest) this.savedAtNest = this.saved;
+    if (!quiet) this.emit('checkpoint', this.creature.x, this.creature.y);
+  }
+  // Dying three times within moments of waking up means that it is a bad place to wake up in: then back to the last nest.
+  respawn() {
+    this.again = this.t - this.saved.t < SPIRAL ? (this.again || 0) + 1 : 0;
+    if (this.again >= 3 && this.savedAtNest) { this.saved = this.savedAtNest; this.again = 0; }
+    this.load(this.saved); this.emit('respawn', this.creature.x, this.creature.y);
+  }
 
   // ---- one tick ----
 

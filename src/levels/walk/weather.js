@@ -11,7 +11,7 @@ const hatch = (left, right) => [
 ];
 
 // Muster A: along the ceiling, out of the lamp, down on them; then both handles from the middle of the room.
-const lobby = [['goto', 124, 24], ['goto', 130, 22, { dim: true }], ['goto', 136, 24, { dim: true }], ['use', 'brk.lobby'], ['maybe', ['eat', 'lob1']], ['maybe', ['eat', 'lob2']], ['maybe', ['eat', 'lob3']], ['goto', 'n4'], ['goto', 135, 26], ['use', 'storm.a'], ['use', 'storm.b'], ['wait', 1], ['when', '!open:storm', ['use', 'storm.a'], ['use', 'storm.b'], ['wait', 1]], ['expect', 'open:storm']];
+const lobby = [['goto', 124, 24], ['goto', 130, 22, { dim: true }], ['goto', 136, 24, { dim: true }], ['use', 'brk.lobby'], ['maybe', ['eat', 'lob1']], ['maybe', ['eat', 'lob2']], ['maybe', ['eat', 'lob3']], ['goto', 'n4'], ['goto', 135, 26], ...Array(5).fill(['when', '!open:storm', ['use', 'storm.a'], ['use', 'storm.b'], ['wait', 1.2]]), ['expect', 'open:storm']];
 
 // The Weather Deck with other people's hands: two at the hatch, two at the crane.
 export const walkthrough = [

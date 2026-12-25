@@ -44,7 +44,7 @@ d.box(132, 3, 134, 16, ',').box(131, 13, 132, 15, ',').box(132, 20, 134, 35, ','
 d.box(98, 7, 110, 11).box(90, 2, 98, 11).box(90, 9, 93, 11, '#').box(95, 2, 98, 4, '#');
 
 export default {
-  id: 'tank', deck: 1, name: 'The Tank', theme: 'lab', floorMass: 3, startMass: 3, maxMass: 7, unlock: ['reach', 'hum'],
+  id: 'tank', deck: 1, name: 'The Tank', theme: 'lab', floorMass: 3, startMass: 3, maxMass: 7, drill: 1.2, unlock: ['reach', 'hum'],
   ambient: [0.012, 0.022, 0.028], look: { dress: 0.8, haze: 0.8, wet: 0.9 },
   map: d.rows(),
   waters: [{ id: 'tank', x0: 11, y0: 12, x1: 23, y1: 24, level: 13 }, { id: 'bilge', x0: 5, y0: 29, x1: 30, y1: 36, level: 34.4 }],

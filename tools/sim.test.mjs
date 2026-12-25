@@ -406,6 +406,10 @@ test('a checkpoint in a rule waits for a quiet moment and forgets nothing', () =
   const sim = make({ rules: [{ when: 'zone:z', do: [['flag', 'one'], ['checkpoint'], ['say', 'x'], ['flag', 'two']] }] }, { type: 'zone', id: 'z', x: 12, y: 10, w: 4, h: 4 }); sim.creature.seen = 1;
   run(sim, 0.7, { mx: 1 }); assert.ok(!saw(sim, 'checkpoint')); run(sim, 4); assert.ok(saw(sim, 'checkpoint')); assert.ok(sim.flags.two); sim.respawn(); sim.log = []; run(sim, 1); assert.ok(sim.flags.one && sim.flags.two); assert.ok(!saw(sim, 'say'), 'said twice');
 });
+test('a checkpoint can name the place to wake up in, and a bad place is given up after three quick deaths', () => {
+  const sim = make({ mass: 1, floorMass: 1 }, { type: 'mark', id: 'm', x: 20, y: 9 }, { type: 'flame', id: 'f', x: 20, y: 11, dir: 'up', len: 6, off: 0 }, man('g', 34, FLOOR, { kind: 'guard' })); const g = sim.byId('g'); g.state = 'attack'; g.lastSeen = { x: 5, y: 9 }; const x = sim.creature.x; act(sim, 'checkpoint', 'm');
+  sim.respawn(); assert.ok(Math.abs(sim.creature.x - 20) < 0.1); assert.equal(sim.byId('g').state, 'return'); run(sim, 40, {}, (s) => Math.abs(s.creature.x - x) < 1); assert.ok(Math.abs(sim.creature.x - x) < 1, 'still at ' + sim.creature.x); assert.ok(sim.stats.deaths <= 4);
+});
 test('option: a slower crew', () => {
   const far = (slowCrew) => { const sim = make({ at: [2, 2], profile: { assist: { slowCrew } } }, man('a', 9), { type: 'mark', id: 'm', x: 36, y: FLOOR }); act(sim, 'goto', 'a', 'm'); run(sim, 6); return sim.byId('a').x - 9; }; assert.ok(far(true) < far(false) * 0.8);
 });

@@ -35,7 +35,7 @@ const cargo = ['brid', 'deck1', 'deck2', 'lindiwe'];
 const seaOpens = cargo.map((left) => ({ when: ['!open:hatch', ...cargo.filter((id) => id !== left).map((id) => 'dead:' + id)], do: [['wait', 5], ['thunder'], ['shake', 1], ['open', 'hatch'], ['goal', 'well']] }));
 const foredeck = ['halvard', 'rig1', 'rig2', 'ibrahim', 'pavlo', 'line2', 'line3', 'joaquim'];
 // A console stays lit for a moment, so that two of them can be pressed together or one right after the other.
-const lit = (flag) => [['flag', flag, true], ['wait', 1.6], ['flag', flag, false]];
+const lit = (flag, sec = 1.6) => [['flag', flag, true], ['wait', sec], ['flag', flag, false]];
 
 const text = (t, more) => ({ text: t, ...more });
 const rust = [0.4, 0.15, 0.08], blue = [0.08, 0.17, 0.3], white = [0.55, 0.57, 0.55], yellow = [0.55, 0.38, 0.06];
@@ -59,7 +59,7 @@ const dress = [
 
 export default {
   id: 'weather', deck: 5, name: 'The Weather Deck', theme: 'weather',
-  floorMass: 6, startMass: 6, maxMass: 9, unlock: ['reach', 'hum', 'thread', 'surge', 'dim'],
+  floorMass: 6, startMass: 6, maxMass: 9, drill: 0.75, unlock: ['reach', 'hum', 'thread', 'surge', 'dim'],
   ambient: [0.014, 0.02, 0.034], look: { rain: 1, sway: 1, haze: 1.8, horizon: 37, wet: 1 },
   map: d.rows(), legend: {},
   waters: [{ id: 'sea', x0: 56, y0: 36, x1: 84, y1: H, level: SEA }, { id: 'sea0', x0: 0, y0: 36, x1: 4, y1: H, level: SEA }],
@@ -67,7 +67,7 @@ export default {
     ...dress,
     { type: 'spawn', x: 8.5, y: 43 }, { type: 'exit', id: 'out', to: 'bridge', x: 148.5, y: 3.5, w: 5, h: 1.4 },
     { type: 'nest', id: 'n1', x: 14, y: 41 }, { type: 'nest', id: 'n2', x: 43, y: 42.6 }, { type: 'nest', id: 'n3', x: 87.3, y: 39.6 }, { type: 'nest', id: 'n4', x: 141.6, y: 22.6 }, { type: 'nest', id: 'n5', x: 92, y: 9.2 },
-    mark('up', 14, 29), mark('group', 44, 28), mark('hatchview', 45, 31), mark('well', 58, 35), mark('wellview', 70, 27), mark('holdtwo', 88, 35), mark('behind', 104, 31), mark('cab', 108, 18), mark('slam', 122.2, 27), mark('swinglow', 70.8, 34), mark('bigdoor', 124, 26), mark('tower', 148.5, 6),
+    mark('up', 14, 29), mark('group', 44, 28), mark('hatchview', 45, 31), mark('well', 58, 35), mark('wellview', 70, 27), mark('holdtwo', 88, 35), mark('behind', 104, 31), mark('mCamp', 100.5, 36), mark('cab', 108, 18), mark('slam', 122.2, 27), mark('swinglow', 70.8, 34), mark('bigdoor', 124, 26), mark('tower', 148.5, 6),
     mark('net0', 2.6, 29), mark('net1', 57, 34.6), mark('net2', 83, 34.6), mark('w1', 39, 30), mark('w2', 50, 30), mark('g1', 88, 30), mark('g2', 95, 30), mark('g3', 107, 30), mark('g4', 119, 30),
     zone('z.deck', 8, 20, 22, 30), zone('z.rail', 1, 24, 12, 30), zone('z.chorus', 23, 12, 38, 30), zone('z.count', 34, 8, 51, 30), zone('z.hold1', 39, 33, 55, 44), zone('z.well', 56, 10, 62, 37), zone('z.sea0', 0, 39.4, 4, 46), zone('z.sea1', 56, 39.4, 70, 46), zone('z.sea2', 70, 39.4, 84, 46),
     zone('z.hold2', 86, 32, 120, 44), zone('z.line', 84, 24, 97, 30), zone('z.fore', 102, 18, 126, 32), zone('z.camp', 99, 32, 109, 38), zone('z.plate', 116, 27, 119, 30), zone('z.lobby', 128, 21, 143, 30), zone('z.climb', 146, 22, 168, 30), zone('z.tower', 146, 3, 152, 10),
@@ -89,7 +89,7 @@ export default {
     // Consoles, the crane and its load.
     device('panel', 'con.a', 35.2, 28.8, 'HATCH, PORT', lit('ha')), device('panel', 'con.b', 50.4, 28.8, 'HATCH, STARBOARD', lit('hb')),
     device('breaker', 'brk.mast', 33, 26.4, 'MAST LAMPS', [['toggle', 'mast']]), device('breaker', 'brk.arc', 119.4, 35, 'BARRICADE LAMP', [['toggle', 'barricade']]),
-    device('lever', 'storm.a', 128.8, 26.4, 'STORM DOOR', lit('sa')), device('lever', 'storm.b', 141.4, 27.4, 'STORM DOOR', lit('sb')), device('breaker', 'brk.lobby', 135, 24, 'LOBBY LAMP', [['toggle', 'lobby']]), mark('mStorm', 141.4, 27), device('panel', 'slew', 107.6, 18.8, 'SLEW', lit('slew')), device('lever', 'brake', 103.5, 11.4, 'CRANE BRAKE', lit('slew')),
+    device('lever', 'storm.a', 128.8, 26.4, 'STORM DOOR', lit('sa', 2.6)), device('lever', 'storm.b', 141.4, 27.4, 'STORM DOOR', lit('sb', 2.6)), device('breaker', 'brk.lobby', 135, 24, 'LOBBY LAMP', [['toggle', 'lobby']]), mark('mStorm', 141.4, 27), device('panel', 'slew', 107.6, 18.8, 'SLEW', lit('slew')), device('lever', 'brake', 103.5, 11.4, 'CRANE BRAKE', lit('slew')),
     { type: 'mover', id: 'swing', kind: 'load', x: 70, y: 32.4, w: 4, h: 3, to: 'swinglow', speed: 0.55, auto: true, pause: 0.4 },
     { type: 'mover', id: 'load', kind: 'load', x: 100, y: 22.5, w: 4, h: 3, to: 'slam', speed: 13 },
     // Keepsakes
@@ -112,7 +112,7 @@ export default {
     { when: 'zone:z.sea0', once: false, do: [['wash', 'net0']] }, { when: 'zone:z.sea1', once: false, do: [['wash', 'net1']] }, { when: 'zone:z.sea2', once: false, do: [['wash', 'net2']] },
     { when: 'zone:z.hold2', do: [['objective', 'obj.weather.crane'], ['say', 'weather.halvard'], ['intercom', 'pa.weather.3'], ['goal', 'behind']] },
     { when: 'eaten:ibrahim', do: [['wait', 3], ['say', 'weather.burner']] },
-    { when: 'zone:z.camp', once: false, do: [['checkpoint']] }, { when: 'flag:swing', do: [['wait', 4], ['checkpoint']] }, { when: 'dead:hawk', do: [['checkpoint']] },
+    { when: 'zone:z.camp', once: false, do: [['checkpoint']] }, { when: 'flag:swing', do: [['wait', 4], ['checkpoint', 'mCamp']] }, { when: 'dead:hawk', do: [['checkpoint']] },
     { when: 'zone:z.fore', do: [['say', 'weather.crane'], ['goal', 'cab']] },
     { when: ['flag:slew', 'zoneany:z.plate'], do: [['flag', 'swing']] },
     { when: 'flag:swing', do: [['music', 'fight'], ['camera', 'bigdoor', 0.75, 4], ['thunder'], ['wait', 0.5], ['toggle', 'load'], ['wait', 1.75], ['break', 'big'], ['shake', 1], ['thunder'], ['wait', 0.4], ['toggle', 'load'], ['intercom', 'pa.weather.4'], ['goal', 'mStorm'], ['objective', 'obj.weather.up']] },
