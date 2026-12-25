@@ -32,7 +32,7 @@ d.box(161, 9, 163, DECK, '%').walk(159, 165, 9);
 const who = (id) => { const c = crew(id); return { name: c.name, named: true, voice: 'taken.' + id, job: c.job || 'idle', ...(c.weapon === undefined ? {} : { weapon: c.weapon }) }; };
 // Two consoles want two people. With fewer than two left on the cargo deck the sea does it instead.
 const cargo = ['brid', 'deck1', 'deck2', 'lindiwe'];
-const seaOpens = cargo.map((left) => ({ when: ['!open:hatch', ...cargo.filter((id) => id !== left).map((id) => 'dead:' + id)], do: [['wait', 5], ['thunder'], ['shake', 1], ['open', 'hatch'], ['goal', 'well']] }));
+const seaOpens = cargo.map((left) => ({ when: ['!open:hatch', '!flag:swing', ...cargo.filter((id) => id !== left).map((id) => 'dead:' + id)], do: [['wait', 5], ['thunder'], ['shake', 1], ['open', 'hatch'], ['goal', 'well']] }));
 const foredeck = ['halvard', 'rig1', 'rig2', 'ibrahim', 'pavlo', 'line2', 'line3', 'joaquim'];
 // A console stays lit for a moment, so that two of them can be pressed together or one right after the other.
 const lit = (flag, sec = 1.6) => [['flag', flag, true], ['wait', sec], ['flag', flag, false]];
@@ -110,10 +110,10 @@ export default {
     { when: ['zone:z.count', '!dead:brid'], do: [['wait', 6], ['say', 'weather.count']] },
     { when: 'zone:z.well', do: [['camera', 'wellview', 0.72, 3], ['say', 'weather.lightning'], ['goal', 'holdtwo']] },
     { when: 'zone:z.sea0', once: false, do: [['wash', 'net0']] }, { when: 'zone:z.sea1', once: false, do: [['wash', 'net1']] }, { when: 'zone:z.sea2', once: false, do: [['wash', 'net2']] },
-    { when: 'zone:z.hold2', do: [['objective', 'obj.weather.crane'], ['say', 'weather.halvard'], ['intercom', 'pa.weather.3'], ['goal', 'behind']] },
+    { when: ['zone:z.hold2', '!flag:swing'], do: [['objective', 'obj.weather.crane'], ['say', 'weather.halvard'], ['intercom', 'pa.weather.3'], ['goal', 'behind']] },
     { when: 'eaten:ibrahim', do: [['wait', 3], ['say', 'weather.burner']] },
     { when: 'zone:z.camp', once: false, do: [['checkpoint']] }, { when: 'flag:swing', do: [['wait', 4], ['checkpoint', 'mCamp']] }, { when: 'dead:hawk', do: [['checkpoint']] },
-    { when: 'zone:z.fore', do: [['say', 'weather.crane'], ['goal', 'cab']] },
+    { when: ['zone:z.fore', '!flag:swing'], do: [['say', 'weather.crane'], ['goal', 'cab']] },
     { when: ['flag:slew', 'zoneany:z.plate'], do: [['flag', 'swing']] },
     { when: 'flag:swing', do: [['music', 'fight'], ['camera', 'bigdoor', 0.75, 4], ['thunder'], ['wait', 0.5], ['toggle', 'load'], ['wait', 1.75], ['break', 'big'], ['shake', 1], ['thunder'], ['wait', 0.4], ['toggle', 'load'], ['intercom', 'pa.weather.4'], ['goal', 'mStorm'], ['objective', 'obj.weather.up']] },
     // Muster A is shut from the inside by two handles that have to go down together: two people, or one very long arm.

@@ -24,7 +24,7 @@ function holdMap(sim) {
     if (seen !== undefined) return seen;
     let ok = g.backAt(c, r) >= BACK.GRATING || g.at(c, r) === TILE.PLATFORM || !!sim.waterAt(c + 0.5, r + 0.5) || toCargo(sim, c + 0.5, r + 0.5) < range;
     for (let y = r - k; y <= r + k && !ok; y++) for (let x = c - k; x <= c + k && !ok; x++) {
-      if (!sim.solidAt(x, y) && g.at(x, y) !== TILE.PLATFORM) continue;
+      if (!sim.holdable(x, y)) continue;
       ok = Math.hypot(clamp(c + 0.5, x, x + 1) - c - 0.5, clamp(r + 0.5, y, y + 1) - r - 0.5) < range;
     }
     cache.set(key, ok);

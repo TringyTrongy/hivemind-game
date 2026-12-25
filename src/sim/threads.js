@@ -106,11 +106,11 @@ function holdLeash(sim) {
 export function releaseHost(sim, h, how = 'free') {
   if (!h || !h.host) return;
   h.host = false;
-  if (h.lent) { sim.creature.spent--; h.lent = 0; if (how === 'free') gainLight(sim, 1, h.light?.who ?? null, h.light); }
+  if (h.lent) { sim.creature.spent--; h.lent = 0; if (how === 'free' || how === 'seized') gainLight(sim, 1, h.light?.who ?? null, h.light); }
   if (how !== 'died') {
     h.state = 'dazed'; h.stun = 2.2; h.fear = 0.6; h.path = null; h.timer = 3; h.climbing = 0;
     if (h.job === 'sleep') h.job = 'idle';
-    sim.stats.spared++;
+    if (how === 'free' && !h.spared) { h.spared = true; sim.stats.spared++; }
   }
   const left = sim.hosts();
   if (sim.control.mode === 'all' && left.length > 1) sim.control = { ...sim.control, id: left[0].id, ids: left.map((o) => o.id) }; // the others carry on together
@@ -118,7 +118,7 @@ export function releaseHost(sim, h, how = 'free') {
   else if (sim.control.id === h.id) enter(sim, null);
   else refresh(sim);
   sim.emit('thread_out', h.x, h.y - 1.5, { id: h.id });
-  if (sim.crowd) sim.crowd.gave(h, how === 'died');
+  if (sim.crowd) sim.crowd.gave(h, how !== 'free');
 }
 
 export function releaseAll(sim, how) { for (const h of sim.hosts()) releaseHost(sim, h, how); }

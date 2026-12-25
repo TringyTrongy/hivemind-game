@@ -86,7 +86,7 @@ export class Crowd {
     h.freed = true; h.calm = true;
     if (!sim.flags.open) return;
     const n = this.freed().length;
-    sim.run([['flag', 'let' + n]]);
+    sim.run(Array.from({ length: n }, (_, i) => ['flag', 'let' + (i + 1)]));
     if (!sim.hosts().length) sim.run([['flag', 'letall']]);
   }
   freed() { return this.sim.humans.filter((h) => h.freed && h.alive && !h.gone); }
@@ -196,11 +196,12 @@ export class Crowd {
   descend(h) {
     const { sim } = this, cr = sim.creature, p = this.pool, i = this.followers().indexOf(h), side = h.x < p.x ? -1 : 1, edge = p.x + side * (p.w / 2 + 0.4);
     if (h.swim || h.y > p.y + 1.2) {
-      const tx = cr.x + Math.sin(i * 2.4) * (1.6 + i * 0.12), ty = cr.y - 1.8 - i * 0.7, inWell = h.y < p.y + p.under + 1;
+      const up = cr.y < p.y + p.under + 4, cx = up ? p.x : cr.x, tx = cx + Math.sin(i * 2.4) * (1.6 + i * 0.12), ty = up ? p.y + p.under + 4 + i * 0.5 : Math.max(cr.y - 1.8 - i * 0.7, p.y + p.under + 2), inWell = h.y < p.y + p.under + 1;
       const x = inWell ? clamp(tx, p.x - p.w / 2 + 1, p.x + p.w / 2 - 1) : tx;
       h.want = clamp((x - h.x) * 0.8, -1, 1); h.lift = clamp((ty - h.y) * 0.6, inWell ? 0.6 : -0.4, 1); h.run = true;
       return true;
     }
+    if (Math.abs(h.y - (p.y - p.h / 2)) > 1.5) return this.walkTo(h, { x: edge, y: p.y - p.h / 2 - 0.1 }); // still up on a catwalk
     h.wade = (h.wade ?? 0.4 + i * 0.45) - DT;
     if (Math.abs(h.x - edge) < 0.6 || (h.x - edge) * side < 0) { if (h.wade <= 0) h.want = -side; else h.pose = 'stand'; h.path = null; return true; }
     return this.walkTo(h, { x: edge, y: p.y - p.h / 2 - 0.1 });

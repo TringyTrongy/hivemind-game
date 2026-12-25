@@ -95,7 +95,7 @@ function startGrab(sim, cr, input) {
 }
 
 function seize(sim, h) {
-  sim.releaseHost(h);
+  sim.releaseHost(h, 'seized');
   h.held = true; h.thrown = false; h.climbing = 0; h.path = null; h.stun = 0;
   if (h.job === 'sleep' || h.job === 'sit') h.job = 'idle';
   if (h.alive) sim.emit('scream', h.x, h.y - 1.5, { id: h.id, kind: h.kind, held: true });

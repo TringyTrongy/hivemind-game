@@ -56,7 +56,7 @@ export default {
     { type: 'spawn', x: 14, y: 8 },
     human('emrys', 'diver', 14, 9, { name: emrys.name, named: true, weapon: null, clear: [] }),
     { type: 'mover', id: 'stage', kind: 'stage', x: 14, y: 9.5, w: 4, h: 1, to: 'stagedown', speed: 0.95 },
-    mark('stagedown', 14, 32.4), mark('v.wreck', 34, 51), mark('v.vents', 24, 74), mark('v.fall', 50, 92), mark('v.frame', 22, 98), mark('v.wall', 14, 101),
+    mark('stagedown', 14, 33.4), mark('v.wreck', 34, 51), mark('v.vents', 24, 74), mark('v.fall', 50, 92), mark('v.frame', 22, 98), mark('v.wall', 14, 101),
     zone('d100', 0, 20, W, 24), zone('d250', 20, 28, 30, 36), zone('d400', 1, 45, 60, 47), zone('wreckin', 30, 48, 41, 56), zone('d550', 24, 68, 32, 80), zone('strays', 33, 68, 42, 80),
     zone('dark', 42, 83, 60, 85), zone('fall2', 42, 87, 60, 89), zone('fall3', 42, 92, 60, 94), zone('fall4', 42, 97, 60, 99), zone('ledge', 40, 100, 60, 107), zone('near', 33, 98, 39, 107), zone('frame', 19, 98, 29, 107),
     // Human light: the ship above, his lamp, and nothing else.

@@ -70,7 +70,7 @@ class Sim {
     this.marks = {}; this.index = new Map(); this.spawnAt = { x: 2, y: 2 };
     this.waters = (def.waters || []).map((w) => ({ ...w, shock: 0 }));
     this.solidAt = (c, r) => grid.at(c, r) === TILE.SOLID || this.doorAt(c, r);
-    this.holdable = (c, r) => { const t = grid.at(c, r); return t === TILE.SOLID || t === TILE.PLATFORM || this.doorAt(c, r); };
+    this.holdable = (c, r) => { if (c < 0 || r < 0 || c >= grid.w || r >= grid.h) return false; const t = grid.at(c, r); return t === TILE.SOLID || t === TILE.PLATFORM || this.doorAt(c, r); };
     this.propSolid = (c, r) => { const t = grid.at(c, r); return t === TILE.SOLID || t === TILE.NARROW || this.doorAt(c, r); };
     this.wallSolid = (c, r) => this.propSolid(c, r);
     this.crewSolid = (c, r) => this.propSolid(c, r);
@@ -195,11 +195,11 @@ class Sim {
   maxThreads() { return this.has('allhands') ? 99 : this.has('chorus') ? 3 : 1; }
   isDriven(h) { return h.host && !this.control.rov && (this.control.mode === 'all' || (this.control.mode === 'host' && this.control.id === h.id)); }
   takeHost(h) { takeHost(this, h); }
-  releaseHost(h) { releaseHost(this, h); }
+  releaseHost(h, how) { releaseHost(this, h, how); }
   releaseAll() { releaseAll(this); }
   hostDied(h) { hostDied(this, h); }
   // The body is dying: open every hand.
-  letGoOfAll() { dropGrab(this); this.creature.eating = null; releaseAll(this, 'lost'); }
+  letGoOfAll() { dropGrab(this); const meal = this.byId(this.creature.eating?.id); this.creature.eating = null; if (meal && !meal.gone) { meal.held = meal.thrown = true; meal.flight = 0; } releaseAll(this, 'lost'); }
 
   // ---- fire, called by the crew ----
 
@@ -220,12 +220,14 @@ class Sim {
   }
   // A nest heals to the floor of the deck every time, and remembers each visit as long as nobody is hunting.
   stepNests() {
-    const cr = this.creature, at = this.atNest;
+    const cr = this.creature, at = this.atNest, fed = this.nests.find((o) => o.id === this.fedBy);
+    if (!fed || Math.hypot(cr.x - fed.x, cr.y - fed.y) > NEST_LEAVE) this.fedBy = null;
     if (at && Math.hypot(cr.x - at.x, cr.y - at.y) > NEST_LEAVE) this.atNest = null;
     if (!cr.alive || this.control.mode !== 'body') return;
     const n = this.nests.find((o) => Math.hypot(cr.x - o.x, cr.y - o.y) < NEST_REACH);
     if (!n) return;
-    if (cr.mass + cr.spent < this.floorMass) gainLight(this, this.floorMass - cr.mass - cr.spent, null);
+    const hungry = this.fedBy !== n.id; this.fedBy = n.id; // once a visit, and shed lights come home first
+    if (hungry) for (let k = this.floorMass - cr.mass - cr.spent; k > 0; k--) { const i = this.pickups.findIndex((p) => p.kind === 'egg' && p.light); if (i >= 0) this.pickups.splice(i, 1); gainLight(this, 1, null); }
     if (!n.on) { n.on = true; this.emit('nest_wake', n.x, n.y, { id: n.id }); }
     if (this.atNest?.id === n.id || (this.lastNest === n.id && cr.seen > 0.2)) return;
     this.atNest = { id: n.id, x: n.x, y: n.y }; this.lastNest = n.id;

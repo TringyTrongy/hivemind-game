@@ -18,7 +18,7 @@ export function saveSim(sim) {
 }
 
 export function loadSim(sim, data) {
-  const s = structuredClone(data), scripts = new Map(sim.devices.map((d) => [d.id, d])), deaths = sim.stats.deaths;
+  const s = structuredClone(data), scripts = new Map(sim.devices.map((d) => [d.id, d])), deaths = Math.max(sim.stats.deaths, s.stats.deaths);
   for (const k of LISTS) sim[k] = s[k];
   for (const k of PLAIN) sim[k] = s[k];
   sim.flags = s.flags; sim.powers = s.powers; sim.waiting = s.waiting; sim.stats = { ...s.stats, deaths };

@@ -339,7 +339,8 @@ export function think(sim, h) {
   (STATES[h.state] || STATES.idle)(sim, h);
   if (h.want || h.climbing) return;
   const jet = jetAt(sim, Math.floor(h.x), Math.floor(h.y - 0.05));
-  if (jet) { h.want = jet.dir === 'left' || jet.dir === 'right' ? (jet.dir === 'left' ? -1 : 1) : Math.sign(h.x - jet.x) || 1; h.run = true; } else if (h.onGround && h.state !== 'idle' && h.state !== 'called' && h.state !== 'patrol') makeRoom(sim, h);
+  if (!jet) h.dodge = 0;
+  if (jet) { h.want = h.dodge = h.dodge || (jet.dir === 'left' || jet.dir === 'right' ? (jet.dir === 'left' ? -1 : 1) : Math.sign(h.x - jet.x) || 1); h.dodgeT = sim.t + 1; h.run = true; } else if (h.onGround && h.state !== 'idle' && h.state !== 'called' && h.state !== 'patrol') makeRoom(sim, h);
 }
 
 // Two people do not stand in the same boots.
@@ -696,7 +697,7 @@ function reload(sim, h, g) { h.reload += DT / (g.reload * ease(sim) * (1 + h.fea
 function holdGround(sim, h, dist, far) {
   const p = h.lastSeen;
   if (h.seeing && dist < 3) { h.path = null; backOff(sim, h, Math.sign(h.x - p.x) || -h.face); return; }
-  if (h.seeing && dist <= far) { h.path = null; return; }
+  if (h.seeing && (dist <= far || h.dodgeT > sim.t)) { h.path = null; return; } // no step back into the steam
   if (!h.seeing && h.seenT < 0.9) return;
   if (!h.seeing && (h.seenT > 7 || h.balked > 1)) return loseTrack(sim, h);
   if (!planTo(sim, h, p.x, p.y)) return;

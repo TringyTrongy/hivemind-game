@@ -98,7 +98,7 @@ export default {
     { when: 'flag:five', do: [['open', 'gate5'], ['off', 'lamps'], ['goal', 'g.hall']] },
     { when: 'zone:z.hall', do: [['say', 'hands.anselm'], ['objective', 'obj.hands.doors'], ['goal', 'g.hall'], ['music', 'pool'], ['wait', 5], ['say', 'hands.chains']] },
     { when: ['zone:z.hall', 'threads<=3'], do: [['wait', 3], ['spawn', late('late1', 'hand', 'hide1')], ['spawn', late('late2', 'tech', 'hide2')], ['wait', 0.5], ['goto', 'late1', 'w1'], ['goto', 'late2', 'w2']] },
-    { when: 'flag:chains', do: [['camera', 'v.pool', 0.62, 7], ['wait', 1.2], ['off', 'hall'], ['shake', 0.6], ['wait', 1], ['open', 'floor'], ['music', 'choir'], ['water', 'sea', 29.6, 0.5], ['say', 'hands.open'], ['flag', 'open'], ['checkpoint'], ['wait', 6], ['say', 'hands.choice'], ['objective', 'obj.hands.choose'], ['goal', 'g.pool'], ['intercom', 'pa.hands.3']] },
+    { when: 'flag:chains', do: [['camera', 'v.pool', 0.62, 7], ['wait', 1.2], ['off', 'hall'], ['shake', 0.6], ['wait', 1], ['open', 'floor'], ['music', 'choir'], ['water', 'sea', 29.6, 0.5], ['say', 'hands.open'], ['flag', 'open'], ['objective', 'obj.hands.choose'], ['goal', 'g.pool'], ['checkpoint'], ['wait', 6], ['say', 'hands.choice'], ['intercom', 'pa.hands.3']] },
     { when: ['flag:open', 'alldead:all'], do: [['say', 'hands.nobody']] },
     { when: 'flag:let1', do: [['say', 'hands.let']] }, { when: 'flag:let2', do: [['say', 'hands.let2']] }, { when: 'flag:let3', do: [['say', 'hands.let3']] }, { when: 'flag:letall', do: [['wait', 1.5], ['say', 'hands.letlast']] },
     { when: 'flag:under', do: [['goal', 'g.home']] },

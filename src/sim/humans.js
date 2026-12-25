@@ -250,7 +250,7 @@ function driveHost(sim, h, input) {
   }
   // Off a ladder with the feet a hair above or below the floor: level them, or the edge would stop the boots.
   const line = Math.round(h.y);
-  if (Math.abs(mx) > 0.15 && Math.abs(h.y - line) < 0.15 && !h.swim && (sim.grid.ladder(c, line - 1) || sim.grid.ladder(c, line)) && sim.grid.stands(c + Math.sign(mx), line)) h.y = line;
+  if (Math.abs(mx) > 0.15 && Math.abs(h.y - line) < 0.15 && h.vy >= 0 && !h.swim && (sim.grid.ladder(c, line - 1) || sim.grid.ladder(c, line)) && sim.grid.stands(c + Math.sign(mx), line)) h.y = line;
   if (input.fire && (h.weapon || h.cool <= 0)) { h.face = Math.sign(input.ax - h.x) || h.face; h.pose = 'aim'; h.keep = true; if (h.cool <= 0) shoot(sim, h, h.aim); }
   else if (h.pose !== 'stand' && h.pose !== 'walk' && h.pose !== 'run' && !(h.weapon === 'claw' && h.wind > 0)) h.pose = 'stand';
   h.run = Math.abs(mx) > 0.6;
