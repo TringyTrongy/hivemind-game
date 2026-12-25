@@ -14,7 +14,7 @@ const canvas = document.getElementById('view');
 const query = new URLSearchParams(location.search), manual = query.has('manual'); // manual: a tool steps the time
 
 // The world holds its breath for a few frames when something lands.
-const STOPS = { slam: (e) => (e.power > 0.35 ? 0.03 + e.power * 0.05 : 0), eat: () => 0.08, door_break: () => 0.07, explode: () => 0.09, light_lose: () => 0.07, thread_in: () => 0.05, death: () => 0.09 };
+const STOPS = { grab: (e) => (e.kind === 'human' ? 0.04 : 0), slam: (e) => (e.power > 0.35 ? 0.03 + e.power * 0.05 : 0), eat: () => 0.08, door_break: () => 0.07, explode: () => 0.09, light_lose: () => 0.07, thread_in: () => 0.05, death: () => 0.09 };
 
 // Owns the loop and the current level. Everything else is told about frames and events.
 const game = {

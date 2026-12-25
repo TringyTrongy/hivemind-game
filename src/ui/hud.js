@@ -20,13 +20,14 @@ export class Hud {
     this.reset();
   }
 
-  reset() { this.pop = 0; this.trail = null; this.hurt = 0; this.savedT = 0; this.objT = 0; this.want = null; this.lights = 0; this.energyT = 0; this.warm = 0; put(this.tag, 'show', false); put(this.objective, 'text', ''); }
+  reset() { this.pop = 0; this.full = 0; this.trail = null; this.hurt = 0; this.savedT = 0; this.objT = 0; this.want = null; this.lights = 0; this.energyT = 0; this.warm = 0; put(this.tag, 'show', false); put(this.objective, 'text', ''); }
 
   resize(w, h) { this.dpr = Math.min(2, devicePixelRatio || 1); this.canvas.width = Math.round(w * this.dpr); this.canvas.height = Math.round(h * this.dpr); this.w = w; this.h = h; }
 
   events(sim, events) {
     for (const e of events) {
       if (e.type === 'light_gain' || e.type === 'light_lose') this.pop = e.type === 'light_gain' ? 1 : -1;
+      else if (e.type === 'eat' && sim.creature.mass >= C.maxMass) this.full = 1; // no room for one more, but it was felt
       else if (e.type === 'hum') this.hum(sim);
       else if (e.type === 'hurt') this.hurt = Math.min(1, this.hurt + 0.35 + e.amount * 0.4);
       else if (e.type === 'checkpoint') this.savedT = 2.6;
@@ -40,7 +41,7 @@ export class Hud {
     const g = this.g;
     if (view.w !== this.w || view.h !== this.h) this.resize(view.w, view.h);
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.clearRect(0, 0, this.w, this.h);
-    this.tick++; const quiet = !this.game.ui.captions.paNow; if (quiet) this.savedT -= dt; this.objT -= dt; this.pop *= Math.exp(-3 * dt); this.hurt = Math.max(0, this.hurt - dt * 1.6);
+    this.tick++; const quiet = !this.game.ui.captions.paNow; if (quiet) this.savedT -= dt; this.objT -= dt; this.pop *= Math.exp(-3 * dt); this.full *= Math.exp(-2.5 * dt); this.hurt = Math.max(0, this.hurt - dt * 1.6);
     this.warm += ((sim.creature.seen > 0.3 ? 1 : 0) - this.warm) * Math.min(1, dt * 6);
     put(this.saved, 'show', playing && quiet && this.savedT > 0 && !sim.playAs);
     this.edges(sim, view, playing);
@@ -75,7 +76,7 @@ export class Hud {
     const tint = this.warm > 0.5 ? WARM : COLD;
     for (let i = 0; i < all; i++) {
       if (i === C.narrowMass || i === C.heavyMass - 1) { g.fillStyle = `rgba(${COLD},.3)`; g.fillRect(x - step * 0.5 + 0.1 * em, y - em * 0.32, 1, em * 0.64); x += step * 0.3; }
-      const full = i < n, last = i === n - 1, beat = 0.86 + 0.14 * Math.sin(sim.t * 2.1 + i * 1.3), r = em * (0.25 + (last ? Math.max(0, this.pop) * 0.22 : 0));
+      const full = i < n, last = i === n - 1, beat = 0.86 + 0.14 * Math.sin(sim.t * 2.1 + i * 1.3), r = em * (0.25 + (last ? Math.max(0, this.pop) * 0.22 : 0) + this.full * 0.16);
       if (full) {
         const glow = g.createRadialGradient(x, y, 0, x, y, r * 3.4);
         glow.addColorStop(0, `rgba(${tint},${0.5 * beat})`); glow.addColorStop(1, `rgba(${tint},0)`);

@@ -68,7 +68,7 @@ export class Teach {
     if (this.moved > 4) { this.moved = 0; if (!this.learned(TEACH.find((l) => l.id === 'move'))) this.done('moved'); }
     if (h) { this.walked += Math.abs(h.vx) * dt; if (this.walked > 3) { this.walked = 0; this.done('walked'); } }
     if (sim.control.id !== this.lastId) { if (this.lastId === null && sim.control.id && !events.some((e) => e.type === 'thread_in')) this.done('cycled'); this.lastId = sim.control.id; }
-    for (const e of events) { this.done(e.type); if (['eat', 'thread_in', 'door_break', 'nest_wake', 'checkpoint', 'objective', 'pickup', 'use'].includes(e.type)) this.stuck = 0; }
+    for (const e of events) { if (e.type === 'use' && !e.ok) continue; this.done(e.type); if (['eat', 'thread_in', 'door_break', 'nest_wake', 'checkpoint', 'objective', 'pickup', 'use'].includes(e.type)) this.stuck = 0; }
   }
 
   choose(sim) {
