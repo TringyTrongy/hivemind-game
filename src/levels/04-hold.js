@@ -78,7 +78,7 @@ export default {
     { type: 'spawn', x: 2.5, y: 6 }, { type: 'exit', id: 'out', to: 'dive', x: 134.5, y: 1.8, w: 5, h: 1 },
     { type: 'nest', id: 'n1', x: 8, y: 9.6 }, { type: 'nest', id: 'n2', x: 44, y: 22.6 }, { type: 'nest', id: 'nb', x: 77, y: 42.6 }, { type: 'nest', id: 'n3', x: 109.5, y: 40.4 }, { type: 'nest', id: 'n5', x: 129.5, y: 46.6 }, { type: 'nest', id: 'n6', x: 94.8, y: 29.4 }, { type: 'nest', id: 'n4', x: 131.2, y: 7.4 },
     mark('shaft', 18, 16), mark('dimroom', 34.5, 36), mark('shelf', 49.5, 27), mark('holdview', 83, 28), mark('atwheel', 103.4, 40), mark('trunk', 125, 36), mark('sump', 142, 32), mark('floodview', 94, 14), mark('chamber', 135.5, 8),
-    mark('r1', 72, 36), mark('r2', 82, 32), mark('r3', 91, 34), mark('r4', 100, 40), mark('c1', 64, 24), mark('c2', 86, 24), mark('c3', 92, 24), mark('c4', 103, 24), mark('c5', 96, 24), mark('p1', 130, 24), mark('p2', 139, 24), mark('t1', 80, 8), mark('t2', 104, 8), mark('t3', 122, 8),
+    mark('r1', 72, 36), mark('r2', 82, 32), mark('r3', 91, 34), mark('r4', 100, 40), mark('c1', 64, 24), mark('c2', 86, 24), mark('c3', 92, 24), mark('c4', 103, 24), mark('c5', 96, 24), mark('p1', 130, 24), mark('p2', 139, 24), mark('q1', 111, 24), mark('q2', 126, 24), mark('t4', 107, 13), mark('t5', 122, 13), mark('t1', 80, 8), mark('t2', 104, 8), mark('t3', 122, 8),
     zone('z.pool', 14, 24, 22, 30), zone('z.dim', 32, 33, 38, 40), zone('z.lit', 38, 33, 43, 36), zone('z.past', 56, 33, 60, 36), zone('z.shelf', 47, 20, 53, 29), zone('z.hold', 61, 26, 65, 48), zone('z.booth', 75, 16, 85, 20), zone('z.switch', 84, 18, 98, 28), zone('z.trunk', 108, 38, 113, 46), zone('z.pump', 128, 28, 133, 48), zone('z.deck', 128, 16, 151, 24), zone('z.tween', 68, 3, 128, 13), zone('z.lift', 130, 3, 139, 9), zone('z.hull', 1, 40, 8, 45), zone('z.bet', 61, 15, 74, 26),
     // Doors
     door('d1', 'clear', 60, 21, 61, 24, { color: 'orange' }), door('g1', 'grate', 57, 33, 58, 36), door('g2', 'grate', 74, 16, 75, 17), door('win', 'glass', 74, 18, 75, 20), door('d2', 'slide', 85, 17, 86, 20),
@@ -86,11 +86,11 @@ export default {
     door('cover', 'bulk', 90, 14, 98, 15), door('store', 'plank', 66, 10, 67, 13), door('box', 'plank', 97, 43, 98, 46), door('gate', 'grate', 128, 5, 129, 8),
     // People
     human('gauge', 'hand', 14, 11, { job: 'sit', face: -1 }),
-    human('sione', 'hand', 58.5, 24, { ...who('sione'), face: -1 }), human('checker', 'tech', 55.5, 24, { job: 'work', face: -1 }),
+    human('sione', 'hand', 57.2, 24, { ...who('sione'), job: 'chat', pal: 'checker', face: -1 }), human('checker', 'tech', 55.4, 24, { job: 'chat', pal: 'sione', face: 1 }),
     human('rui', 'hand', 67.5, 24, who('rui')), human('harp1', 'guard', 80, 24, { job: 'patrol', patrol: ['c1', 'c2'] }), human('harp2', 'guard', 98, 24, { job: 'patrol', patrol: ['c4', 'c5'] }),
     human('ottilie', 'operator', 80, 20, who('ottilie')), { type: 'rov', id: 'rov', operator: 'ottilie', console: 'booth.rov', patrol: ['r1', 'r2', 'r3', 'r4', 'r3', 'r2'], x: 82.5, y: 33 },
-    human('runner', 'hand', 118, 24, { job: 'work', face: -1 }), human('haru', 'tech', 138, 24, who('haru')), human('burner1', 'burner', 132, 24, { job: 'patrol', patrol: ['p1', 'p2'] }), human('imke', 'officer', 92.5, 24, { ...who('imke'), face: -1 }), human('hider', 'hand', 156, 24, { job: 'idle', face: -1 }),
-    human('t.harp1', 'guard', 84, 13, { job: 'guard' }), human('t.harp2', 'guard', 103, 13, { job: 'guard', face: -1 }), human('t.hand', 'hand', 108, 13, { job: 'work' }), human('t.hand2', 'hand', 118, 8, { job: 'idle', face: -1 }),
+    human('runner', 'hand', 118, 24, { job: 'carry', carries: 'toolbox', patrol: ['q1', 'q2'] }), human('haru', 'tech', 138, 24, who('haru')), human('burner1', 'burner', 132, 24, { job: 'patrol', patrol: ['p1', 'p2'] }), human('imke', 'officer', 92.5, 24, { ...who('imke'), face: -1 }), human('hider', 'hand', 156, 24, { job: 'idle', face: -1 }),
+    human('t.harp1', 'guard', 84, 13, { job: 'guard' }), human('t.harp2', 'guard', 103, 13, { job: 'guard', face: -1 }), human('t.hand', 'hand', 108, 13, { job: 'carry', patrol: ['t4', 't5'] }), human('t.hand2', 'hand', 118, 8, { job: 'idle', face: -1 }),
     human('emrys', 'hand', 135.5, 9, who('emrys')),
     // Light
     lamp('l1', 'bulb', 13, 4.6, { r: 7 }), lamp('l2', 'cage', 18, 13, { r: 5 }),

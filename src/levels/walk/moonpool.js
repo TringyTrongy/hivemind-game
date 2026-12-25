@@ -10,7 +10,7 @@ export const alternative = [...gather, ['goto', 126, 24], ['wait', 7], ...Array.
 // Nobody left: every door, every chain by hand.
 export const alone = [
   ['eat', 'store1'], ['eat', 'store2'], ['goto', 36, 11], ['eat', 'prep1'], ['grab', 'gr1'], ['goto', 48, 4], ['grab', 'gr2'], ['goto', 51, 13], ['goto', 53, 21], ['use', 'val1'], ['use', 'val2'], ['goto', 'n2'], ['goto', 73, 13], ['goto', 61, 12], ['maybe', ['eat', 'gal1']],
-  ['goto', 80, 13], ['goto', 'n3'], ['eat', 'gun1'], ['eat', 'gun2'], ['grab', 'gr3'], ['goto', 104, 16], ['grab', 'gr4'], ['goto', 'n4'], ['wait', 5], ['maybe', ['eat', 'late1']], ['maybe', ['eat', 'late2']],
+  ['goto', 80, 13], ['goto', 'n3'], ['maybe', ['eat', 'gun1'], ['eat', 'gun2']], ['grab', 'gr3'], ['goto', 104, 16], ['grab', 'gr4'], ['goto', 'n4'], ['wait', 5], ['maybe', ['eat', 'late1']], ['maybe', ['eat', 'late2']],
   ...['c1', 'c2', 'c3', 'c4', 'c5', 'c6'].map((c) => ['use', c + '.chain']), ['wait', 'flag:open', 20], ['goto', 126, 50], ['goto', 116, 72], ['goto', 122, 98], ['wait', 13],
 ];
 // The same crowd led by one of its own (`all`) instead of by the body.

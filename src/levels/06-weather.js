@@ -73,12 +73,12 @@ export default {
     zone('z.hold2', 86, 32, 120, 44), zone('z.line', 84, 24, 97, 30), zone('z.fore', 102, 18, 126, 32), zone('z.plate', 116, 27, 119, 30), zone('z.lobby', 128, 21, 143, 30), zone('z.climb', 146, 22, 168, 30), zone('z.tower', 146, 3, 152, 10),
     door('store', 'plank', 27, 27, 28, 30), door('hatch', 'bulk', 42, 31, 48, 32), door('shell', 'grate', 55, 34, 56, 37), door('weld', 'plank', 102, 31, 106, 32), door('cabwin', 'glass', 105, 17, 106, 19), door('big', 'bulk', 126, 25, 128, 30), door('vent', 'grate', 145, 25, 146, 28),
     // Cargo deck: the count is wrong.
-    human('lindiwe', 'hand', 8, 30, { ...who('lindiwe'), face: -1 }), human('brid', 'officer', 44, 30, { ...who('brid'), weapon: null, face: -1 }), human('deck1', 'hand', 37, 30, { job: 'work' }), human('deck2', 'tech', 49, 30, { job: 'patrol', patrol: ['w2', 'w1'] }),
+    human('lindiwe', 'hand', 8, 30, { ...who('lindiwe'), face: -1 }), human('brid', 'officer', 44, 30, { ...who('brid'), weapon: null, face: -1 }), human('deck1', 'hand', 37, 30, { job: 'work' }), human('deck2', 'tech', 49, 30, { job: 'carry', patrol: ['w2', 'w1'] }),
     // Hold two: people who have had enough, and one who is still welding.
-    human('halvard', 'guard', 90, 44, { ...who('halvard'), job: 'sit' }), human('rig1', 'hand', 95, 44, { job: 'idle' }), human('rig2', 'tech', 99, 38, { job: 'work' }), human('ibrahim', 'burner', 105, 44, { ...who('ibrahim'), job: 'work' }),
+    human('halvard', 'guard', 90, 44, { ...who('halvard'), job: 'sit' }), human('rig1', 'hand', 93.4, 44, { job: 'smoke', face: -1 }), human('rig2', 'tech', 99, 38, { job: 'work' }), human('ibrahim', 'burner', 105, 44, { ...who('ibrahim'), job: 'work' }),
     // The barricade.
     human('pavlo', 'guard', 100, 30, { ...who('pavlo'), job: 'guard', face: -1 }), human('line2', 'guard', 101.5, 30, { job: 'guard', face: -1 }), human('line3', 'guard', 118, 30, { job: 'patrol', patrol: ['g4', 'g3'] }),
-    human('wing', 'guard', 148.5, 10, { job: 'guard' }), human('stow1', 'guard', 48, 39, { job: 'guard', face: -1 }), human('stow2', 'hand', 53, 44, { job: 'work' }),
+    human('hawk', 'guard', 54.5, 16, { job: 'guard' }), human('wing', 'guard', 148.5, 10, { job: 'guard' }), human('stow1', 'guard', 48, 39, { job: 'guard', face: -1 }), human('stow2', 'hand', 53, 44, { job: 'work' }),
     human('joaquim', 'hand', 109, 20, { ...who('joaquim'), face: -1 }),
     // Light: masts, work lamps, one arc that owns the deck in front of the barricade.
     lamp('l0', 'cage', 9, 37.5, { r: 6 }), lamp('l1', 'cage', 5.4, 28.8, { r: 5 }), lamp('m1', 'flood', 37, 13.6, { aim: 1.15, sweep: 0.35, period: 9, r: 21, circuit: 'mast' }), lamp('m2', 'flood', 35, 13.6, { aim: 2.2, r: 18, circuit: 'mast' }), lamp('l2', 'cage', 50.5, 24, { r: 6 }),
@@ -113,7 +113,7 @@ export default {
     { when: 'eaten:ibrahim', do: [['wait', 3], ['say', 'weather.burner']] },
     { when: 'zone:z.fore', do: [['say', 'weather.crane'], ['goal', 'cab']] },
     { when: ['flag:slew', 'zoneany:z.plate'], do: [['flag', 'swing']] },
-    { when: 'flag:swing', do: [['music', 'crane'], ['camera', 'bigdoor', 0.75, 4], ['thunder'], ['wait', 0.5], ['toggle', 'load'], ['wait', 1.75], ['break', 'big'], ['shake', 1], ['thunder'], ['wait', 0.4], ['toggle', 'load'], ['intercom', 'pa.weather.4'], ['goal', 'tower'], ['objective', 'obj.weather.up']] },
+    { when: 'flag:swing', do: [['music', 'fight'], ['camera', 'bigdoor', 0.75, 4], ['thunder'], ['wait', 0.5], ['toggle', 'load'], ['wait', 1.75], ['break', 'big'], ['shake', 1], ['thunder'], ['wait', 0.4], ['toggle', 'load'], ['intercom', 'pa.weather.4'], ['goal', 'tower'], ['objective', 'obj.weather.up']] },
     { when: 'zone:z.lobby', do: [['music', 'breath'], ['intercom', 'pa.weather.5']] },
     { when: 'zone:z.climb', do: [['say', 'weather.climb'], ['music', 'weather']] },
     { when: 'zone:z.tower', do: [['say', 'weather.leave']] },

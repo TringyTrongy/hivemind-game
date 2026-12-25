@@ -20,6 +20,6 @@ export const walkthrough = [
 ];
 // Over the top: the container wall, the derrick, a long jump to the boom. One mind on the plate, and the brake by hand.
 export const alternative = [
-  ['goto', 24, 19], ['goto', 50, 20], ['goto', 54, 14, { dim: true }], ['goto', 67, 11, { dim: true }], ['grab', 'arc2'], ['pick', 'k3'], ['goto', 'n5'],
+  ['goto', 24, 19], ['goto', 50, 20], ['eat', 'hawk'], ['goto', 54, 14, { dim: true }], ['goto', 67, 11, { dim: true }], ['grab', 'arc2'], ['pick', 'k3'], ['goto', 'n5'],
   ...brake('line3', 'joaquim', 'line2'), ['wait', 'open:big', 6], ['release'], ['goto', 'n4'], ['grab', 'vent'], ['goto', 'out'],
 ];
