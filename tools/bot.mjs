@@ -159,6 +159,10 @@ export class Bot {
     yield* this.travel((c, r) => { const p = get(); return Math.hypot(p.x - c - 0.5, p.y - r - 0.5) < range - 0.4 && !sim.blocked(c + 0.5, r + 0.5, p.x, p.y); }, () => { const p = get(); return this.sees(p.x, p.y, range); }, what);
   }
   reach() { return C.reach + C.reachPerMass * this.cr.mass - 0.3; }
+  // Holds the stick until a condition is true or some seconds have passed; for the Dive, where the bot is a person sinking.
+  *stick(mx, my, until, limit = 60) {
+    for (let t = 0; typeof until === 'number' ? t < until : !this.test(until); t += DT) { if (t > limit) throw new Stuck(`held the stick ${limit} s waiting for ${until}`); yield this.base({ mx, my, ax: this.cr.x + mx * 5 }); }
+  }
   *press(name, more = {}, sec = 0.12) { for (let t = 0; t < sec; t += DT) yield this.base({ ...more, [name]: true }); for (let t = 0; t < 0.07; t += DT) yield this.base({ ...more, [name]: name === 'grab' && !!this.hold }); }
 
   *grab(id) {
