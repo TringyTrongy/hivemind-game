@@ -37,6 +37,26 @@ const foredeck = ['halvard', 'rig1', 'rig2', 'ibrahim', 'pavlo', 'line2', 'line3
 // A console stays lit for a moment, so that two of them can be pressed together or one right after the other.
 const lit = (flag) => [['flag', flag, true], ['wait', 1.6], ['flag', flag, false]];
 
+const text = (t, more) => ({ text: t, ...more });
+const rust = [0.4, 0.15, 0.08], blue = [0.08, 0.17, 0.3], white = [0.55, 0.57, 0.55], yellow = [0.55, 0.38, 0.06];
+const dress = [
+  // Bottom of the lift.
+  deco('sign', 10, 40, 3, 1, text('CARGO LIFT')), deco('cables', 14, 38, 8, 1), deco('barrels', 19, 42, 3, 2), deco('stripes', 14, 45, 5, 1), deco('mop', 7, 45), deco('chain', 13, 37, 1, 7), deco('lifering', 17, 40),
+  // Cargo deck: people clipped to rails, being counted.
+  deco('rail', 6, 30, 4, 1), deco('lifering', 5.6, 28.6), deco('bollard', 10.5, 30), deco('cowl', 18.2, 30, 1, 2), deco('container', 24, 30, 8, 3, text('PERPETUA', { color: rust, z: -1.4 })), deco('container', 24, 27, 8, 3, { color: blue }), deco('container', 25, 24, 4, 3, { color: white }), deco('container', 32.5, 30, 3, 3, { color: yellow }),
+  deco('shelf', 24, 30, 3, 2), deco('mast', 37, 30, 2, 22), deco('flag', 38.5, 10), deco('wires', 45, 14, 14, 4), deco('capstan', 40.2, 30), deco('stripes', 45, 30, 6, 1), deco('container', 53.5, 30, 5, 8, text('NO STEP', { color: blue })), deco('container', 54.5, 22, 3, 6, { color: rust }), deco('tarp', 32, 27, 3, 2),
+  // Hold one.
+  deco('cargo', 41, 41, 4, 3), deco('net', 44, 38, 4, 5), deco('crates', 48, 39, 2, 2, text('CABLE')), deco('chain', 50.6, 38, 1, 6), deco('sign', 53.4, 36, 2, 1, text('SHELL DOOR')), deco('laundry', 42, 35, 5, 1), deco('hammock', 52, 41, 3, 2), deco('stain', 47, 36, 4, 3),
+  // The Well.
+  deco('container', 66.5, 34, 3, 3, { color: yellow }), deco('container', 76.5, 36, 3, 3, { color: rust }), deco('chain', 66.5, 31, 1, 18), deco('chain', 76.5, 33, 1, 22), deco('scratches', 57, 34, 1, 3), deco('net', 57, 37, 2, 6), deco('net', 83, 37, 2, 6), deco('wires', 62, 14, 12, 3), deco('growth', 83, 38, 2, 2),
+  // Hold two: a camp.
+  deco('table', 97.5, 44, 2, 1), deco('radio', 97.5, 43), deco('cot', 88, 41, 2, 1), deco('candles', 90, 44), deco('photo', 89.4, 41.8), deco('cylinders', 107, 44, 2, 2), deco('rack', 101.5, 38, 2, 2), deco('sign', 107.4, 34, 3, 1, text('CREW THIS WAY')), deco('arrow', 104, 34), deco('cargo', 111.5, 38, 3, 2), deco('crates', 114.5, 41, 2, 2), deco('bookshelf', 117.5, 44, 3, 3), deco('growth', 119, 44, 2, 2),
+  // Foredeck, barricade, crane.
+  deco('rail', 88, 30, 6, 1), deco('tarp', 95, 28, 4, 2), deco('stripes', 98, 30, 2, 1), deco('crane', 110, 30, 4, 20), deco('chain', 100, 21, 1, 11), deco('hook', 100, 21), deco('winch', 107, 30, 2, 2), deco('stripes', 117.5, 30, 3, 1), deco('sign', 117.5, 27.6, 3, 1, text('PLATE: STAND HERE')), deco('arrow', 119.4, 27.6, 1, 1, { flip: true }), deco('lifeboat', 123, 24, 4, 2), deco('davit', 124.4, 24, 1, 4), deco('cowl', 122.6, 30, 1, 2), deco('chair', 109, 20), deco('photo', 111, 17.8), deco('gauge', 112.6, 18),
+  // Lobby and the outside of the tower.
+  deco('rail', 130, 30, 3, 1), deco('map', 135, 26.6, 4, 3), deco('sign', 131, 25, 4, 1, text('MUSTER A')), deco('bench', 138.6, 30, 3, 1), deco('suitrack', 141.6, 30, 2, 3), deco('corkboard', 139, 26, 2, 1), deco('window', 137, 18, 14, 2), deco('window', 137, 9, 14, 2), deco('window', 137, 13.4, 14, 2), deco('porthole', 141, 23.4), deco('vpipes', 146.6, 30, 1, 20), deco('rail', 149, 10, 4, 1), deco('mast', 162, 30, 2, 22), deco('funnel', 156, 30, 5, 9), deco('cowl', 152, 30, 1, 2), deco('lifeboat', 165.4, 30, 4, 2), deco('stripes', 148.5, 5, 5, 1),
+];
+
 export default {
   id: 'weather', deck: 5, name: 'The Weather Deck', theme: 'weather',
   floorMass: 6, startMass: 6, unlock: ['reach', 'hum', 'thread', 'surge', 'dim'],
@@ -44,11 +64,12 @@ export default {
   map: d.rows(), legend: {},
   waters: [{ id: 'sea', x0: 56, y0: 36, x1: 84, y1: H, level: SEA }, { id: 'sea0', x0: 0, y0: 36, x1: 4, y1: H, level: SEA }],
   entities: [
+    ...dress,
     { type: 'spawn', x: 8.5, y: 43 }, { type: 'exit', id: 'out', to: 'bridge', x: 148.5, y: 3.5, w: 5, h: 1.4 },
     { type: 'nest', id: 'n1', x: 14, y: 41 }, { type: 'nest', id: 'n2', x: 43, y: 42.6 }, { type: 'nest', id: 'n3', x: 87.3, y: 39.6 }, { type: 'nest', id: 'n4', x: 131, y: 28.4 }, { type: 'nest', id: 'n5', x: 92, y: 9.2 },
     mark('up', 14, 29), mark('group', 44, 28), mark('hatchview', 45, 31), mark('well', 58, 35), mark('wellview', 70, 27), mark('holdtwo', 88, 35), mark('behind', 104, 31), mark('cab', 108, 18), mark('slam', 122.2, 27), mark('bigdoor', 124, 26), mark('tower', 148.5, 6),
     mark('net0', 2.6, 29), mark('net1', 57, 34.6), mark('net2', 83, 34.6), mark('w1', 39, 30), mark('w2', 50, 30), mark('g1', 88, 30), mark('g2', 95, 30), mark('g3', 107, 30), mark('g4', 119, 30),
-    zone('z.deck', 8, 20, 22, 30), zone('z.rail', 1, 24, 12, 30), zone('z.chorus', 23, 12, 38, 30), zone('z.hold1', 39, 33, 55, 44), zone('z.well', 56, 10, 62, 37), zone('z.sea0', 0, 39.4, 4, 46), zone('z.sea1', 56, 39.4, 70, 46), zone('z.sea2', 70, 39.4, 84, 46),
+    zone('z.deck', 8, 20, 22, 30), zone('z.rail', 1, 24, 12, 30), zone('z.chorus', 23, 12, 38, 30), zone('z.count', 34, 8, 51, 30), zone('z.hold1', 39, 33, 55, 44), zone('z.well', 56, 10, 62, 37), zone('z.sea0', 0, 39.4, 4, 46), zone('z.sea1', 56, 39.4, 70, 46), zone('z.sea2', 70, 39.4, 84, 46),
     zone('z.hold2', 86, 32, 120, 44), zone('z.line', 84, 24, 97, 30), zone('z.fore', 102, 18, 126, 32), zone('z.plate', 116, 27, 119, 30), zone('z.lobby', 128, 21, 143, 30), zone('z.climb', 146, 22, 168, 30), zone('z.tower', 146, 3, 152, 10),
     door('store', 'plank', 27, 27, 28, 30), door('hatch', 'bulk', 42, 31, 48, 32), door('shell', 'grate', 55, 34, 56, 37), door('weld', 'plank', 102, 31, 106, 32), door('cabwin', 'glass', 105, 17, 106, 19), door('big', 'bulk', 126, 25, 128, 30), door('vent', 'grate', 145, 25, 146, 28),
     // Cargo deck: the count is wrong.
@@ -66,7 +87,7 @@ export default {
     lamp('arc1', 'arc', 98, 28.5, { aim: Math.PI - 0.05, cone: 0.24, r: 15, circuit: 'barricade' }), lamp('f1', 'flood', 105.6, 21.4, { aim: 2.45, r: 20 }), lamp('f2', 'flood', 114.4, 21.4, { aim: 0.95, sweep: 0.25, period: 10, r: 18 }), lamp('l8', 'bulb', 110, 16.5, { r: 6 }), lamp('l9', 'red', 121, 10.6, { r: 5 }), lamp('l10', 'sconce', 125.5, 23, { r: 6 }),
     lamp('l11', 'bulb', 139, 21.6, { r: 7 }), lamp('l12', 'red', 150.6, 11, { r: 5 }), lamp('arc3', 'arc', 160.6, 13, { aim: Math.PI, cone: 0.13, sweep: 0.55, period: 8, r: 17, circuit: 'towerlamp' }), lamp('l13', 'cage', 160.6, 28, { r: 6 }),
     // Consoles, the crane and its load.
-    device('panel', 'con.a', 35.2, 28.8, 'HATCH A', lit('ha')), device('panel', 'con.b', 50.4, 28.8, 'HATCH B', lit('hb')),
+    device('panel', 'con.a', 35.2, 28.8, 'HATCH, PORT', lit('ha')), device('panel', 'con.b', 50.4, 28.8, 'HATCH, STARBOARD', lit('hb')),
     device('breaker', 'brk.mast', 33, 26.4, 'MAST LAMPS', [['toggle', 'mast']]), device('breaker', 'brk.arc', 119.4, 35, 'BARRICADE LAMP', [['toggle', 'barricade']]),
     device('panel', 'slew', 107.6, 18.8, 'SLEW', lit('slew')), device('lever', 'brake', 103.5, 11.4, 'CRANE BRAKE', lit('slew')),
     { type: 'mover', id: 'load', kind: 'load', x: 100, y: 22.5, w: 4, h: 3, to: 'slam', speed: 13 },
@@ -85,7 +106,7 @@ export default {
     ...seaOpens,
     // The plate wants somebody standing on it. If nobody is left who could, a wave takes the load.
     { when: ['!flag:swing', ...foredeck.map((id) => 'dead:' + id)], do: [['wait', 6], ['thunder'], ['flag', 'swing']] },
-    { when: 'eaten:brid', do: [['wait', 3], ['say', 'weather.count']] },
+    { when: ['zone:z.count', '!dead:brid'], do: [['wait', 6], ['say', 'weather.count']] },
     { when: 'zone:z.well', do: [['camera', 'wellview', 0.72, 3], ['say', 'weather.lightning'], ['goal', 'holdtwo']] },
     { when: 'zone:z.sea0', once: false, do: [['wash', 'net0']] }, { when: 'zone:z.sea1', once: false, do: [['wash', 'net1']] }, { when: 'zone:z.sea2', once: false, do: [['wash', 'net2']] },
     { when: 'zone:z.hold2', do: [['objective', 'obj.weather.crane'], ['say', 'weather.halvard'], ['intercom', 'pa.weather.3'], ['goal', 'behind']] },

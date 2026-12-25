@@ -38,6 +38,31 @@ d.box(62, 3, 128, 13).box(66, 3, 67, 13, '#').box(66, 10, 67, 13).walk(90, 98, 1
 d.walk(72, 126, 8).ladder(76, 8, 13).ladder(114, 8, 13);
 d.box(130, 4, 139, 13).box(132, 1, 137, 4, '~').box(130, 9, 139, 13, '#').box(128, 5, 130, 8);
 
+const text = (t, more) => ({ text: t, ...more });
+const rust = [0.42, 0.16, 0.08], blue = [0.1, 0.2, 0.34], green = [0.1, 0.26, 0.2], mustard = [0.5, 0.36, 0.1];
+const dress = [
+  // Gallery: somebody has been writing down how fast it rises.
+  deco('sign', 10, 7, 4, 1, text('BILGE GALLERY')), deco('gauges', 12.5, 8.2, 3, 1), deco('valves', 7, 9, 2, 1), deco('tally', 15.5, 8.5, 2, 1), deco('pipes', 9, 5, 12, 1), deco('buckets', 12, 11), deco('boots', 9.4, 11), deco('vpipes', 19.5, 21, 1, 12), deco('chain', 17, 21, 1, 9), deco('stripes', 15, 11, 2, 1),
+  // Dark pool.
+  deco('cargo', 11, 33, 3, 2), deco('chain', 24, 33, 1, 8), deco('net', 7, 31, 4, 5), deco('barrels', 15, 39, 3, 2), deco('wires', 14, 24, 8, 2), deco('stain', 22, 30, 3, 4), deco('shipbell', 6, 24), deco('locker', 3.5, 45, 3, 2), deco('scratches', 6, 43, 2, 1),
+  // Where Dim is learned: a specimen crate that came aboard with you and was never opened.
+  deco('crates', 34.5, 40, 5, 2, text('SPECIMEN')), deco('growth', 35, 40, 5, 3), deco('stripes', 40, 36, 3, 1), deco('arrow', 41, 34.5), deco('vpipes', 45, 33, 1, 3), deco('cables', 50, 34, 8, 1),
+  // Tally shelf.
+  deco('desk', 56.4, 24, 2, 1), deco('corkboard', 56.5, 21, 3, 2), deco('clock', 54.4, 20), deco('sign', 58.6, 20, 2, 1, text('HOLD 2')), deco('lifering', 43.5, 21), deco('towel', 45, 22, 1, 1), deco('shelf', 58.8, 24, 2, 3), deco('rail', 54, 24, 2, 1), deco('chain', 49.5, 24, 1, 7),
+  // The hold: containers, chains, and the numbers painted on her ribs.
+  deco('container', 67.5, 34, 5, 5, text('PERPETUA', { color: rust })), deco('container', 67.5, 40, 5, 5, text('GDN 1983', { color: blue })), deco('container', 77, 35, 6, 5, text('SALV 07', { color: green })), deco('container', 77, 40, 6, 5, { color: rust }), deco('container', 87, 42, 4, 6, { color: mustard }), deco('container', 95.5, 36, 5, 5, text('KEEP DRY', { color: blue })), deco('container', 95.5, 42, 5, 5, { color: green }),
+  deco('number', 83, 34, 3, 3, text('2')), deco('chain', 72, 34, 1, 9), deco('chain', 91, 36, 1, 12), deco('net', 100, 33, 4, 7), deco('hook', 82, 27, 1, 3), deco('tarp', 87, 40, 4, 3), deco('cargo', 82.5, 48, 4, 2), deco('barrels', 91, 48, 3, 1), deco('crates', 72, 48, 3, 2), deco('rail', 80, 24, 10, 1), deco('rail', 100, 24, 8, 1), deco('stripes', 95.5, 23.9, 3, 1), deco('sign', 104, 38, 2, 1, text('TO PUMPS')), deco('growth', 78, 44, 3, 2),
+  // Booth.
+  deco('console', 80, 20, 5, 1), deco('screen', 80.6, 18, 2, 1), deco('photos', 83.4, 17.6, 2, 1), deco('mirror', 76.4, 17.6), deco('cot', 83.8, 20, 2, 1),
+  // Trunk and pump room.
+  deco('pipes', 118, 43, 14, 1), deco('stain', 116, 45, 4, 2), deco('stripes', 109, 46, 2, 1), deco('vpipes', 124, 42, 1, 13), deco('growth', 109.6, 41.5, 2, 2), deco('photo', 113, 22.5), deco('pipes', 117, 21.6, 18, 1), deco('mop', 122, 24),
+  deco('pump', 134, 24, 3, 2), deco('pump', 145, 24, 2, 2), deco('fusebox', 149.6, 22), deco('gauges', 137, 21.6, 4, 1), deco('sign', 139, 19.4, 5, 1, text('SEA SUCTION')), deco('whiteboard', 142, 21.8, 3, 2), deco('valves', 131, 21, 3, 1), deco('generator', 136, 36, 5, 3), deco('vpipes', 136, 48, 4, 12), deco('boiler', 147, 34, 4, 4), deco('vpipes', 147, 46, 4, 12), deco('hose', 153.4, 22), deco('arrow', 151, 44), deco('stripes', 155, 47.6, 4, 1), deco('growth', 130, 47.6, 3, 2),
+  // Tween deck.
+  deco('tarp', 72, 6, 5, 4), deco('cargo', 71, 13, 4, 3), deco('crates', 81, 13, 4, 3, text('RATIONS')), deco('barrels', 110.5, 13, 3, 2), deco('winch', 88, 13, 2, 2), deco('stripes', 94, 13, 8, 1), deco('chain', 92, 8, 1, 5), deco('chain', 97, 9, 1, 6), deco('lifering', 101, 7), deco('rail', 86, 8, 14, 1), deco('rail', 106, 8, 12, 1), deco('sign', 124, 11, 5, 1, text('CHAMBER')), deco('arrow', 126.6, 9.8), deco('window', 119, 11, 4, 2), deco('shelf', 64, 13, 3, 4), deco('crib', 63, 13),
+  // The chamber where it is quiet.
+  deco('tank', 136.5, 9, 4, 3, { z: -1.6 }), deco('gauges', 133, 6.4, 2, 1), deco('cot', 135.5, 9, 2, 1), deco('photo', 138.3, 6.2), deco('cross', 131, 6), deco('candles', 137.8, 9), deco('chair', 133.4, 9), deco('vpipes', 137, 4, 1, 4),
+];
+
 export default {
   id: 'hold', deck: 4, name: 'The Flooded Hold', theme: 'hold',
   floorMass: 5, startMass: 5, unlock: ['reach', 'hum', 'thread', 'surge'],
@@ -45,11 +70,12 @@ export default {
   map: d.rows(), legend: {},
   waters: [{ id: 'sea', x0: 1, y0: 3, x1: 159, y1: 48, level: SEA }],
   entities: [
+    ...dress,
     { type: 'spawn', x: 2.5, y: 6 }, { type: 'exit', id: 'out', to: 'dive', x: 134.5, y: 1.8, w: 5, h: 1 },
     { type: 'nest', id: 'n1', x: 8, y: 9.6 }, { type: 'nest', id: 'n2', x: 44, y: 22.6 }, { type: 'nest', id: 'nb', x: 77, y: 42.6 }, { type: 'nest', id: 'n3', x: 109.5, y: 40.4 }, { type: 'nest', id: 'n5', x: 129.5, y: 46.6 }, { type: 'nest', id: 'n6', x: 95.5, y: 29.6 }, { type: 'nest', id: 'n4', x: 131.2, y: 7.4 },
     mark('shaft', 18, 16), mark('dimroom', 34.5, 36), mark('shelf', 49.5, 27), mark('holdview', 83, 28), mark('atwheel', 103.4, 40), mark('trunk', 125, 36), mark('sump', 142, 32), mark('floodview', 94, 14), mark('chamber', 135.5, 8),
-    mark('r1', 72, 36), mark('r2', 82, 32), mark('r3', 91, 34), mark('r4', 100, 40), mark('c1', 64, 24), mark('c2', 86, 24), mark('c3', 92, 24), mark('c4', 103, 24), mark('p1', 130, 24), mark('p2', 139, 24), mark('t1', 80, 8), mark('t2', 104, 8), mark('t3', 122, 8),
-    zone('z.pool', 14, 24, 22, 30), zone('z.dim', 32, 33, 38, 40), zone('z.lit', 38, 33, 43, 36), zone('z.past', 56, 33, 60, 36), zone('z.shelf', 47, 20, 53, 29), zone('z.hold', 61, 26, 65, 48), zone('z.booth', 75, 16, 85, 20), zone('z.breakers', 152, 16, 159, 24), zone('z.trunk', 108, 38, 113, 46), zone('z.pump', 128, 28, 133, 48), zone('z.deck', 128, 16, 151, 24), zone('z.tween', 68, 3, 128, 13), zone('z.lift', 130, 3, 139, 9), zone('z.hull', 1, 40, 8, 45), zone('z.bet', 61, 15, 74, 26),
+    mark('r1', 72, 36), mark('r2', 82, 32), mark('r3', 91, 34), mark('r4', 100, 40), mark('c1', 64, 24), mark('c2', 86, 24), mark('c3', 92, 24), mark('c4', 103, 24), mark('c5', 96, 24), mark('p1', 130, 24), mark('p2', 139, 24), mark('t1', 80, 8), mark('t2', 104, 8), mark('t3', 122, 8),
+    zone('z.pool', 14, 24, 22, 30), zone('z.dim', 32, 33, 38, 40), zone('z.lit', 38, 33, 43, 36), zone('z.past', 56, 33, 60, 36), zone('z.shelf', 47, 20, 53, 29), zone('z.hold', 61, 26, 65, 48), zone('z.booth', 75, 16, 85, 20), zone('z.switch', 84, 18, 98, 28), zone('z.trunk', 108, 38, 113, 46), zone('z.pump', 128, 28, 133, 48), zone('z.deck', 128, 16, 151, 24), zone('z.tween', 68, 3, 128, 13), zone('z.lift', 130, 3, 139, 9), zone('z.hull', 1, 40, 8, 45), zone('z.bet', 61, 15, 74, 26),
     // Doors
     door('d1', 'clear', 60, 21, 61, 24, { color: 'orange' }), door('g1', 'grate', 57, 33, 58, 36), door('g2', 'grate', 74, 16, 75, 17), door('win', 'glass', 74, 18, 75, 20), door('d2', 'slide', 85, 17, 86, 20),
     door('pd', 'clear', 106, 21, 107, 24, { color: 'navy' }), door('bk', 'bulk', 106, 42, 107, 46), door('d3', 'slide', 151, 21, 152, 24), door('g3', 'grate', 151, 17, 152, 19),
@@ -57,9 +83,9 @@ export default {
     // People
     human('gauge', 'hand', 14, 11, { job: 'sit', face: -1 }),
     human('sione', 'hand', 58.5, 24, { ...who('sione'), face: -1 }), human('checker', 'tech', 55.5, 24, { job: 'work', face: -1 }),
-    human('rui', 'hand', 67.5, 24, who('rui')), human('harp1', 'guard', 80, 24, { job: 'patrol', patrol: ['c1', 'c2'] }), human('harp2', 'guard', 98, 24, { job: 'patrol', patrol: ['c4', 'c3'] }),
+    human('rui', 'hand', 67.5, 24, who('rui')), human('harp1', 'guard', 80, 24, { job: 'patrol', patrol: ['c1', 'c2'] }), human('harp2', 'guard', 98, 24, { job: 'patrol', patrol: ['c4', 'c5'] }),
     human('ottilie', 'operator', 80, 20, who('ottilie')), { type: 'rov', id: 'rov', operator: 'ottilie', console: 'booth.rov', patrol: ['r1', 'r2', 'r3', 'r4', 'r3', 'r2'], x: 82.5, y: 33 },
-    human('runner', 'hand', 118, 24, { job: 'work', face: -1 }), human('haru', 'tech', 138, 24, who('haru')), human('burner1', 'burner', 132, 24, { job: 'patrol', patrol: ['p1', 'p2'] }), human('imke', 'officer', 156, 24, { ...who('imke'), face: -1 }),
+    human('runner', 'hand', 118, 24, { job: 'work', face: -1 }), human('haru', 'tech', 138, 24, who('haru')), human('burner1', 'burner', 132, 24, { job: 'patrol', patrol: ['p1', 'p2'] }), human('imke', 'officer', 92.5, 24, { ...who('imke'), face: -1 }), human('hider', 'hand', 156, 24, { job: 'idle', face: -1 }),
     human('t.harp1', 'guard', 84, 13, { job: 'guard' }), human('t.harp2', 'guard', 103, 13, { job: 'guard', face: -1 }), human('t.hand', 'hand', 108, 13, { job: 'work' }), human('t.hand2', 'hand', 118, 8, { job: 'idle', face: -1 }),
     human('emrys', 'hand', 135.5, 9, who('emrys')),
     // Light
@@ -78,7 +104,7 @@ export default {
     // Keepsakes
     { type: 'memory', id: 'k1', key: 'mem.present', x: 2.5, y: 44 }, { type: 'memory', id: 'k2', key: 'mem.bet', x: 136, y: 43 }, { type: 'memory', id: 'k3', key: 'mem.biscuit', x: 95, y: 45 }, { type: 'egg', id: 'spare', x: 63.5, y: 12 }, { type: 'egg', id: 'piece', x: 35, y: 38 },
     // Loose cargo
-    prop('barrel', 22, 25), prop('fuel', 7, 26), prop('crate', 11, 33), prop('crate', 25, 26), prop('fuel', 24, 38), prop('crate', 66, 24), prop('crate', 76, 30), prop('fuel', 78, 30), prop('crate', 87, 36), prop('barrel', 95, 31), prop('crate', 96, 24), prop('toolbox', 63, 24), prop('fuel', 135, 36), prop('crate', 110, 24), prop('toolbox', 119, 24), prop('chair', 57, 24), prop('crate', 146, 34), prop('extinguisher', 84, 20), prop('crate', 74, 13), prop('fuel', 99, 13), prop('crate', 106, 13), prop('barrel', 120, 13),
+    prop('barrel', 22, 27), prop('fuel', 7, 27), prop('crate', 11, 33), prop('crate', 25, 27), prop('fuel', 24, 38), prop('crate', 66, 24), prop('crate', 76, 30), prop('fuel', 78, 30), prop('crate', 87, 36), prop('barrel', 95, 31), prop('crate', 96, 24), prop('toolbox', 63, 24), prop('fuel', 135, 36), prop('crate', 110, 24), prop('toolbox', 119, 24), prop('chair', 57, 24), prop('crate', 146, 34), prop('extinguisher', 84, 20), prop('crate', 74, 13), prop('fuel', 99, 13), prop('crate', 106, 13), prop('barrel', 120, 13),
   ],
   rules: [
     { when: 'zone:z.pool', do: [['say', 'hold.swim'], ['goal', 'dimroom']] },
@@ -89,17 +115,18 @@ export default {
     { when: 'zone:z.hold', do: [['objective', 'obj.hold.breaker'], ['camera', 'holdview', 0.7, 3.5], ['say', 'hold.robot']] },
     { when: 'zone:z.bet', do: [['say', 'hold.bet']] },
     { when: 'zone:z.booth', do: [['say', 'hold.operator']] },
-    { when: 'flag:lampsout', do: [['say', 'hold.breaker'], ['intercom', 'pa.hold.3']] },
+    { when: ['zone:z.switch', '!flag:lampsout'], do: [['say', 'hold.breaker']] },
+    { when: 'flag:lampsout', do: [['wait', 2], ['intercom', 'pa.hold.3']] },
+    { when: ['zone:z.switch', '!dead:imke'], do: [['wait', 5], ['say', 'hold.officer']] },
     { when: 'flag:pumpopen', do: [['shake', 0.3], ['goal', 'trunk']] },
     { when: 'zone:z.trunk', do: [['goal', 'sump'], ['flag', 'blink']] },
     // The trunk lamp dies and comes back. Two seconds of dark are enough to reach the next pocket.
     { when: ['flag:blink', '!flag:rising'], once: false, do: [['off', 'trunklamp'], ['wait', 2], ['on', 'trunklamp'], ['wait', 3], ['flag', 'blink', false], ['wait', 0.1], ['flag', 'blink', true]] },
-    { when: 'zone:z.pump', do: [['objective', 'obj.hold.water'], ['goal', 'sv1']] },
-    { when: 'zone:z.breakers', do: [['say', 'hold.officer']] },
+    { when: 'zone:z.pump', do: [['objective', 'obj.hold.water'], ['say', 'hold.flood'], ['goal', 'sv1']] },
     { when: ['flag:v1', '!flag:v2'], do: [['shake', 0.3], ['goal', 'sv2']] },
     { when: ['flag:v2', '!flag:v1'], do: [['shake', 0.3], ['goal', 'sv1']] },
     { when: ['flag:v1', 'flag:v2'], do: [
-      ['flag', 'rising'], ['goal', 'floodview'], ['music', 'flood'], ['shake', 0.7], ['alarm', true], ['open', 'bk'], ['open', 'pd'], ['water', 'sea', 15, 0.6], ['say', 'hold.flood'],
+      ['flag', 'rising'], ['goal', 'floodview'], ['music', 'flood'], ['shake', 0.7], ['alarm', true], ['open', 'bk'], ['open', 'pd'], ['water', 'sea', 15, 0.6],
       ['wait', 1.5], ['off', 'arcs'], ['off', 'sumplamp'], ['off', 'trunklamp'], ['intercom', 'pa.hold.4'],
       ['wait', 16], ['shake', 0.8], ['open', 'cover'], ['goto', 't.harp1', 't1'], ['goto', 't.harp2', 't3'], ['goto', 't.hand', 't2'],
       ['wait', 2], ['water', 'sea', 9, 0.45], ['wait', 6], ['off', 'tier2'], ['shake', 0.5],

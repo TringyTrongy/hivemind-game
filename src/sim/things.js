@@ -117,7 +117,7 @@ function stepProps(sim) {
     if (p.broken || p.held) continue;
     const w = sim.waterAt(p.x, p.y), still = Math.abs(p.vx) + Math.abs(p.vy) < 0.05;
     if (still && p.rest > 20 && !w) { if (sim.tick % 15) continue; }
-    p.vy += (w ? (p.weight > 2.5 ? 6 : -9) : 26) * DT;
+    p.vy += (w ? (p.weight > 3 ? 6 : -9) : 26) * DT;
     if (w) { p.vx *= 0.96; p.vy *= 0.93; }
     p.vy = Math.min(p.vy, 26);
     const sp = Math.hypot(p.vx, p.vy);

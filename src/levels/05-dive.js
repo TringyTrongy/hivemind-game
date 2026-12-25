@@ -42,7 +42,7 @@ const emrys = crew('emrys'), cold = [0.25, 0.85, 1], violet = [0.5, 0.42, 1], pa
 const glow = (id, x, y, r, circuit, color = cold) => lamp(id, 'glow', x, y, { r, color, circuit, on: false });
 // The first lights stand alone. In the chimney they come one after another, and under the Sill they are a wall.
 const strays = [[37, 73, 3, 'far1', violet], [46, 82, 3, 'far2'], [55, 86, 3, 'far3', pale], [45.5, 90, 3.5, 'far4', violet], [54, 93, 3, 'far4'], [47, 96, 3.5, 'far5'], [53.5, 99, 3.5, 'far5', pale], [44, 100, 3, 'far6', violet], [36, 99.5, 3, 'far6']];
-const wall = Array.from({ length: 16 }, (_, i) => [3.5 + ((i * 5.3) % 11), 90 + i * 1.9, 5 + (i % 3) * 1.5, 'wall' + (i % 4), [cold, violet, pale][i % 3]]);
+const wall = Array.from({ length: 16 }, (_, i) => [3.5 + ((i * 5.3) % 11), 97.5 + i * 1.5, 5 + (i % 3) * 1.5, 'wall' + (i % 4), [cold, violet, pale][i % 3]]);
 
 const lineAt = (key, id) => ({ when: 'zone:' + id, do: [['say', key]] });
 
@@ -88,8 +88,8 @@ export default {
     // It moves, and then there is no end of it.
     { when: 'zone:frame', do: [['say', 'dive.8'], ['music', 'dive.wall'], ['wait', 2.5], ['camera', 'v.wall', 0.62, 9], ['on', 'wall0'], ['wait', 1.1], ['on', 'wall1'], ['wait', 1], ['on', 'wall2'], ['wait', 0.9], ['on', 'wall3'], ['wait', 5], ['say', 'dive.9'], ['objective', 'obj.dive.hook']] },
     { when: 'flag:hooked', do: [
-      ['objective', null], ['say', 'dive.10'], ['wait', 6], ['camera', 'v.frame', 0.85, 14], ['shake', 0.3], ['say', 'dive.11'], ['wait', 3], ['shake', 0.6], ['wait', 2], ['shake', 0.8], ['off', 'far6'], ['wait', 1.5], ['say', 'dive.12'], ['shake', 1],
-      ['off', 'wall3'], ['wait', 0.5], ['off', 'wall2'], ['wait', 0.4], ['off', 'wall1'], ['off', 'far5'], ['wait', 0.4], ['off', 'wall0'], ['wait', 1.5], ['off', 'frame'], ['wait', 3], ['say', 'dive.after'], ['wait', 5], ['exit', 'weather'],
+      ['say', 'dive.10'], ['wait', 10], ['camera', 'v.frame', 0.85, 24], ['music', 'dive.winch'], ['shake', 0.3], ['wait', 1], ['say', 'dive.11'], ['wait', 5], ['shake', 0.5], ['wait', 4], ['shake', 0.7], ['off', 'far6'], ['wait', 3], ['say', 'dive.12'], ['shake', 1],
+      ['off', 'wall3'], ['wait', 0.5], ['off', 'wall2'], ['wait', 0.4], ['off', 'wall1'], ['off', 'far5'], ['wait', 0.4], ['off', 'wall0'], ['wait', 3], ['off', 'frame'], ['wait', 4], ['say', 'dive.after'], ['wait', 7], ['exit', 'weather'],
     ] },
   ],
   start: [['scene', 'title.dive'], ['objective', 'obj.dive.down'], ['music', 'dive'], ['wait', 3], ['say', 'dive.1'], ['toggle', 'stage']],
