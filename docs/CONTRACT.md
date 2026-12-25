@@ -142,3 +142,27 @@ import { LEVELS } from './levels/index.js';
 - Nothing may throw during play. Unknown entity kinds, story keys and events are ignored gracefully.
 - Performance budget per frame on a mid laptop: sim under 1.5 ms, render submission under 5 ms, no per-frame garbage in hot loops where easy.
 - Tools and tests live in `tools/`, run with plain `node`.
+
+## Rendering contract (three.js, 2.5D)
+
+The game is played on a plane but drawn in depth, like a lit model ship cut open.
+
+- World to GL: `X = x`, `Y = -y`, `Z` toward the viewer. Play plane is `z = 0`. Back walls sit at `z = -2.6`, ducts are shallower (`z = -0.9`). The cut face of solid tiles is at `z = +0.9` and reads as near-black steel section. Actors live between -0.6 and +0.6.
+- Camera: perspective, about 28 degrees vertical field of view, placed so that 1 unit at `z = 0` is exactly `view.scale` pixels. The look comes from slight parallax, not from tilting.
+- Units of light are linear HDR. Tone mapping, bloom, grain, vignette and colour grade happen once, in post.
+
+**Light field.** Every frame `LightField` (src/render/light.js) draws all lights, with 2D shadows from walls and doors, into two half-float textures covering the visible world rectangle plus a margin: `uLightColor` (rgb = light arriving) and `uLightDir` (rgb = sum of direction-to-light * luminance, z included). Every material samples these through the shared chunk in `src/render/glsl.js`, so hundreds of lights cost the same as one:
+
+```glsl
+#include-by-string LIGHT_GLSL
+vec3 lightAt(vec2 world);                          // light arriving at a point (world units, y down)
+vec3 shade(vec2 world, vec3 n, vec3 albedo, float gloss, float metal);   // diffuse + a soft highlight
+```
+
+Materials are `THREE.ShaderMaterial` with `uniforms: { ...shared.uniforms, own }` (share the uniform objects, do not clone them).
+
+`shared` = `{ uniforms: { uLightColor, uLightDir, uLightRect, uAmbient, uTime, uScene, uDepth, uResolution, uView }, quality: 0..3, addLight({x, y, color:[r,g,b], r, cone, aim, intensity, shadow}) }`. `addLight` is for this frame only (muzzle flashes, helmet lamps, lights in the creature, sparks): anybody may call it during `frame()` before the light pass.
+
+**Actors** (src/render/actors.js) is everything that moves: `new Actors(shared)`, `.opaque` and `.over` (THREE.Group), `.setLevel(sim)`, `.frame(sim, events, dt, view)`, `.dispose()`. `opaque` is drawn with the world. `over` is drawn after it, blended, and may read `uScene` (a copy of the picture so far) and `uDepth` for refraction. The creature lives in `over`.
+
+**World** (src/render/world.js) is everything that stays: walls, back walls, pipes, doors, devices, lamp fixtures, water, sky, weather, deco.
