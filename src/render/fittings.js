@@ -217,7 +217,7 @@ void main() {
     gl_FragColor = vec4(c * body * heat * 2.0, body * 0.35);
   } else {
     vec3 l = lightAt(vec2(vW.x, -vW.y)); float a = body * (0.25 + n * 0.75) * mix(0.8, 0.35, along);
-    gl_FragColor = vec4((l * 1.1 + vec3(0.035, 0.042, 0.05)) * a, a * 0.75);
+    gl_FragColor = vec4((l * 1.2 + vec3(0.085, 0.092, 0.10)) * a, a * 0.8);
   }
 }`;
 export class Hazards {

@@ -29,6 +29,10 @@ poster, photo, photos*, calendar, clock (runs), map* (chart on the wall), mirror
 **Hanging**
 chain*, hook, net*, laundry*, wires*, bunting* (birthday flags), banner* (`text`), duct*, tarp*, meat (galley hooks with covered sides), hammock*, shipbell, periscope*, colony* (the vast body, far away, light; for the trench and the moon pool)
 
+## Movers
+
+`mover` entities are drawn by `kind`: `lift` (default, a tread-plate platform), `load` or `hook` (a boxed load in slings on a crane cable), `piston` (crown, rings and rod), `stage` (an open dive cage). They hang from the first roof above their highest point.
+
 ## Themes
 
 `lab, quarters, engine, hold, weather, bridge, moonpool, trench`. Any other word falls back to `hold`.
