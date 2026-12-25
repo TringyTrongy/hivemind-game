@@ -68,63 +68,102 @@ export function raycast(solid, x0, y0, x1, y1) {
   }
 }
 
-// Pushes a circle out of solid cells. Returns the summed push so the caller can kill velocity into walls.
+// A `solid` function may carry `.boxes`: moving boxes ({x, y, w, h}, centre based) that block as well as the tiles.
+// Boxes marked `oneWay` (crates and barrels) hold things up and stop them sideways, but never act as a ceiling.
+// With `.noPerch` they do not hold anything up either: the crew cannot find its way from the top of a crate.
+
+// Pushes a circle out of solid cells and boxes. Returns the summed push so the caller can kill velocity into walls.
 export function pushCircle(solid, o, rad) {
-  let hx = 0, hy = 0;
+  const push = { x: 0, y: 0, hit: false };
+  if (solid.boxes) for (const b of solid.boxes) pushFromBox(o, rad, b.x - b.w / 2, b.y - b.h / 2, b.x + b.w / 2, b.y + b.h / 2, null, push);
   for (let pass = 0; pass < 2; pass++) {
     let moved = false;
     for (let r = Math.floor(o.y - rad); r <= Math.floor(o.y + rad); r++) {
       for (let c = Math.floor(o.x - rad); c <= Math.floor(o.x + rad); c++) {
-        if (!solid(c, r)) continue;
-        const px = Math.max(c, Math.min(o.x, c + 1)), py = Math.max(r, Math.min(o.y, r + 1));
-        let dx = o.x - px, dy = o.y - py, d = Math.hypot(dx, dy);
-        if (d >= rad) continue;
-        if (d < 1e-6) { // centre is inside the cell: leave by the nearest open side
-          const sides = [[o.x - c, -1, 0], [c + 1 - o.x, 1, 0], [o.y - r, 0, -1], [r + 1 - o.y, 0, 1]]
-            .filter(([, sx, sy]) => !solid(c + sx, r + sy)).sort((a, b) => a[0] - b[0]);
-          if (!sides.length) continue;
-          const [dist, sx, sy] = sides[0];
-          o.x += sx * (dist + rad); o.y += sy * (dist + rad); hx += sx; hy += sy;
-        } else {
-          const k = (rad - d) / d;
-          o.x += dx * k; o.y += dy * k; hx += dx / d; hy += dy / d;
-        }
-        moved = true;
+        if (solid(c, r) && pushFromBox(o, rad, c, r, c + 1, r + 1, solid, push)) moved = true;
       }
     }
     if (!moved) break;
   }
-  return hx || hy ? { x: hx, y: hy } : null;
+  return push.hit ? push : null;
 }
 
-// Moves a box by its velocity against solid cells, one axis at a time. `o` has x (centre), y (bottom), w, h, vx, vy.
-export function moveBox(solid, stands, o, dt, dropThrough = false) {
-  const hit = { left: false, right: false, floor: false, ceil: false, vx: o.vx, vy: o.vy };
-  const hw = o.w / 2, e = 1e-3;
-  let nx = o.x + o.vx * dt;
-  const top = Math.floor(o.y - o.h + e), bot = Math.floor(o.y - e);
-  if (o.vx > 0) {
-    const c = Math.floor(nx + hw);
-    for (let r = top; r <= bot; r++) if (solid(c, r) && !solid(Math.floor(o.x), r)) { nx = c - hw - e; o.vx = 0; hit.right = true; break; }
-  } else if (o.vx < 0) {
-    const c = Math.floor(nx - hw);
-    for (let r = top; r <= bot; r++) if (solid(c, r) && !solid(Math.floor(o.x), r)) { nx = c + 1 + hw + e; o.vx = 0; hit.left = true; break; }
-  }
-  o.x = nx;
-  let ny = o.y + o.vy * dt;
-  const l = Math.floor(o.x - hw + e), rr = Math.floor(o.x + hw - e);
-  if (o.vy >= 0) {
-    const from = Math.floor(o.y + e - 1e-9), to = Math.floor(ny + e);
-    outer: for (let r = Math.max(from, 0); r <= to; r++) {
-      for (let c = l; c <= rr; c++) {
-        const oneWay = !dropThrough && r >= o.y - 0.05 && stands(c, r);
-        if (solid(c, r) || oneWay) { if (r >= o.y - 0.3) { ny = r; o.vy = 0; hit.floor = true; break outer; } }
-      }
-    }
+// `solid` is given when the box is a tile: a centre inside it then leaves by a side that is open.
+function pushFromBox(o, rad, x0, y0, x1, y1, solid, push) {
+  const dx = o.x - Math.max(x0, Math.min(o.x, x1)), dy = o.y - Math.max(y0, Math.min(o.y, y1)), d2 = dx * dx + dy * dy;
+  if (d2 >= rad * rad) return false;
+  if (d2 > 1e-12) {
+    const d = Math.sqrt(d2), k = (rad - d) / d;
+    o.x += dx * k; o.y += dy * k; push.x += dx / d; push.y += dy / d;
   } else {
-    const r = Math.floor(ny - o.h);
-    for (let c = l; c <= rr; c++) if (solid(c, r)) { ny = r + 1 + o.h + e; o.vy = 0; hit.ceil = true; break; }
+    let best = Infinity, sx = 0, sy = 0;
+    const side = (dist, nx, ny) => { if (dist < best && !(solid && solid(x0 + nx, y0 + ny))) { best = dist; sx = nx; sy = ny; } };
+    side(o.x - x0, -1, 0); side(x1 - o.x, 1, 0); side(o.y - y0, 0, -1); side(y1 - o.y, 0, 1);
+    if (best === Infinity) return false;
+    o.x += sx * (best + rad); o.y += sy * (best + rad); push.x += sx; push.y += sy;
   }
-  o.y = ny;
+  push.hit = true;
+  return true;
+}
+
+const SKIN = 1e-3, LIP = 0.1;
+
+// Moves a box by its velocity against solid cells and boxes, one axis at a time.
+// `o` has x (centre), y (bottom), w, h, vx, vy. Something that starts inside an obstacle may leave it.
+export function moveBox(solid, stands, o, dt, dropThrough = false) {
+  const hit = { left: false, right: false, floor: false, ceil: false, vx: o.vx, vy: o.vy, box: null };
+  if (o.vx) moveSideways(solid, o, dt, hit);
+  if (o.vy >= 0) moveDown(solid, stands, o, dt, hit, dropThrough); else moveUp(solid, o, dt, hit);
   return hit;
+}
+
+function moveSideways(solid, o, dt, hit) {
+  const dir = Math.sign(o.vx), hw = o.w / 2, from = o.x, top = Math.floor(o.y - o.h + SKIN);
+  let bottom = Math.floor(o.y - SKIN), x = o.x + o.vx * dt, blocked = false;
+  const c = Math.floor(x + dir * hw), own = Math.floor(from);
+  if (solid(c, bottom) && o.y - bottom <= LIP && !solid(c, bottom - 1)) { o.y = bottom; bottom--; } // a lip this low trips nobody
+  for (let r = top; r <= bottom && !blocked; r++) if (solid(c, r) && !solid(own, r)) { x = dir > 0 ? c - hw - SKIN : c + 1 + hw + SKIN; blocked = true; }
+  for (const b of solid.boxes || []) {
+    if (b === o.self || o.y - SKIN <= b.y - b.h / 2 + 0.02 || o.y - o.h >= b.y + b.h / 2 - 0.02) continue;
+    const edge = b.x - dir * (b.w / 2 + hw + SKIN);
+    if ((from - edge) * dir <= 0.02 && (x - edge) * dir > 0) { x = edge; blocked = true; hit.box = b; }
+  }
+  if (blocked) { o.vx = 0; hit[dir > 0 ? 'right' : 'left'] = true; }
+  o.x = x;
+}
+
+function moveDown(solid, stands, o, dt, hit, dropThrough) {
+  const l = Math.floor(o.x - o.w / 2 + SKIN), rr = Math.floor(o.x + o.w / 2 - SKIN);
+  let y = o.y + o.vy * dt, floor = Infinity;
+  for (let r = Math.max(0, Math.floor(o.y)); r <= Math.floor(y + SKIN) && floor === Infinity; r++) {
+    if (r < o.y - 0.3) continue;
+    for (let c = l; c <= rr; c++) if (solid(c, r) || (!dropThrough && r >= o.y - 0.05 && stands(c, r))) { floor = r; break; }
+  }
+  for (const b of solid.boxes || []) {
+    const top = b.y - b.h / 2;
+    if (b === o.self || (b.oneWay && solid.noPerch) || Math.abs(o.x - b.x) >= (o.w + b.w) / 2 - 0.02 || top < o.y - 0.12 || top > y + SKIN || top >= floor) continue;
+    floor = top; hit.box = b;
+  }
+  if (floor < Infinity) { y = floor; o.vy = 0; hit.floor = true; }
+  o.y = y;
+}
+
+function moveUp(solid, o, dt, hit) {
+  const l = Math.floor(o.x - o.w / 2 + SKIN), rr = Math.floor(o.x + o.w / 2 - SKIN);
+  let y = o.y + o.vy * dt;
+  const r = Math.floor(y - o.h), stop = (at) => { y = at + o.h + SKIN; o.vy = 0; hit.ceil = true; };
+  for (let c = l; c <= rr; c++) if (solid(c, r)) { stop(r + 1); break; }
+  for (const b of solid.boxes || []) {
+    const under = b.y + b.h / 2;
+    if (b.oneWay || Math.abs(o.x - b.x) >= (o.w + b.w) / 2 - 0.02 || o.y - o.h < under - 0.12 || y - o.h > under) continue;
+    stop(under);
+  }
+  o.y = y;
+}
+
+// Is a box (x centre, y bottom) clear of tiles and boxes?
+export function boxFree(solid, x, y, w, h, self = null) {
+  for (let r = Math.floor(y - h + 0.02); r <= Math.floor(y - 0.02); r++) for (let c = Math.floor(x - w / 2 + 0.02); c <= Math.floor(x + w / 2 - 0.02); c++) if (solid(c, r)) return false;
+  for (const b of solid.boxes || []) if (b !== self && !b.oneWay && Math.abs(x - b.x) < (w + b.w) / 2 - 0.02 && Math.abs(y - h / 2 - b.y) < (h + b.h) / 2 - 0.02) return false;
+  return true;
 }
