@@ -80,7 +80,8 @@ void main() {
   float lb = l(b); gl_FragColor = vec4(lb < lo || lb > hi ? a : b, 1.0);
 }`;
 
-const SHAKES = { slam: (e) => 0.25 + 0.35 * (e.power ?? 0.5), explode: () => 1, door_break: () => 0.45, smash: () => 0.18, surge: () => 0.15, hurt: () => 0.25, shake: (e) => e.amount ?? 0.5, thunder: () => 0.12, throw: () => 0.06, eat: () => 0.2, death: () => 0.8 };
+const SHAKES = { slam: (e) => 0.25 + 0.35 * (e.power ?? 0.5), explode: () => 1, door_break: () => 0.45, smash: () => 0.18, surge: () => 0.4, hurt: () => 0.45, shake: (e) => e.amount ?? 0.5, thunder: () => 0.12, throw: () => 0.25, eat: () => 0.5, shot: () => 0.2, feast: (e) => (e.start === false ? 0.3 : 0.7), knock: () => 0.1, shock: () => 0.2, death: () => 0.8 };
+const CAPS = { hurt: 0.5, shot: 0.45, shock: 0.3 }; // what comes many times a second must not add up to an earthquake
 
 export class Post {
   constructor(gl, shared, mats) {
@@ -103,16 +104,16 @@ export class Post {
     this.smooth.u.uTexel.value.set(1 / w, 1 / h);
   }
   setLevel(sim) {
-    const t = themeOf(sim.level), f = this.final.u; f.uHaze.value = sim.level.look?.haze ?? t.haze; f.uLift.value.set(...t.grade.lift); f.uGain.value.set(...t.grade.gain); f.uSat.value = t.grade.sat; this.fade = 1; this.mind = this.trauma = 0;
+    const t = themeOf(sim.level), f = this.final.u; f.uHaze.value = sim.level.look?.haze ?? t.haze; f.uLift.value.set(...t.grade.lift); f.uGain.value.set(...t.grade.gain); this.sat = t.grade.sat; this.fade = 1; this.mind = this.trauma = this.feast = 0;
   }
 
   // Before the camera is placed: how far this frame shakes, and the slow moods.
   begin(sim, events, dt) {
-    for (const e of events) { const k = SHAKES[e.type]; if (!k) continue; const far = e.type === 'shake' || e.type === 'thunder' ? 0 : Math.hypot((e.x ?? sim.camera.x) - sim.camera.x, (e.y ?? sim.camera.y) - sim.camera.y); this.trauma = Math.min(1, this.trauma + k(e) * Math.max(0, 1 - far / 22)); if (e.type === 'respawn') this.fade = 1; }
+    for (const e of events) { const k = SHAKES[e.type]; if (!k) continue; const far = e.type === 'shake' || e.type === 'thunder' ? 0 : Math.hypot((e.x ?? sim.camera.x) - sim.camera.x, (e.y ?? sim.camera.y) - sim.camera.y); this.trauma = Math.max(this.trauma, Math.min(CAPS[e.type] ?? 1, this.trauma + k(e) * Math.max(0, 1 - far / 22))); if (e.type === 'respawn') this.fade = 1; }
     this.trauma = Math.max(0, this.trauma - dt * 1.7);
     const s = this.trauma * this.trauma * 0.42 * (this.shared.opts.shake ?? 1), t = sim.t * 38; this.shake[0] = s * (Math.sin(t * 1.1) + Math.sin(t * 2.3 + 1)) * 0.5; this.shake[1] = s * (Math.sin(t * 1.4 + 2) + Math.sin(t * 2.7)) * 0.5;
     const ease = (v, to, rate) => v + (to - v) * Math.min(1, dt * rate), cr = sim.creature;
-    this.mind = ease(this.mind, sim.control.mode === 'body' ? 0 : 1, 5); this.hurt = Math.max(ease(this.hurt, 0, 3), cr.hurt || 0); this.dim = ease(this.dim, cr.dim || 0, 6);
+    this.mind = ease(this.mind, sim.control.mode === 'body' ? 0 : 1, 5); this.hurt = Math.max(ease(this.hurt, 0, 3), cr.hurt || 0); this.dim = ease(this.dim, cr.dim || 0, 6); this.feast = ease(this.feast || 0, cr.alive && cr.feast > 0 ? 1 : 0, 3);
     this.fade = sim.status === 'dead' ? Math.min(1, this.fade + dt * 0.75) : Math.max(0, this.fade - dt * 1.6);
   }
 
@@ -129,7 +130,8 @@ export class Post {
     const cr = sim.creature, dead = sim.status === 'dead';
     f.uImage.value = image; f.uBloom.value = mips[0].texture; f.uHum.value.set(cr.x, cr.y, cr.hum ?? 99, 0); f.uMind.value = this.mind; f.uHurt.value = this.hurt * (this.shared.opts.flash === false ? 0.4 : 1); f.uDim.value = this.dim;
     f.uCameraZ.value = view.h / view.scale / 2 / Math.tan((14 * Math.PI) / 180); f.uFade.value = this.fade; f.uIris.value.set(cr.x, cr.y); f.uAlarm.value = sim.alarm ? 0.5 + 0.5 * Math.sin(sim.t * 4.2) : 0; f.uGrain.value = dead ? 0.07 : 0.028;
-    f.uExposure.value = EXPOSURE * (this.shared.opts.brightness || 1) * (1 + 0.55 * (this.shared.mood?.pulse || 0) * (this.shared.opts.flash === false ? 0.3 : 1));
+    f.uExposure.value = EXPOSURE * (this.shared.opts.brightness || 1) * (1 + (0.55 * (this.shared.mood?.pulse || 0) + 0.07 * this.feast * Math.max(0, Math.sin(sim.t * 11)) ** 3) * (this.shared.opts.flash === false ? 0.3 : 1));
+    f.uSat.value = this.sat * (1 + 0.22 * this.feast);
     if (off.has('final')) return;
     this.draw(this.final, this.ldr);
     if (this.ldr) { this.smooth.u.uImage.value = this.ldr.texture; this.draw(this.smooth, null); }

@@ -41,7 +41,7 @@ export class Hud {
     const g = this.g;
     if (view.w !== this.w || view.h !== this.h) this.resize(view.w, view.h);
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.clearRect(0, 0, this.w, this.h);
-    this.tick++; const quiet = !this.game.ui.captions.paNow; if (quiet) this.savedT -= dt; this.objT -= dt; this.pop *= Math.exp(-3 * dt); this.full *= Math.exp(-2.5 * dt); this.hurt = Math.max(0, this.hurt - dt * 1.6);
+    this.tick++; const quiet = !this.game.ui.captions.paNow; if (quiet) this.savedT -= dt; this.objT -= dt; this.pop *= Math.exp(-3 * dt); this.full *= Math.exp(-2.5 * dt); if (sim.creature.feast > 0) this.full = Math.max(this.full, Math.min(1, sim.creature.feast) * (0.6 + 0.4 * Math.sin(sim.t * 11))); this.hurt = Math.max(0, this.hurt - dt * 1.6);
     this.warm += ((sim.creature.seen > 0.3 ? 1 : 0) - this.warm) * Math.min(1, dt * 6);
     put(this.saved, 'show', playing && quiet && this.savedT > 0 && !sim.playAs);
     this.edges(sim, view, playing);

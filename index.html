@@ -7,9 +7,19 @@
 <meta name="description" content="A salvage ship pulled something out of the trench. It is you. A reverse-horror game for the browser: reach, take, become them, go home.">
 <meta name="theme-color" content="#04090c">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://tringytrongy.github.io/hivemind-game/">
+<meta property="og:site_name" content="With All Hands">
 <meta property="og:title" content="With All Hands">
 <meta property="og:description" content="A salvage ship pulled something out of the trench. It is you. Plays in the browser, nothing to install.">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://tringytrongy.github.io/hivemind-game/media/cover.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A dark, many-armed thing full of small lights hangs in a green tank, beside the words With All Hands.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="With All Hands">
+<meta name="twitter:description" content="A salvage ship pulled something out of the trench. It is you. Plays in the browser, nothing to install.">
+<meta name="twitter:image" content="https://tringytrongy.github.io/hivemind-game/media/cover.jpg">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,10 +27,147 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="style.css">
+<style>
+html, body { background: #04090c; }
+#loading { position: fixed; left: 50%; top: 50%; width: 15em; margin: -1.5em 0 0 -7.5em; text-align: center; font: 300 17px/1.5 system-ui, sans-serif; letter-spacing: .12em; color: #a9dbe8; animation: wake 1.2s .15s both; }
+#loading::after { content: ""; display: block; height: 1px; margin-top: .9em; background: #8fe9ff; box-shadow: 0 0 9px #8fe9ff; animation: tideline 2.6s ease-in-out infinite; }
+@keyframes tideline { 0%, 100% { transform: scaleX(.12); } 50% { transform: scaleX(1); } }
+@keyframes wake { from { opacity: 0; } }
+</style>
+<!-- preload: written by tools/preload.mjs -->
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="src/main.js">
+<link rel="modulepreload" href="src/config.js">
+<link rel="modulepreload" href="src/sim/sim.js">
+<link rel="modulepreload" href="src/render/renderer.js">
+<link rel="modulepreload" href="src/audio/audio.js">
+<link rel="modulepreload" href="src/ui/ui.js">
+<link rel="modulepreload" href="src/ui/flow.js">
+<link rel="modulepreload" href="src/ui/error.js">
+<link rel="modulepreload" href="src/input.js">
+<link rel="modulepreload" href="src/levels/index.js">
+<link rel="modulepreload" href="src/camera.js">
+<link rel="modulepreload" href="src/save.js">
+<link rel="modulepreload" href="src/sim/grid.js">
+<link rel="modulepreload" href="src/sim/rng.js">
+<link rel="modulepreload" href="src/sim/creature.js">
+<link rel="modulepreload" href="src/sim/humans.js">
+<link rel="modulepreload" href="src/sim/things.js">
+<link rel="modulepreload" href="src/sim/props.js">
+<link rel="modulepreload" href="src/sim/movers.js">
+<link rel="modulepreload" href="src/sim/bodies.js">
+<link rel="modulepreload" href="src/sim/reach.js">
+<link rel="modulepreload" href="src/sim/powers.js">
+<link rel="modulepreload" href="src/sim/threads.js">
+<link rel="modulepreload" href="src/sim/rules.js">
+<link rel="modulepreload" href="src/sim/snapshot.js">
+<link rel="modulepreload" href="src/sim/diver.js">
+<link rel="modulepreload" href="src/sim/finale.js">
+<link rel="modulepreload" href="src/sim/foes.js">
+<link rel="modulepreload" href="src/sim/mind.js">
+<link rel="modulepreload" href="src/render/light.js">
+<link rel="modulepreload" href="src/render/world.js">
+<link rel="modulepreload" href="src/render/post.js">
+<link rel="modulepreload" href="src/render/reveal.js">
+<link rel="modulepreload" href="src/render/moments.js">
+<link rel="modulepreload" href="src/render/actors.js">
+<link rel="modulepreload" href="src/audio/mixer.js">
+<link rel="modulepreload" href="src/audio/bank.js">
+<link rel="modulepreload" href="src/audio/player.js">
+<link rel="modulepreload" href="src/audio/score/score.js">
+<link rel="modulepreload" href="src/audio/score/pulse.js">
+<link rel="modulepreload" href="src/audio/ambience.js">
+<link rel="modulepreload" href="src/audio/mouths.js">
+<link rel="modulepreload" href="src/audio/body.js">
+<link rel="modulepreload" href="src/audio/mood.js">
+<link rel="modulepreload" href="src/audio/events.js">
+<link rel="modulepreload" href="src/story/story.js">
+<link rel="modulepreload" href="src/ui/dom.js">
+<link rel="modulepreload" href="src/ui/stencil.js">
+<link rel="modulepreload" href="src/ui/screens.js">
+<link rel="modulepreload" href="src/ui/hud.js">
+<link rel="modulepreload" href="src/ui/captions.js">
+<link rel="modulepreload" href="src/ui/teach.js">
+<link rel="modulepreload" href="src/ui/gift.js">
+<link rel="modulepreload" href="src/ui/touch.js">
+<link rel="modulepreload" href="src/ui/scene.js">
+<link rel="modulepreload" href="src/ui/glyphs.js">
+<link rel="modulepreload" href="src/ui/menu.js">
+<link rel="modulepreload" href="src/ui/pad.js">
+<link rel="modulepreload" href="src/ui/aim.js">
+<link rel="modulepreload" href="src/levels/01-tank.js">
+<link rel="modulepreload" href="src/levels/02-quarters.js">
+<link rel="modulepreload" href="src/levels/03-engine.js">
+<link rel="modulepreload" href="src/levels/04-hold.js">
+<link rel="modulepreload" href="src/levels/05-dive.js">
+<link rel="modulepreload" href="src/levels/06-weather.js">
+<link rel="modulepreload" href="src/levels/07-bridge.js">
+<link rel="modulepreload" href="src/levels/08-moonpool.js">
+<link rel="modulepreload" href="src/levels/test.js">
+<link rel="modulepreload" href="src/sim/tendrils.js">
+<link rel="modulepreload" href="src/sim/feast.js">
+<link rel="modulepreload" href="src/sim/nav.js">
+<link rel="modulepreload" href="src/sim/trail.js">
+<link rel="modulepreload" href="src/render/glsl.js">
+<link rel="modulepreload" href="src/render/bake.js">
+<link rel="modulepreload" href="src/render/info.js">
+<link rel="modulepreload" href="src/render/hull.js">
+<link rel="modulepreload" href="src/render/dress.js">
+<link rel="modulepreload" href="src/render/kit.js">
+<link rel="modulepreload" href="src/render/materials.js">
+<link rel="modulepreload" href="src/render/print.js">
+<link rel="modulepreload" href="src/render/themes.js">
+<link rel="modulepreload" href="src/render/fittings.js">
+<link rel="modulepreload" href="src/render/sky.js">
+<link rel="modulepreload" href="src/render/water.js">
+<link rel="modulepreload" href="src/render/air.js">
+<link rel="modulepreload" href="src/render/creature.js">
+<link rel="modulepreload" href="src/render/people.js">
+<link rel="modulepreload" href="src/render/props.js">
+<link rel="modulepreload" href="src/render/fx.js">
+<link rel="modulepreload" href="src/render/cables.js">
+<link rel="modulepreload" href="src/audio/dsp/core.js">
+<link rel="modulepreload" href="src/audio/dsp/catalog.js">
+<link rel="modulepreload" href="src/audio/dsp/render.js">
+<link rel="modulepreload" href="src/audio/score/choir.js">
+<link rel="modulepreload" href="src/audio/score/harmony.js">
+<link rel="modulepreload" href="src/audio/people.js">
+<link rel="modulepreload" href="src/story/crew.js">
+<link rel="modulepreload" href="src/audio/util.js">
+<link rel="modulepreload" href="src/story/en/index.js">
+<link rel="modulepreload" href="src/ui/ship.js">
+<link rel="modulepreload" href="src/ui/map.js">
+<link rel="modulepreload" href="src/ui/words.js">
+<link rel="modulepreload" href="src/ui/inner.js">
+<link rel="modulepreload" href="src/levels/draw.js">
+<link rel="modulepreload" href="src/levels/cast.js">
+<link rel="modulepreload" href="src/render/decor.js">
+<link rel="modulepreload" href="src/render/creature-glsl.js">
+<link rel="modulepreload" href="src/render/ribbons.js">
+<link rel="modulepreload" href="src/render/crew-shapes.js">
+<link rel="modulepreload" href="src/render/crew-anim.js">
+<link rel="modulepreload" href="src/render/shapes.js">
+<link rel="modulepreload" href="src/render/sprites.js">
+<link rel="modulepreload" href="src/audio/dsp/creature.js">
+<link rel="modulepreload" href="src/audio/dsp/ship.js">
+<link rel="modulepreload" href="src/audio/dsp/voices.js">
+<link rel="modulepreload" href="src/audio/dsp/speech.js">
+<link rel="modulepreload" href="src/audio/dsp/loops.js">
+<link rel="modulepreload" href="src/audio/dsp/measure.js">
+<link rel="modulepreload" href="src/story/en/say.js">
+<link rel="modulepreload" href="src/story/en/people.js">
+<link rel="modulepreload" href="src/story/en/barks.js">
+<link rel="modulepreload" href="src/story/en/intercom.js">
+<link rel="modulepreload" href="src/story/en/objectives.js">
+<link rel="modulepreload" href="src/story/en/memories.js">
+<link rel="modulepreload" href="src/story/en/scenes.js">
+<link rel="modulepreload" href="src/story/en/labels.js">
+<link rel="modulepreload" href="src/audio/dsp/tract.js">
+<!-- /preload -->
 </head>
 <body>
 <canvas id="view" aria-label="Game view"></canvas>
-<div id="ui"></div>
+<div id="ui"><p id="loading" role="status">filling the tank</p></div>
 <noscript><p style="color:#ded4b6;font:18px/1.5 monospace;padding:2em">With All Hands is a game and needs JavaScript.</p></noscript>
 <script type="module" src="src/main.js"></script>
 </body>

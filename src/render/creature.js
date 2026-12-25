@@ -38,7 +38,7 @@ export class CreatureView {
 
   reset() {
     this.arms = []; this.hairs = []; this.lights = []; this.threads = new Map(); this.grabRope = new Rope(ROPE);
-    this.lead = { x: 1, y: 0 }; this.left = 0; this.t = 0; this.dying = 0; this.ghosts = null; this.glow = 0; this.engulf = 0; this.veils = []; this.veil = 0; this.nerves = [];
+    this.lead = { x: 1, y: 0 }; this.left = 0; this.t = 0; this.dying = 0; this.ghosts = null; this.glow = 0; this.engulf = 0; this.veils = []; this.veil = 0; this.fed = 0; this.nerves = [];
   }
   setLevel(sim) { this.reset(); this.sim = sim; }
 
@@ -46,7 +46,8 @@ export class CreatureView {
     const cr = sim.creature; if (!cr || cr.hidden) { this.group.visible = false; return; }
     if (this.creature !== cr) { this.creature = cr; this.reset(); } // a reload makes a new body
     this.t += dt; this.left = Math.min(this.left + dt, 0.1);
-    this.glow = Math.max(0, this.glow - dt * 1.6, cr.surge || 0);
+    const fed = cr.feast > 0 && cr.alive ? Math.min(1, cr.feast) : 0;
+    this.fed += (fed - this.fed) * damp(4, dt); this.glow = Math.max(0, this.glow - dt * 1.6, cr.surge || 0, this.fed * (0.45 + 0.2 * Math.sin(sim.t * 11))); // full of voices, it burns at the edges
     this.dying = cr.alive === false ? Math.min(1, this.dying + dt / 1.5) : 0;
     this.attend(sim, cr, dt);
     this.nodes = this.bodyNodes(cr, dt);
@@ -229,6 +230,8 @@ export class CreatureView {
     for (let k = 9; k < 16; k++) { const s = (k - 9) / 6, a = s * 7.4, j = o + k * 4; d[j] = g.x + Math.cos(a) * wide * dir; d[j + 1] = g.y + lerp(-tall, tall, s) * rise; d[j + 2] = Math.sin(a) * 0.4 + 0.05; d[j + 3] = thick * (0.62 - 0.4 * s); }
   }
 
+  get star() { return this.shared.opts?.star || 0; } // behind the title it is lit like what it is
+
   fillBody(sim, cr, view) {
     const nodes = this.nodes, u = this.u, lobes = u.uLobe.value, cords = u.uCord.value, t = this.t, big = 1 + 0.02 * cr.mass + 0.4 * this.veil;
     let c = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
@@ -251,7 +254,7 @@ export class CreatureView {
       if (cr.eating) { const e = sim.byId(cr.eating.id); if (e) { const k = clamp(cr.eating.k * 2.4, 0, 1); u.uGulp.value.set(e.x, e.y - 0.85, cr.eating.k, swell); for (let i = 0; i < 3; i++) put(e.x, e.y - 0.35 - i * 0.5, 0.1 + 0.34 * k, 0.1 + i * 0.3, h.x, h.y, 1); } }
     }
     u.uLobes.value = c; u.uBox.value.set(x0 - 0.75, y0 - 0.75, x1 + 0.75, y1 + 0.75);
-    this.lights.forEach((l, i) => { u.uLight.value[i].set(l.x, l.y, l.power || 0, l.seed); u.uLightHue.value[i].set(l.rgb[0], l.rgb[1], l.rgb[2]); });
+    this.lights.forEach((l, i) => { u.uLight.value[i].set(l.x, l.y, (l.power || 0) * (1 + 1.1 * this.veil + 0.35 * this.fed + 0.75 * this.star), l.seed); u.uLightHue.value[i].set(l.rgb[0], l.rgb[1], l.rgb[2]); });
     u.uLights.value = this.lights.length;
     u.uState.value.set(cr.hurt || 0, cr.dim || 0, this.glow, this.dying); u.uHeart.value.set(cr.x, cr.y, this.lead.x, this.lead.y); u.uDetail.value = clamp((view.scale * (this.shared.uniforms.uResolution.value.y || view.h) / view.h - 28) / 44, 0, 1); u.uToUv.value.set(view.scale / view.w, view.scale / view.h);
   }
@@ -262,7 +265,7 @@ export class CreatureView {
     for (let g = 0; g < groups; g++) {
       let x = 0, y = 0, w = 0; const c = [0, 0, 0];
       for (let i = g; i < this.lights.length; i += groups) { const l = this.lights[i], p = (l.power || 0) * lit; x += l.x * p; y += l.y * p; w += p; for (let k = 0; k < 3; k++) c[k] += l.rgb[k] * p; }
-      if (w > 0.03) this.shared.addLight({ x: x / w, y: y / w, color: [c[0] / w, c[1] / w, c[2] / w], r: 3.4 + 0.12 * cr.mass + 6 * this.veil, intensity: 0.24 * w ** 0.7 * (1 + this.veil) });
+      if (w > 0.03) this.shared.addLight({ x: x / w, y: y / w, color: [c[0] / w, c[1] / w, c[2] / w], r: 3.4 + 0.12 * cr.mass + 6 * this.veil + 3 * this.fed + 2 * this.star, intensity: 0.24 * w ** 0.7 * (1 + 2.2 * this.veil + 0.9 * this.fed + 0.55 * this.star) });
     }
   }
 

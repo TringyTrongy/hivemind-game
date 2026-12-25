@@ -29,6 +29,15 @@ const ON = {
     if (e.kind === 'body') a.player.play('squelch', { ...at(e), gap: 0.1, gain: 0.5 + p, rate: jitter(0.12) * 0.85 });
     if (p > 0.5) a.mixer.duck(1 - p * 0.55, 0.08, 0.7); a.mood.excite(0.06 + p * 0.1);
   },
+  // Two knuckles on a steel door. It carries, because it is meant to.
+  knock(a, e) { const dull = a.theme === 'quarters' || a.theme === 'bridge'; for (const [d, g] of [[0, 1], [0.17, 0.75]]) { a.player.play(dull ? 'prop_wood' : 'prop_metal', { ...at(e), key: 'knock' + d, delay: d, gain: 1.25 * g, rate: (dull ? 0.8 : 0.72) * jitter(0.05), wet: 0.5, prio: 4 }); a.player.play('slam_small', { ...at(e), key: 'thud' + d, delay: d, gain: 0.45 * g, rate: 1.35, cut: 900, wet: 0.4, prio: 3 }); } },
+  // The choir stands up, and the last three people in it all talk at once.
+  feast(a, e) {
+    if (e.start === false) { a.player.play('pound', { strip: 'music', gain: 0.7, wet: 0.5, prio: 5 }); a.mouths.murmur(a.sim, 1); return; }
+    a.player.play('surge', { ...at(e), rate: 0.6, gain: 1.1, prio: 6, wet: 0.5 }); a.player.play('pound', { strip: 'music', gain: 1, wet: 0.5, prio: 6 }); a.mixer.duck(0.45, 0.5, 1.4);
+    a.score.choir.tune(a.now, { notes: 5, stretch: 0.62, gain: 2.1, up: 12 }); a.mouths.murmur(a.sim); a.mood.excite(0.4);
+  },
+  feast_end(a, e) { a.player.play('dim_off', { ...at(e), gain: 1.2, rate: 0.8, prio: 4, wet: 0.4 }); a.mixer.duck(0.6, 0.6, 1.5); },
   squelch(a, e) { a.player.play('squelch', { ...at(e), gap: 0.1, rate: jitter() }); },
   eat_start(a, e) { a.player.play('eat_start', { ...at(e), rate: jitter(0.06), prio: 4 }); a.mouths.cry(a.sim.byId?.(e.id), 'smothered', { delay: 0.04, wall: false }); a.mixer.duck(0.45, 0.6, 0.6); },
   // Struggle, gulp, a breath of nothing. Then the choir has one more.
@@ -90,7 +99,8 @@ const ON = {
   thunder(a) { const far = Math.random() * 1.4; a.player.play('thunder', { delay: 0.12 + far, gain: 1 - far * 0.35, rate: jitter(0.12), cut: far > 0.7 ? 900 : 0, prio: 5, pan: Math.random() - 0.5, wet: 0.35, gap: 0.6 }); a.mixer.duck(0.6, 0.3, 1.5); },
   alarm(a, e) { if (e.on) { a.player.play('lever', { gain: 0.8 }); a.mood.excite(0.25); } },
   engine(a, e) { a.engine(e.on !== false); },
-  shock(a, e) { a.player.play('breaker', { ...at(e), rate: 1.3, prio: 5, reach: 2 }); a.player.play('lamp_break', { ...at(e), gain: 0.7, reach: 2 }); a.mixer.duck(0.5, 0.3, 1); },
+  // Said again three times a second while it lasts: the bang belongs to the first, the loop in body.js does the rest.
+  shock(a, e) { const fresh = a.now > (a.shockUntil || 0); a.shockUntil = a.now + 0.8; if (!fresh) return; a.player.play('breaker', { ...at(e), rate: 1.3, prio: 5, reach: 2 }); a.player.play('lamp_break', { ...at(e), gain: 0.7, reach: 2 }); a.mixer.duck(0.5, 0.3, 1); },
   station(a, e) { a.player.play(e.on ? 'lever' : 'refuse', { ...at(e), gain: 0.8, prio: 3 }); },
 
   // ---- people ----

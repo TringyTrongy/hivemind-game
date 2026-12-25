@@ -108,7 +108,7 @@ void main() {
   else if (vKind == 11) { vec2 q = vFace.xy / vFace.zw; float row = floor(q.y * 9.0), len = fract(sin(row * 12.7 + seed * 91.0 + floor(uTime * 0.7 + row * 0.37)) * 4375.5), wave = smoothstep(0.05, 0.0, abs(q.y - 0.5 - 0.25 * sin(q.x * 9.0 + uTime * 2.5) * sin(q.x * 31.0 + seed * 7.0 - uTime)));
     float pic = seed > 0.5 ? step(q.x, len * 0.9) * step(0.35, fract(q.y * 9.0)) * step(0.05, q.x) : wave; emit = vC * vMat.y * (0.12 + pic * 2.6) * (0.85 + 0.15 * sin(q.y * 160.0)) * glowing; alb = vec3(0.02); gloss = 0.9; }
   else if (vKind == 12) { alb *= 0.7 + 0.5 * a.r; alb = mix(alb, vec3(0.05, 0.09, 0.07), smoothstep(0.55, 0.8, b.b) * 0.6); metal = 0.9; gloss = 0.75 - 0.3 * b.r; }
-  else if (vKind == 15) { float r = 1.0 - max(dot(n, v), 0.0); emit = vC * vMat.y * (0.25 + 2.0 * r * r + smoothstep(0.05, 0.0, abs(a.r - 0.5)) * (1.0 + sin(uTime * 1.6 + vP.y * 2.0))) * glowing; float near = distance(w, uBody.xy); emit *= 0.85 + 2.0 * uBody.z * exp(-near * near / 90.0) * (0.7 + 0.5 * sin(near * 0.9 - uTime * 3.0)); alb *= 0.15; gloss = 0.85; }
+  else if (vKind == 15) { float r = 1.0 - max(dot(n, v), 0.0); emit = vC * vMat.y * (0.25 + 2.0 * r * r + smoothstep(0.05, 0.0, abs(a.r - 0.5)) * (1.0 + sin(uTime * 1.6 + vP.y * 2.0))) * glowing; float near = distance(w, uBody.xy); emit *= 0.36 + 0.95 * uBody.z * exp(-near * near / 90.0) * (0.7 + 0.5 * sin(near * 0.9 - uTime * 3.0)); alb *= 0.15; gloss = 0.85; }
   else if (vKind == 16) {                                     // glass with the night behind it: clouds far away, drops running down
     vec2 far = vW.xy * 0.03 - v.xy / max(v.z, 0.3) * 0.9; float cloud = texture2D(uGrunge, far * 0.35 + vec2(uTime * 0.0025, 0.0)).r, low = smoothstep(0.5, -0.5, vFace.y / vFace.w - 0.35);
     float run = texture2D(uGrunge, vec2(uv.x * 0.9 + seed, uv.y * 0.12 + uTime * 0.03)).a, bead = smoothstep(0.86, 0.95, texture2D(uGrunge, uv * 1.3 + run * 0.02).g);
@@ -198,8 +198,9 @@ void main() {
       float strong = web.x < web.y ? mod(floor(w.x / bay.x + 0.5), 2.0) : mod(floor(w.y / bay.y + 0.5), 2.0); // every second one is only a light stiffener
       if (strong < 0.5 && edge > 0.10) s *= mix(0.7, 1.0, smoothstep(0.10, 0.5, edge)); else if (edge < 0.34) { s = edge < 0.04 ? 0.46 : 0.24 + 0.1 * b.g; if (hole < 1.0) s = 0.06 + 0.1 * hole; else if (hole < 1.18) s += 0.14; } else s *= mix(0.55, 1.0, smoothstep(0.34, 0.75, edge));
       s = mix(s, s * 0.55, smoothstep(0.4, 0.75, big.r + 0.25 * a.b)); // damp and old rust
-      col += far * s * smoothstep(0.62, 0.75, d) * mix(1.0, 0.5, smoothstep(1.5, 7.0, d)) * 2.1;
-    } else { vec2 h = abs(fract(w * vec2(0.25, 0.3333)) - 0.5) * vec2(4.0, 3.0); col += far * (0.22 + 0.4 * a.r) * (0.75 + 0.5 * smoothstep(0.3, 0.26, 0.5 * min(4.0 - 2.0 * h.x, 3.0 - 2.0 * h.y))) * smoothstep(0.62, 0.75, d); }
+      s = mix(0.19, s, 0.62); // it is there when you look for it, and never louder than a room
+      col += far * s * smoothstep(0.62, 0.75, d) * mix(1.0, 0.45, smoothstep(1.5, 7.0, d)) * 0.76;
+    } else { vec2 h = abs(fract(w * vec2(0.25, 0.3333)) - 0.5) * vec2(4.0, 3.0); col += far * (0.13 + 0.16 * a.r) * (0.75 + 0.5 * smoothstep(0.3, 0.26, 0.5 * min(4.0 - 2.0 * h.x, 3.0 - 2.0 * h.y))) * smoothstep(0.62, 0.75, d); }
     col += vec3(0.014, 0.021, 0.028) * lip * (0.6 + 0.6 * a.r);  // a faint cool line, so ledges read even in the dark
   }
   if (info.g < 14.0) { vec3 q; float k = growth(w, vP.xy, info.g + d * 1.6, q); col = mix(col, col * 0.4, k) + q * exp(-d * 2.4) * 0.9; }

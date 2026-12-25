@@ -48,6 +48,13 @@ export class Mouths {
     const h = sim.byId?.(e.id); if (!h) return; const l = this.line(e, sim), words = l.words ?? l, mood = String(e.mood || l.mood || '');
     const loud = /panic|alarm|shout|scared|angry|afraid|fear/.test(mood) || h.state === 'attack' || h.state === 'flee', style = loud ? 'shout' : 'mutter';
     this.utter(words || 'mm hm', throat(h), style, (sound) => this.player.play('bark', { sound, key: 'bark' + h.id, loud: VOICE_LOUD[style], x: h.x, y: h.y - 1.5, strip: 'voices', wet: 0.22, wall: 1000, prio: 2, gap: 0.3, cut: loud ? 0 : 3400 }));
+    // What answers out of a borrowed mouth: the right voice, and just behind it something lower that is also saying it.
+    if (h.host) this.utter(words || 'mm hm', { id: 'w0', f0: 100, size: 1, breath: 0.5, edge: 0.4 }, 'whisper', (sound) => this.player.play('bark-under', { sound, key: 'under' + h.id, loud: VOICE_LOUD.whisper + 2, x: h.x, y: h.y - 1.5, strip: 'voices', wet: 0.6, prio: 2, gap: 0.3, delay: 0.09, rate: 0.9 }));
+  }
+  // The last three people it took, all at once, each with their own last thought.
+  murmur(sim, most = 3) {
+    const names = [...new Set(sim.stats?.names || [])].slice(-most);
+    names.forEach((name, i) => { const p = crewNamed(name), line = this.line({ key: p ? `taken.${p.id}` : '', id: p?.id }, sim), words = String(line.words ?? line ?? '') || 'more. more. there is room'; this.utter(words, throat(p || { name }), 'mutter', (sound) => this.player.play('murmur' + i, { sound, loud: VOICE_LOUD.mutter + 3, strip: 'voices', wet: 0.55, prio: 4, pan: most > 1 ? (i - 1) * 0.65 : 0.4, delay: i * 0.23, rate: 0.96 })); });
   }
   call(h) { const say = ['over here', 'hey. come here', 'come and look at this', 'here. quick'][Math.floor(Math.random() * 4)]; this.utter(say, throat(h), 'plain', (sound) => this.player.play('call', { sound, loud: -21, x: h.x, y: h.y - 1.5, strip: 'voices', wet: 0.35, prio: 4, gap: 0.3 })); }
   intercom(sim, e) { const l = this.line(e, sim); this.utter((l.words ?? l) || 'attention all hands', INTERCOM, 'intercom', (sound) => { this.mixer.duck(0.6, sound.buffer.duration * 0.8, 1); const stolen = (e.mood || l.mood) === 'stolen';

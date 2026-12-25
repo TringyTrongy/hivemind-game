@@ -12,7 +12,7 @@ import { moveFocus, firstFocus } from './menu.js';
 import { labels } from '../story/story.js';
 import { makeView } from '../camera.js';
 
-const THUMPS = { slam: [0.6, 50], eat: [0.7, 90], hurt: [0.8, 60], light_lose: [1, 120], door_break: [0.8, 80], explode: [1, 160], thread_in: [0.5, 70], surge: [0.4, 40], death: [1, 260] };
+const THUMPS = { slam: [0.6, 50], eat: [0.7, 90], hurt: [0.8, 60], light_lose: [1, 120], door_break: [0.8, 80], explode: [1, 160], thread_in: [0.5, 70], feast: [1, 220], knock: [0.35, 25], surge: [0.4, 40], death: [1, 260] };
 const BLOCKS_MAP = new Set(['title', 'complete', 'ending', 'sure']);
 
 // Everything drawn over the picture. Screens stack: Options over Pause over the game.

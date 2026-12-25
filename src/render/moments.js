@@ -98,6 +98,7 @@ export class Moments {
 
   on(e, sim, view) {
     if (e.type === 'eat') { const first = this.meals++ === 0 && (sim.stats?.eaten ?? 9) <= 1; this.wave(e.x, e.y, first ? [0.62, 0.90, 1] : [0.40, 0.85, 1], first ? 2.6 : 1.1, first ? 17 : 9, first ? 1.9 : 0.9); this.shared.mood.pulse = first ? 0.8 : 0.3; }
+    else if (e.type === 'feast' && e.start !== false) { this.wave(e.x, e.y, [0.55, 0.85, 1], 1.3, 16, 1.5); this.shared.mood.pulse = 0.45; }
     else if (e.type === 'thread_in') { const first = this.minds++ === 0 && (sim.stats?.threaded ?? 9) <= 1; this.wave(e.x, e.y, [0.62, 0.42, 1], first ? 1.2 : 0.6, first ? 14 : 7, first ? 1.7 : 0.8); if (first) this.shared.mood.pulse = 0.25; }
     else if (e.type === 'explode') this.shared.mood.pulse = 0.7;
     else if (e.type === 'nest_wake') this.wave(e.x, e.y, [0.25, 0.85, 1], 1.2, 13, 1.6);

@@ -14,6 +14,16 @@ const CHAT = 6; // seconds in which the second of two people may answer
 export const sentences = (lines) => lines.reduce((out, l) => { if (out.length && /^\p{Ll}/u.test(l)) out.push(out.pop() + ' ' + l); else out.push(l); return out; }, []);
 export const paper = (t) => [t.title ? el('h3', t.title) : null, ...sentences(t.lines).map((l) => el('p', l)), t.speaker ? el('p.owner', t.speaker) : null].filter(Boolean);
 
+// Our words in a borrowed mouth: they come a little late, one by one, and a letter here and there does not sit right.
+const askew = (line) => {
+  let seed = line.length * 7; const roll = () => (seed = (seed * 16807 + 11) % 2147483647) / 2147483647; let at = 0.15;
+  return line.split(/(\s+)/).map((w) => {
+    if (!w.trim()) return w; at += 0.09 + 0.13 * roll(); const wrong = w.length > 2 && roll() < 0.55 ? 1 + Math.floor(roll() * (w.length - 1)) : -1, node = el('span', { 'aria-hidden': 'true', style: { animationDelay: Math.min(1.8, at).toFixed(2) + 's' } });
+    if (wrong < 0) node.append(w); else node.append(w.slice(0, wrong), el('i', { style: { transform: `translateY(${(roll() * 0.3 - 0.12).toFixed(2)}em) rotate(${Math.round(roll() * 26 - 13)}deg)`, margin: `0 ${(roll() * 0.16).toFixed(2)}em` } }, w[wrong]), w.slice(wrong + 1));
+    return node;
+  });
+};
+
 // Everything that is said: thoughts in the middle, speech over heads, the ship's loudspeakers on top, papers at the side.
 export class Captions {
   constructor(layer, game) {
@@ -78,10 +88,10 @@ export class Captions {
     const line = e.text || this.words(key, sim, { id: e.id, name: h.name, kind: h.kind, friend: e.friend, seed: e.seed })?.lines.join(' ');
     if (!line || !this.near(h, NEAR)) return; // too far away to be heard
     this.bubbles.get(e.id)?.node.remove();
-    const loud = (h.fear || 0) > 0.8 || /!/.test(line), node = el('p.bubble' + (loud ? '.loud' : ''), { style: { color: HUES[h.kind] || HUES.hand } }, line);
-    if (h.host) node.classList.add('ours');
+    const loud = (h.fear || 0) > 0.8 || /!/.test(line), node = el('p.bubble' + (loud && !h.host ? '.loud' : ''), { style: { color: HUES[h.kind] || HUES.hand } }, h.host ? askew(line) : line);
+    if (h.host) { node.classList.add('ours'); node.setAttribute('aria-label', line); }
     this.voice('bark', line, e.mood, { id: e.id });
-    this.talk.append(node); this.bubbles.set(e.id, { node, t: readTime(line), h, w: 0, x: null, y: null }); this.look = 0;
+    this.talk.append(node); this.bubbles.set(e.id, { node, t: readTime(line) + (h.host ? 0.8 : 0), h, w: 0, x: null, y: null }); this.look = 0;
     if (this.bubbles.size > 3) { const [id, b] = this.bubbles.entries().next().value; b.node.remove(); this.bubbles.delete(id); }
   }
   near(h, tiles) {

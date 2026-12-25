@@ -7,14 +7,14 @@ import { Flow } from './ui/flow.js';
 import { showError } from './ui/error.js';
 import { Input } from './input.js';
 import { LEVELS } from './levels/index.js';
-import { makeView } from './camera.js';
+import { makeView, focus } from './camera.js';
 import { loadSettings, saveSettings, loadProgress } from './save.js';
 
 const canvas = document.getElementById('view');
 const query = new URLSearchParams(location.search), manual = query.has('manual'); // manual: a tool steps the time
 
 // The world holds its breath for a few frames when something lands.
-const STOPS = { grab: (e) => (e.kind === 'human' ? 0.04 : 0), slam: (e) => (e.power > 0.35 ? 0.03 + e.power * 0.05 : 0), eat: () => 0.08, door_break: () => 0.07, explode: () => 0.09, light_lose: () => 0.07, thread_in: () => 0.05, death: () => 0.09 };
+const STOPS = { grab: (e) => (e.kind === 'human' ? 0.04 : 0), slam: (e) => (e.power > 0.35 ? 0.03 + e.power * 0.05 : 0), eat: () => 0.08, door_break: () => 0.07, explode: () => 0.09, light_lose: () => 0.07, thread_in: () => 0.05, feast: (e) => (e.start === false ? 0 : 0.12), death: () => 0.09 };
 
 // Owns the loop and the current level. Everything else is told about frames and events.
 const game = {
@@ -58,7 +58,7 @@ function frame(now) {
 
 function advance(dt) {
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  game.input.poll(dt);
+  game.input.poll(dt); focus(game.sim, game.paused ? 0 : dt, game.settings.shake > 0);
   const sim = game.sim, view = makeView(sim, w, h), input = game.lastInput = game.mode === 'title' ? dream(sim) : game.input.sample(view, sim);
   if (!game.paused) {
     game.stop = Math.max(0, game.stop - dt);

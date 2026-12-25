@@ -26,9 +26,13 @@ export const LESSONS = {
   dim: ['dim', 'hold to go dark. move slowly', { touch: 'go dark, and move slowly' }],
   hum: ['hum', 'hum, and see the way'],
   shed: ['shed', 'too big for the pipe: leave a light behind', { pad: 'hold: too big for the pipe, leave a light behind' }],
+  knock: ['reach', 'tap at a wall, and somebody comes to look', { touch: 'tap a wall, and somebody comes to look', pad: 'tap: knock on the wall, and somebody comes' }],
+  feast: [null, 'full of them. faster, stronger, while it lasts'],
+  live: [null, 'the water is alive. do not touch it. they might'],
+  greet: [null, 'they know this face. walk on before they look closer'],
   letone: ['shed', 'let one of them go'],
   map: ['map', 'see the whole ship'],
 };
 // What a new power says about its button, on the card that announces it.
 export const GIFTS = { thread: 'thread', surge: 'surge', dim: 'dim', chorus: 'all', allhands: null };
-export const SOUNDS = { lamp_break: 'glass breaks', door_break: 'metal tears', explode: 'explosion', scream: 'a scream', shot: 'gunfire', alarm: 'alarm bell', steam: 'steam hisses', thunder: 'thunder', hum: 'a low hum', nest_wake: 'many small voices', splash: 'a splash', fall_body: 'a body falls', spotted: 'someone shouts', host_die: 'a voice stops', engine: 'the engine changes', door: 'a door slides' };
+export const SOUNDS = { lamp_break: 'glass breaks', knock: 'a knock on steel', feast: 'all of them, at once', shock: 'water crackles', door_break: 'metal tears', explode: 'explosion', scream: 'a scream', shot: 'gunfire', alarm: 'alarm bell', steam: 'steam hisses', thunder: 'thunder', hum: 'a low hum', nest_wake: 'many small voices', splash: 'a splash', fall_body: 'a body falls', spotted: 'someone shouts', host_die: 'a voice stops', engine: 'the engine changes', door: 'a door slides' };

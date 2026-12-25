@@ -6,7 +6,7 @@ import { lightHue } from './creature.js';
 const { random, cos, sin, PI, min, max, abs, hypot } = Math, TAU = PI * 2;
 const rr = (a, b) => a + random() * (b - a);
 const CYAN = [0.35, 0.9, 1], VIOLET = [0.62, 0.42, 1], HOT = [1, 0.62, 0.22], WHITE = [1, 0.95, 0.85], DUST = [0.42, 0.40, 0.37], SMOKE = [0.10, 0.10, 0.11], STEAM = [0.80, 0.84, 0.86];
-const WOOD = [0.36, 0.235, 0.125], METAL = [0.30, 0.32, 0.33], GLASS = [0.62, 0.86, 0.90];
+const WOOD = [0.36, 0.235, 0.125], METAL = [0.30, 0.32, 0.33], GLASS = [0.62, 0.86, 0.90], ARC = [0.62, 0.80, 1];
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 // What each breakable thing is made of: colour, metal, pieces, glass.
 const STUFF = { crate: [WOOD, 0, 12], barrel: [[0.13, 0.24, 0.27], 0.5, 7], fuel: [[0.55, 0.08, 0.04], 0.5, 6], chair: [METAL, 0.6, 6], pot: [METAL, 0.8, 4], tray: [METAL, 0.8, 3], toolbox: [[0.5, 0.06, 0.03], 0.4, 7], extinguisher: [[0.6, 0.04, 0.03], 0.3, 4], gascan: [[0.6, 0.13, 0.03], 0.2, 5], bucket: [METAL, 0.6, 4], fish: [[0.4, 0.5, 0.55], 0.2, 2], bag: [[0.17, 0.21, 0.15], 0, 5], bottle: [[0.1, 0.4, 0.2], 0, 0, 14], monitor: [[0.36, 0.35, 0.3], 0.1, 6, 12] };
@@ -83,6 +83,13 @@ export class Effects {
     this.blink(e.x + cos(a) * len * 0.45, e.y + sin(a) * len * 0.45, [1, 0.52, 0.18], 7, rr(1.4, 2.0), 0.12);
   }
   on_hum(e) { this.s.ripple(e.x, e.y, 0.5, 13, 0.7, [0.02, 0.06, 0.08], 0.8, 0.7); this.motes(e.x, e.y, 12, 3, CYAN, 1, { spread: 0.8 }); } // the great ring is drawn in post
+  on_knock(e, sim) { // dust jumps off the plate, and a ring runs along it
+    const w = sim.creature.wall, nx = e.nx ?? w?.x ?? 0, ny = e.ny ?? w?.y ?? -1; this.smoke(e.x, e.y, 5, 1.1, 0.16, DUST, 0.42, 0.7, { vx: nx * 1.2, vy: ny * 1.2, grav: 1.5 }); this.scrap(e.x, e.y, 2, 1.6, [0.16, 0.17, 0.17], 0, 0.22, nx * 2, ny * 2, 0.1, 0.1);
+    this.s.ripple(e.x, e.y, 0.1, 9, 0.55, [0.02, 0.03, 0.03], 0.55, 0.45); this.s.ripple(e.x, e.y, 0.05, 5, 0.4, [0, 0, 0], 0.4, 0.7);
+  }
+  on_feast(e) { const first = e.start !== false; for (let i = 0; i < (first ? 44 : 12); i++) { const a = random() * TAU, d = rr(1.5, 4); this.s.add(SPR.GLOW, e.x + cos(a) * d, e.y + sin(a) * d, -cos(a) * d * 2 - sin(a) * 3, -sin(a) * d * 2 + cos(a) * 3, rr(0.03, 0.10), rr(0.4, 0.7), lightHue(random()), 1, { fade: 0.4, z: 0.6 }); } if (!first) return; this.s.ripple(e.x, e.y, 0.5, 15, 1.1, [0.06, 0.18, 0.22], 1.2, 0.8); this.blink(e.x, e.y, [0.6, 0.9, 1], 10, 1.3, 0.8); }
+  on_feast_end(e) { this.motes(e.x, e.y, 18, 1.4, this.hueOf(), 1.8, { spread: 0.7 }); }
+  on_shock(e, sim) { const w = sim.byId?.(e.id) || sim.waters.find((q) => q.id === e.id); if (w) for (let i = 0; i < 2; i++) { const x = clamp(e.x ?? sim.creature.x, w.x0, w.x1) + rr(-1, 1); if (x > w.x0 && x < w.x1) { this.sparks(x, w.level, 8, 7, -PI / 2, 2.2, ARC, 0.5); this.drops(x, w.level, 3, 4); } } }
   on_shed(e) { this.jelly(e.x, e.y, 10, 3); this.motes(e.x, e.y, 6, 2, CYAN); }
   on_pickup(e) { this.motes(e.x, e.y, 12, 3, e.kind === 'memory' ? [1, 0.8, 0.45] : CYAN, 1.4); this.blink(e.x, e.y, e.kind === 'memory' ? [1, 0.75, 0.4] : CYAN, 4, 1, 0.5); }
   on_thread_in(e) { this.motes(e.x, e.y, 18, 2.5, VIOLET, 1.4); this.s.ripple(e.x, e.y, 0.1, 5, 0.35, [0.2, 0.12, 0.4], 1, 0.5); this.blink(e.x, e.y, VIOLET, 5, 1.8, 0.5); }
@@ -112,11 +119,30 @@ export class Effects {
       else if (random() < 0.03 + cr.speed * 0.012) { const n = cr.nodes[Math.floor(random() * cr.nodes.length)]; s.add(SPR.DROP, n.x, n.y + n.r * 0.8, 0, 0.3, rr(0.02, 0.035), 0.8, [0.6, 0.85, 0.95], 0.9, { grav: 14, stretch: 0.12, fade: 0.2 }); }
       if (cr.dim < 0.5 && random() < 0.10) s.add(SPR.GLOW, cr.x + rr(-1, 1), cr.y + rr(-1, 1), rr(-0.2, 0.2), rr(-0.5, -0.1), rr(0.015, 0.03), rr(1.2, 2.6), this.hueOf(), 0.7, { fade: 0.8, z: 0.6 });
     }
+    if (cr?.feast > 0 && cr.alive) { const n = cr.nodes[Math.floor(random() * cr.nodes.length)], c = this.hueOf(); for (let i = 0; i < 2; i++) s.add(SPR.GLOW, n.x + rr(-0.4, 0.4), n.y + rr(-0.4, 0.4), cr.vx * 0.15 + rr(-0.8, 0.8), cr.vy * 0.15 + rr(-1.4, 0.2), rr(0.03, 0.09), rr(0.4, 1), c, 0.9, { drag: 1.5, fade: 0.8, z: 0.6 }); }
+    for (const w of sim.waters) if (w.shock > 0) this.live(w);
     for (const h of sim.humans) {
       if (h.gone || !this.near(h.x, h.y)) continue;
       if (h.alive && (h.swim || h.kind === 'diver' || h.kind === 'suit') && random() < 0.10 && sim.waterAt(h.x, h.y - h.h * 0.8)) this.bubbles(h.x - h.face * 0.15, h.y - h.h * 0.92, h.kind === 'suit' ? 2 : 1, 0.08);
       if (h.fuse > 0) { this.s.add(SPR.FLAME, h.x - h.face * 0.28, h.y - 1.3, -h.face * rr(2, 4), rr(-2.5, -1), 0.08, 0.25, [1.2, 1, 1], 1, { grow: 0.6, spin: 3 }); this.smoke(h.x - h.face * 0.3, h.y - 1.35, 1, 1, 0.14, STEAM, 0.5, 0.5, { vx: -h.face * 2 }); }
       if (h.kind === 'suit' && h.open && random() < 0.25) this.smoke(h.x - h.face * 0.45, h.y - 1.6, 1, 0.7, 0.18, STEAM, 0.4, 0.8, { grav: -2 });
+    }
+  }
+  // Water under a broken lamp: light crawls over it, and it spits. Seen from across a room, or it is not fair.
+  live(w) {
+    const v = this.shared.uniforms.uView.value, a = max(w.x0, v.x - v.z / 2 - 2), b = min(w.x1, v.x + v.z / 2 + 2), wide = b - a; if (wide <= 0 || !this.near(v.x, w.level)) return;
+    for (let i = min(3, 1 + wide / 8); i > 0; i--) { const x = a + random() * wide; if (random() < 0.5) this.blink(x, w.level - 0.2, ARC, rr(3.5, 6), rr(0.7, 1.7), 0.09); if (random() < 0.22) this.sparks(x, w.level - 0.05, 3, 5, -PI / 2, 1.6, ARC, 0.4); if (random() < 0.12) this.smoke(x, w.level - 0.1, 1, 0.3, 0.22, STEAM, 0.25, 0.9, { grav: -1.8 }); }
+  }
+  drawLive(w, t) {
+    const s = this.s, v = this.shared.uniforms.uView.value, a = max(w.x0, v.x - v.z / 2 - 1), b = min(w.x1, v.x + v.z / 2 + 1); if (b <= a || !this.near(v.x, w.level)) return;
+    const n = min(12, Math.ceil((b - a) / 1.5)), beat = Math.floor(t * 16), k = min(1, w.shock * 2.5), noise = (q) => abs(sin(q * 127.1 + beat * 311.7) * 43758.5) % 1;
+    for (let i = 0; i < n; i++) {
+      if (noise(i + 0.3) < 0.2) continue; const deep = i % 3 === 2 ? 1 : 0; let x = a + noise(i) * (b - a), y = w.level - 0.03, dir = noise(i + 7) < 0.5 ? -1 : 1;
+      for (let j = 0; j < 7; j++) { // a crooked line along the surface, or down into it
+        const dx = dir * (deep ? 0.12 : 0.34) * (0.4 + noise(i * 9 + j)), dy = deep ? 0.3 * (0.5 + noise(i * 5 + j)) : (noise(i * 3 + j) - 0.62) * 0.55 + (w.level - 0.03 - y) * 0.45, len = hypot(dx, dy) / 2, nx = x + dx, ny = min(w.y1, y + dy); if (nx < w.x0 || nx > w.x1) break;
+        s.now(SPR.SPARK, (x + nx) / 2, (y + ny) / 2, 0.04, 0.72, 0.88, 1, 2.6 * k * (1 - j / 9), Math.atan2(y - ny, dx), len / 0.04 * 1.15, i, 0.75); x = nx; y = ny;
+      }
+      s.now(SPR.GLOW, x, y, 0.24, 0.5, 0.72, 1, 1.1 * k, 0, 1, i, 0.75);
     }
   }
   flare(z, dx, dy, len) { this.blink(z.x + dx * len * 0.4, z.y + dy * len * 0.4, [1, 0.5, 0.16], 6.5, rr(1.1, 1.6), 0.1); }
@@ -130,6 +156,7 @@ export class Effects {
       else if (p.kind === 'egg') { const grow = p.age === undefined ? 1 : clamp((p.age + 1.5) * 1.2, 0.2, 1); s.now(SPR.EGG, p.x, p.y, 0.44 * grow * (1 + 0.03 * sin(t * 1.6)), ...CYAN, 1, 0, 1, seed, 0.3); this.shared.addLight({ x: p.x, y: p.y, color: CYAN, r: 3, intensity: 0.45 }); }
       else if (p.kind === 'memory') { const b = 0.8 + 0.2 * sin(t * 2); s.now(SPR.GLOW, p.x, p.y, 0.6, 1, 0.70, 0.34, 0.25 * b, 0, 1, seed, -0.05); if (sin(t * 1.3 + seed * 9) > 0.9) s.now(SPR.STAR, p.x + 0.1, p.y - 0.08, 0.25, 1, 0.85, 0.6, 0.8); this.shared.addLight({ x: p.x, y: p.y, color: [1, 0.72, 0.4], r: 2.6, intensity: 0.5 * b }); }
     });
+    for (const w of sim.waters) if (w.shock > 0) this.drawLive(w, t);
     for (const h of sim.humans) if (!h.gone) this.sign(h, t);
   }
 

@@ -4,7 +4,7 @@ import { throat, HUMMERS } from './people.js';
 // Sounds that last as long as something is true: dragging, swimming, burning, engines, breath, hearts.
 export class Body {
   constructor(ctx, player, mixer, mouths, bank) { this.ctx = ctx; this.player = player; this.mixer = mixer; this.mouths = mouths; this.bank = bank; this.reset(); }
-  reset() { this.burn = 0; this.torch = new Map(); this.under = 0; this.breathAt = 0; this.breathOut = false; this.heartAt = 0; this.preyAt = 0; this.alarmFor = 0; this.struggleAt = 0; this.humAt = 0; this.pull = null; }
+  reset() { this.burn = 0; this.torch = new Map(); this.under = 0; this.breathAt = 0; this.breathOut = false; this.heartAt = 0; this.preyAt = 0; this.alarmFor = 0; this.struggleAt = 0; this.humAt = 0; this.feastAt = 0; this.pull = null; }
   dive(depth = 1) { this.under = Math.max(this.under, depth); } // going into a mind
   burned(amount) { this.burn = Math.min(1.2, this.burn + amount * 2.2); }
   torched(id, x, y, len) { this.torch.set(id, { x, y, len, until: this.ctx.currentTime + 0.18 }); }
@@ -13,6 +13,7 @@ export class Body {
     const now = this.ctx.currentTime, c = sim.creature;
     this.moving(c, dt); this.machines(sim, now, dt); this.heads(sim, mood, now, dt); this.taken(sim, c, now); this.hummers(sim, mood, now);
     if (this.pull && !c.thread) { this.pull.stop(0.06); this.pull = null; }
+    if (c.feast > 0 && c.alive && now > this.feastAt) { this.feastAt = now + 0.57; this.player.play('heart', { strip: 'near', gain: 1.1, rate: 0.82, prio: 4 }); this.player.play('pound', { strip: 'music', gain: 0.4, rate: 1.1, wet: 0.3, prio: 3 }); } // the pulse of a feast
     this.player.sweep();
   }
 
@@ -30,7 +31,7 @@ export class Body {
     for (const [id, f] of this.torch) { if (now > f.until) this.torch.delete(id); else this.player.want('torch' + id, 'flame_loop', { x: f.x, y: f.y, gain: 1.2, rate: 1.25, ease: 0.04, wall: true }); }
     for (const m of sim.movers || []) { const v = Math.hypot(m.vx || 0, m.vy || 0); if (m.on && v > 0.05) this.player.want('mv' + m.id, 'crane_loop', { x: m.x, y: m.y, rate: 0.7 + v * 0.09, reach: 1.5, ease: 0.25 }); }
     for (const r of sim.rovs || []) if (!r.broken && r.state !== 'down' && r.state !== 'idle') { const v = Math.hypot(r.vx || 0, r.vy || 0); this.player.want('rov' + r.id, 'crane_loop', { x: r.x, y: r.y, gain: 0.3 + v * 0.12, rate: 1.7 + v * 0.12, cut: 1500, reach: 1.3, ease: 0.12 }); }
-    for (const w of sim.waters || []) if (w.shock > 0) this.player.want('shock' + w.id, 'arc_loop', { x: (w.x0 + w.x1) / 2, y: w.level, gain: 5, reach: 2, wet: 0.4 });
+    for (const w of sim.waters || []) if (w.shock > 0) this.player.want('shock' + w.id, 'arc_loop', { x: clamp(this.player.ear.x, w.x0, w.x1), y: w.level, gain: 3.5, reach: 2, wet: 0.4 });
     let arcs = 0; for (const l of sim.lamps || []) if (l.kind === 'arc' && l.level > 0.5 && !l.broken && arcs < 2 && dist(l.x, l.y, this.player.ear.x, this.player.ear.y) < 14) { arcs++; this.player.want('arc' + l.id, 'arc_loop', { x: l.x, y: l.y }); }
     // An alarm is a shock for a few seconds and then a fact of life.
     this.alarmFor = sim.alarm ? this.alarmFor + dt : 0;
