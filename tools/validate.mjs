@@ -84,6 +84,7 @@ export function validate(def) {
 
   // ---- lamps, devices, doors, props, nests ----
   for (const l of all.filter((e) => e.type === 'lamp')) {
+    if (l.id.startsWith('~')) continue; // hung on purpose, on a chain or a stand
     const c = Math.floor(l.x), r = Math.floor(l.y);
     if (g.solid(c, r)) err(`lamp ${l.id} is inside a wall (${c}, ${r})`);
     else if (l.kind !== 'screen' && l.kind !== 'candle' && l.w < 2 && !N8.some(([a, b]) => g.solid(c + a, r + b) || g.at(c + a, r + b) === TILE.PLATFORM || g.solid(c + a * 2, r + b * 2))) warn(`lamp ${l.id} hangs in the air (${c}, ${r})`);

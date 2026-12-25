@@ -55,7 +55,7 @@ The plan is `src/levels/walk/<id>.js`, which exports `walkthrough`, a list of in
 |---|---|
 | `['goto', x, y]` `['goto', id, {near, dim}]` | travel there. Whole numbers are map cells. Finds its own way, waits for steam, avoids arc lamps |
 | `['eat', id]` `['grab', id]` `['drop']` | goes where it can reach them first. `grab` keeps holding through the next intents, also for a lamp, a grate or a heavy door (until it breaks) |
-| `['throwAt', propId, targetId]` or `..., x, y` | picks it up and throws |
+| `['throwAt', propId, targetId]` or `..., x, y` | picks it up and throws. `'any'` takes whatever is nearest, and another one if that breaks |
 | `['thread', id]` `['release']` `['cycle']` `['all']` | minds |
 | `['hostGoto', id]` or `x, y`, `['call']`, `['fire', id, sec]` | as the person under control |
 | `['use', id]` | as the body: pull a lever, valve or breaker. As a host: walk there and use it |

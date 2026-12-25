@@ -88,7 +88,7 @@ function clearLine(sim, hold, x, y) {
 // ---- the bot ----
 
 export class Bot {
-  constructor(sim, { sloppy = 0, seed = 1 } = {}) { this.sim = sim; this.sloppy = sloppy; this.rng = makeRng(seed * 7919 + 13); this.hold = null; this.queue = []; this.wob = { x: 0, y: 0 }; this.lapse = 6; this.lapseFor = 0; }
+  constructor(sim, { sloppy = 0, seed = 1 } = {}) { this.sim = sim; this.sloppy = sloppy; this.rng = makeRng(seed * 7919 + 13); this.hold = null; this.queue = []; this.wob = { x: 0, y: 0 }; this.lapse = 6; this.lapseFor = 0; this.lag = Math.round(10 * sloppy) * DT; }
   get cr() { return this.sim.creature; }
 
   // Resolves an id, a mark or a pair of map coordinates to a point.
@@ -207,19 +207,28 @@ export class Bot {
   *drop() { this.hold = null; for (let t = 0; t < 0.15; t += DT) yield this.base({ grab: false }); }
   // Swings what it holds back, then forward, and lets go when it flies at the target.
   *throwAt(id, a, b) {
-    if (this.hold !== id) yield* this.grab(id);
-    const o = this.sim.byId(id), tgt = () => this.point(a, b), half = 'face' in o ? o.h / 2 : 0;
-    const range = 11;
-    yield* this.within(tgt, range, 'a throw at ' + a);
-    const dir = () => { const p = tgt(), dx = p.x - this.cr.x, d = Math.hypot(dx, p.y - this.cr.y) || 1; return { x: dx / d, y: (p.y - (d * d * 0.02) - this.cr.y) / d, d }; };
-    for (let t = 0; t < 0.6; t += DT) { const u = dir(); yield this.base({ grab: true, ax: this.cr.x - u.x * 3.5, ay: this.cr.y - u.y * 3.5 }); if (!this.cr.grab) break; }
-    for (let t = 0; t < 0.6 && this.cr.grab; t += DT) {
-      const u = dir(), along = (o.x - this.cr.x) * u.x + (o.y - half - this.cr.y) * u.y, sp = o.vx * u.x + o.vy * u.y;
-      if (along > 0.4 && sp > 11) break;
-      yield this.base({ grab: true, ax: this.cr.x + u.x * 8, ay: this.cr.y + u.y * 8 });
+    const next = () => this.sim.props.filter((p) => !p.broken && p.weight <= 3 && p.kind !== 'fuel').sort((m, n) => Math.hypot(m.x - this.cr.x, m.y - this.cr.y) - Math.hypot(n.x - this.cr.x, n.y - this.cr.y))[0], any = id === 'any';
+    if (any) id = next()?.id;
+    let o = this.point(id).o; const pane = typeof a === 'string' && 'pull' in this.point(a).o ? this.point(a).o : null, half = 'face' in o ? o.h / 2 : 0;
+    // A door is hit on the face that looks at the body.
+    const tgt = () => { if (!pane) return this.point(a, b); const s = Math.sign(this.cr.x - pane.x), v = Math.sign(this.cr.y - pane.y); return pane.vertical ? { x: pane.x + s * (pane.w / 2 + 0.15), y: clamp(this.cr.y, pane.y - pane.h / 2 + 0.6, pane.y + pane.h / 2 - 0.6) } : { x: pane.x, y: pane.y + v * (pane.h / 2 + 0.15) }; };
+    // Things land on catwalks, so the way to the target must not cross one.
+    const g = this.sim.grid, stop = (c, r) => this.sim.solidAt(c, r) || g.stands(c, r), clear = (x, y) => { const p = tgt(), d = Math.hypot(p.x - x, p.y - y); return d < 9 && d > 1.5 && !raycast(stop, x, y, p.x, p.y); };
+    const dir = () => { const p = tgt(), dx = p.x - this.cr.x, d = Math.hypot(dx, p.y - this.cr.y) || 1; return { x: dx / d, y: (p.y - d * d * 0.02 - this.cr.y) / d, d }; };
+    for (let tries = 0; tries < 6; tries++) {
+      if (this.hold !== id) { if (o.broken && any) { id = next()?.id; o = this.point(id).o; } if (o.broken || o.gone) throw new Stuck(id + ' is broken before it hit ' + a); yield* this.grab(id); }
+      yield* this.travel((c, r) => clear(c + 0.5, r + 0.5), () => clear(this.cr.x, this.cr.y), 'a throw at ' + a);
+      for (let t = 0; t < 0.6; t += DT) { const u = dir(); yield this.base({ grab: true, ax: this.cr.x - u.x * 3.5, ay: this.cr.y - u.y * 3.5 }); if (!this.cr.grab) break; }
+      for (let t = 0; t < 0.6 && this.cr.grab; t += DT) {
+        const u = dir(), along = (o.x - this.cr.x) * u.x + (o.y - half - this.cr.y) * u.y, sp = o.vx * u.x + o.vy * u.y;
+        if (along + sp * this.lag > 0.4 && sp > (this.lag ? 5 : 11)) break; // a person lets go early enough
+        yield this.base({ grab: true, ax: this.cr.x + u.x * 8, ay: this.cr.y + u.y * 8 });
+      }
+      this.hold = null;
+      for (let t = 0; t < 0.8; t += DT) yield this.base({ grab: false });
+      if (!pane || pane.broken) return;
     }
-    this.hold = null;
-    for (let t = 0; t < 0.8; t += DT) yield this.base({ grab: false });
+    throw new Stuck('threw ' + id + ' and ' + a + ' still stands');
   }
   *thread(id) {
     const h = this.point(id).o, head = () => ({ x: h.x, y: h.y - h.h * 0.85 });
@@ -303,6 +312,7 @@ export class Bot {
   // Picks up the nearest egg, wisp or keepsake, or the one with this id.
   *pick(id) {
     const list = () => this.sim.pickups.filter((p) => !id || p.id === id || p.kind === id || p.key === id), n = list().length;
+    if (!n && this.sim.stats.memories.includes(id)) return;
     if (!n) throw new Stuck('nothing to pick up' + (id ? ' called ' + id : ''));
     const near = () => list().sort((a, b) => Math.hypot(a.x - this.cr.x, a.y - this.cr.y) - Math.hypot(b.x - this.cr.x, b.y - this.cr.y))[0];
     yield* this.travel((c, r) => { const p = near(); return p && Math.hypot(c + 0.5 - p.x, r + 0.5 - p.y) < 0.8; }, () => list().length < n, id || 'a pickup');
