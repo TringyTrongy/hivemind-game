@@ -120,7 +120,7 @@ export class Score {
     if (now < this.nextTune || feel.silent || !this.choir.singers.length || mood.fight > 0.2 || mood.stalk > 0.4) return;
     const eaten = sim.stats?.eaten || 0, notes = this.special?.name === 'take' ? 6 : this.special?.name === 'title' ? 4 : eaten < 1 ? 2 : eaten < 3 ? 3 : 4, home = this.colour.calm[0];
     this.step = 0; this.choir.chord(this.colour, home, now); this.chordEnds = now + 11;
-    const lasts = this.choir.tune(now, { notes, delay: 1.5, up: this.choir.singers.length < 3 ? 0 : [0, 0, 12][Math.floor(Math.random() * 3)], kind: this.choir.singers.length < 3 ? 'hum' : 'open', gain: 1.35, stretch: 1 + Math.random() * 0.3, last: this.special?.name === 'take' ? 50 : null });
+    const lasts = this.choir.tune(now, { notes, delay: 1.5, up: this.choir.singers.length < 3 ? 0 : [0, 0, 12][Math.floor(Math.random() * 3)], kind: this.choir.singers.length < 3 ? 'hum' : 'open', gain: this.choir.singers.length < 3 ? 1 : 1.35, stretch: 1 + Math.random() * 0.3, last: this.special?.name === 'take' ? 50 : null });
     // With the whole call sung, everybody stops and listens for an answer. None comes.
     if (notes === 4 && !this.special) this.after = { t: now + lasts - 0.3, cue: 'listen' };
     this.nextTune = now + 65 + Math.random() * 45;

@@ -3,7 +3,7 @@ import { Bank } from '../bank.js';
 import { pitchClass } from '../people.js';
 import { SEATS, HOME, ANSWER, SCALE, cents, pcOf, voiceLead } from './harmony.js';
 
-const RATE = 22050, T = 6, PANS = [-0.7, -0.35, 0, 0.35, 0.7], PLACE = [2, 1, 3, 0, 4, 2, 3, 1, 4, 0, 2, 3];
+const RATE = 22050, T = 5, PANS = [-0.7, -0.35, 0, 0.35, 0.7], PLACE = [2, 1, 3, 0, 4, 2, 3, 1, 4, 0, 2, 3];
 const LOOPS = [['hum', 45], ['hum', 52], ['hum', 59], ['hum', 66], ['open', 40], ['open', 47], ['open', 54], ['open', 61], ['open', 68], ['open', 75], ['worn', 47], ['worn', 57]];
 const keyOf = (kind, midi) => `singer-${kind}-${midi}`;
 
@@ -50,7 +50,7 @@ export class Choir {
   // Starts a note on a looped singer and returns what is needed to steer it.
   sing(note, { kind, gain, side, attack = 0.8, flaw = 0 }) {
     const l = this.loopFor(kind, note) || this.loopFor(kind === 'hum' ? 'open' : 'hum', note); if (!l) return null;
-    const ctx = this.ctx, src = ctx.createBufferSource(), g = ctx.createGain(), now = ctx.currentTime, unit = Bank.gain(l.s, -28);
+    const ctx = this.ctx, src = ctx.createBufferSource(), g = ctx.createGain(), now = ctx.currentTime, unit = Bank.gain(l.s, -30.5);
     src.buffer = l.s.buffer; src.loop = true; const base = l.m;
     src.playbackRate.value = semis(this.pitch(note, flaw) - base) * this.bend;
     g.gain.setValueAtTime(0, now); g.gain.setTargetAtTime(gain * unit, now, attack); src.connect(g); g.connect(side.in); src.start(now, Math.random() * T);

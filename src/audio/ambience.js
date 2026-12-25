@@ -23,7 +23,7 @@ export class Ambience {
     this.theme = theme; this.bank.forgetGroup('bed', (k) => k.startsWith('bed-' + theme)); this.due.clear();
     const rush = 98; this.request(theme, rush); if (theme === 'engine') this.request('engine_dead', 40); if (theme === 'quarters') this.bank.ask({ key: 'bed-quarters-tune', type: 'tune', rate: RATE, group: 'bed' }, 30);
   }
-  request(theme, rush) { return this.bank.ask({ key: 'bed-' + theme, type: 'bed', theme, T: 10, rate: DARK.has(theme) ? 16000 : RATE, group: 'bed' }, rush); }
+  request(theme, rush) { return this.bank.ask({ key: 'bed-' + theme, type: 'bed', theme, T: 9, rate: DARK.has(theme) ? 16000 : RATE, group: 'bed' }, rush); }
   silence(seconds) { this.quietUntil = this.ctx.currentTime + seconds; }
 
   frame(engine, dt, { paused = false, stalk = 0, still = false } = {}) {

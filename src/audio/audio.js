@@ -25,8 +25,8 @@ export class AudioEngine {
       this.ctx = this.opts.context || (Ctx ? new Ctx({ latencyHint: 'interactive' }) : null); if (!this.ctx) return;
       try { if (globalThis.navigator?.audioSession) navigator.audioSession.type = 'playback'; } catch { /* only newer iPhones have it */ }
       this.build(); this.wake(); this.watch();
-      if (this.sim) this.setLevel(this.sim);
-      if (this.pendingCue) this.cue(this.pendingCue);
+      const cue = this.pendingCue; if (this.sim) this.setLevel(this.sim);
+      if (cue) this.cue(cue);
       if (this.ctx.resume && !this.opts.context) await Promise.race([this.ctx.resume(), new Promise((ok) => setTimeout(ok, 800))]);
     } catch (e) { this.trouble(e); }
   }
@@ -60,7 +60,7 @@ export class AudioEngine {
   cue(name) { this.pendingCue = this.running ? null : name; try { this.score?.cue(name); } catch (e) { this.trouble(e); } }
 
   setLevel(sim) {
-    this.sim = sim; if (!this.running || !sim) return;
+    this.sim = sim; if (!this.running) { this.pendingCue = null; return; } if (!sim) return;
     try {
       const theme = sim.level?.theme || 'lab'; this.theme = ENGINE_AT[theme] ? theme : 'lab'; this.engineOn = null; this.words = []; this.lastT = null; this.ranBefore = null;
       this.player.silence(0.3); this.mouths.stop(); this.mouths.forgetAll(); this.mouths.scan = 0; this.body.reset(); this.mood.reset(); this.ambience.leave(); this.ambience.setLevel(this.theme); this.score.setLevel(this.theme, sim);

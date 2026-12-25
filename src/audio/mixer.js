@@ -27,7 +27,7 @@ export class Mixer {
   strip(name) { return this[name] || this.fx; }
   send(name) { return name === 'voices' ? this.sendVoices : name === 'music' ? this.sendMusic : this.sendFx; }
 
-  set(kind, v) { if (kind in this.levels) { this.levels[kind] = clamp(+v || 0, 0, 1); this.apply(0.05); } }
+  set(name, v) { const kind = { sfx: 'effects', fx: 'effects', voice: 'voices' }[name] || name; const to = clamp(+v || 0, 0, 1); if (kind in this.levels && this.levels[kind] !== to) { this.levels[kind] = to; this.apply(0.05); } }
   apply(time) {
     const v = this.levels, curve = (x) => Math.pow(x, 1.6) / Math.pow(kindMax, 1.6), kindMax = 0.9, to = (n, x) => ramp(this.ctx, n.gain, x, time);
     to(this.master, curve(v.master)); to(this.fx, curve(v.effects)); to(this.ambience, curve(v.effects)); to(this.near, curve(v.effects)); to(this.voices, curve(v.voices));

@@ -13,7 +13,7 @@ const ON = {
   // ---- the creature ----
   grip(a, e) {
     const v = clamp((a.sim.creature.speed || 0) / 11, 0, 1); if (!e.quiet && Math.random() < 0.3) return;
-    a.player.play('grip', { ...at(e), gap: e.quiet ? 0.35 : 0.075, gain: (e.quiet ? 0.35 : 0.5 + v * 0.5) * (0.45 + Math.random() * 0.55), rate: jitter(0.22) * (1.06 - (a.sim.creature.mass || 3) * 0.015), wet: 0.12, prio: 0 });
+    a.player.play('grip', { ...at(e), gap: e.quiet ? 0.35 : 0.075, gain: (e.quiet ? 0.35 : e.power ? 0.4 + e.power * 0.6 : 0.5 + v * 0.5) * (0.45 + Math.random() * 0.55), rate: jitter(0.22) * (1.06 - (a.sim.creature.mass || 3) * 0.015), wet: 0.12, prio: 0 });
   },
   whip(a, e) { a.player.play('whip', { ...at(e), gap: 0.09, gain: e.hit ? 1 : 0.7, rate: jitter(), prio: 2 }); },
   grab(a, e) {
@@ -26,6 +26,7 @@ const ON = {
     const p = e.power ?? 0.5, size = p < 0.42 ? 'slam_small' : p < 0.78 ? 'slam_mid' : 'slam_big';
     a.player.play(size, { ...at(e), key: 'slam', gap: 0.07, gain: 0.65 + p * 0.4, rate: jitter(0.1), wet: 0.3 + p * 0.15, prio: 4, wall: 1600 });
     if (e.kind === 'human') a.player.play('slam_body', { ...at(e), gap: 0.07, gain: 0.7 + p * 0.3, rate: jitter(0.08), prio: 3 });
+    if (e.kind === 'body') a.player.play('squelch', { ...at(e), gap: 0.1, gain: 0.5 + p, rate: jitter(0.12) * 0.85 });
     if (p > 0.5) a.mixer.duck(1 - p * 0.55, 0.08, 0.7); a.mood.excite(0.06 + p * 0.1);
   },
   squelch(a, e) { a.player.play('squelch', { ...at(e), gap: 0.1, rate: jitter() }); },
@@ -37,8 +38,8 @@ const ON = {
   light_gain(a, e, all) { if (all.some((o) => o.type === 'eat' || o.type === 'pickup' || o.type === 'nest_wake')) return; a.player.play('wisp', { ...at(e), gap: 0.2, gain: 0.5, rate: a.score.noteRate(440), strip: 'music', wet: 0.4 }); },
   light_lose(a) { a.score.crack(); a.mixer.duck(0.5, 0.35, 0.8); },
   hurt(a, e) {
-    const k = e.amount ?? 1, hot = ['fire', 'flame', 'light', 'steam', 'spark'].includes(e.kind);
-    if (k < 0.3) { a.body.burned(k); if (hot && a.body.burn > 0.7) a.player.play('hurt_fire', { ...at(e), gap: 1.1, gain: 0.6, rate: jitter() }); return; }
+    const k = e.amount ?? 1, hot = ['fire', 'flame', 'light', 'steam', 'spark', 'shock'].includes(e.kind);
+    if (k < 0.3 || (hot && k < 0.9)) { a.body.burned(k); if (hot && a.body.burn > 0.45) a.player.play('hurt_fire', { ...at(e), gap: 1.1, gain: 0.6, rate: jitter() }); return; }
     a.player.play(e.kind === 'blast' ? 'hurt_blast' : hot ? 'hurt_fire' : 'hurt_bullet', { ...at(e), key: 'hurt', gap: 0.16, rate: jitter(0.1) * (1.15 - (a.sim.creature.mass || 3) * 0.02), prio: 5 }); a.mixer.duck(0.6, 0.1, 0.5);
   },
   death(a, e) { a.player.play('death', { ...at(e), prio: 9, wet: 0.5 }); a.score.quiet(3.4, 0.06); a.ambience.silence(2.2); a.mouths.stop(); },
@@ -55,6 +56,10 @@ const ON = {
     a.body.pull = null; if (a.now < (a.lastIn || 0) + 1.2) return a.player.play('wisp', { ...at(e), gain: 0.8, rate: a.score.noteRate(440), wet: 0.5 }); a.lastIn = a.now;
     a.player.play('thread_in', { ...at(e), pan: 0, prio: 6, strip: 'near' }); a.body.dive(); a.mixer.duck(0.25, 0.5, 1.6); a.mouths.cry(a.sim.byId?.(e.id), 'gasp', { gain: 0.6, delay: 0.1 });
   },
+  thread_snap(a, e) { a.player.play('thread_fail', { ...at(e), gain: 1.8, rate: 0.8, prio: 4, strip: 'near' }); },
+  switch(a, e) { a.player.play('thread_out', { gap: 0.25, gain: 0.45, rate: e.id ? 1.5 : 1.15, strip: 'near', prio: 3 }); if (e.id) a.body.dive(0.45); },
+  // Far away, something is biting the rest of you. Felt more than heard.
+  body_attacked(a, e) { a.player.play('hurt_bullet', { gap: 0.5, cut: 700, gain: 0.8, strip: 'near', prio: 5, pan: e.x === undefined ? 0 : clamp((e.x - a.player.ear.x) / 13, -0.8, 0.8) }); a.mixer.duck(0.4, 0.2, 0.8); },
   thread_out(a, e) { a.player.play('thread_out', { ...at(e), gap: 0.4, prio: 4, strip: 'near' }); },
   host_die(a, e) { a.mouths.cry(a.sim.byId?.(e.id), 'groan', { gain: 1.2 }); a.player.play('thread_fail', { ...at(e), gain: 1.4, rate: 0.7 }); a.score.crack(0.7); },
   nest_wake(a, e) { a.player.play('nest_wake', { ...at(e), prio: 6, wet: 0.5 }); a.mixer.duck(0.45, 1.5, 2); },
@@ -85,6 +90,7 @@ const ON = {
   thunder(a) { const far = Math.random() * 1.4; a.player.play('thunder', { delay: 0.12 + far, gain: 1 - far * 0.35, rate: jitter(0.12), cut: far > 0.7 ? 900 : 0, prio: 5, pan: Math.random() - 0.5, wet: 0.35, gap: 0.6 }); a.mixer.duck(0.6, 0.3, 1.5); },
   alarm(a, e) { if (e.on) { a.player.play('lever', { gain: 0.8 }); a.mood.excite(0.25); } },
   engine(a, e) { a.engine(e.on !== false); },
+  shock(a, e) { a.player.play('breaker', { ...at(e), rate: 1.3, prio: 5, reach: 2 }); a.player.play('lamp_break', { ...at(e), gain: 0.7, reach: 2 }); a.mixer.duck(0.5, 0.3, 1); },
   station(a, e) { a.player.play(e.on ? 'lever' : 'refuse', { ...at(e), gain: 0.8, prio: 3 }); },
 
   // ---- people ----
@@ -99,6 +105,7 @@ const ON = {
   shout(a, e) { a.mouths.cry(a.sim.byId?.(e.id), 'short', { gain: 0.8 }); },
   gasp(a, e) { a.mouths.cry(a.sim.byId?.(e.id), 'gasp'); },
   noticed(a, e) { if (Math.random() < 0.5) a.mouths.cry(a.sim.byId?.(e.id), 'gasp', { gain: 0.55 }); },
+  host_known(a, e) { a.mouths.cry(a.sim.byId?.(e.id), 'short', { gain: 0.8 }); a.player.play('pound', { strip: 'music', gain: 0.8, wet: 0.5, prio: 4, gap: 4 }); a.mood.excite(0.2); },
   host_suspect(a, e) { a.mouths.cry(a.sim.byId?.(e.id), 'gasp', { gain: 0.7 }); },
   spotted(a, e) { a.mouths.cry(a.sim.byId?.(e.id), 'gasp'); if (a.now > (a.stungAt || 0)) { a.stungAt = a.now + 6; a.player.play('pound', { strip: 'music', gain: 0.8, wet: 0.5, prio: 4 }); } a.mood.excite(0.1); },
   bark(a, e) { a.speech(e, 'bark'); }, say(a, e) { a.speech(e, 'say'); }, intercom(a, e) { a.speech(e, 'intercom'); },
@@ -113,6 +120,7 @@ const ON = {
   suit_open(a, e) { a.player.play('metal_tear', { ...at(e), gain: 0.7, prio: 5 }); a.player.play('steam', { ...at(e), gain: 2, delay: 0.3 }); },
   suit_turn(a, e) { a.player.play('strain', { ...at(e), gain: 0.35, rate: 1.2, gap: 0.6 }); },
   rov_cut(a, e) { a.player.play('ricochet', { ...at(e), gap: 0.09, gain: 0.7, rate: jitter(0.3) }); }, rov_spot(a, e) { a.player.play('door_clear', { ...at(e), gap: 1, rate: 1.5, gain: 0.9, cut: 2500 }); },
+  rov_in(a, e) { a.player.play('panel', { ...at(e), rate: 1.2 }); }, rov_idle(a, e) { a.player.play('breaker', { ...at(e), rate: 1.8, gain: 0.35 }); },
   rov_lost(a, e) { a.player.play('panel', { ...at(e), gap: 1, rate: 0.75, cut: 2000 }); }, rov_down(a, e) { a.player.play('monitor_smash', { ...at(e), prio: 4, rate: 0.85 }); a.player.play('breaker', { ...at(e), gain: 0.6, delay: 0.1 }); },
 
   music(a, e) { a.score.cue(String(e.cue || '')); },
@@ -121,7 +129,6 @@ const ON = {
   radio(a, e) { a.player.play('radio', { ...at(e), gap: 0.5 }); },
 };
 ON.step = (a, e) => ON.grip(a, { ...e, quiet: true });
-ON.hurt_human = ON.hit;
 
 const at = (e) => ({ x: e.x, y: e.y });
 const stuff = (kind) => 'prop_' + (STUFF[kind] || 'tin');
@@ -142,4 +149,3 @@ function sonar(a, e) {
 export function hear(a, events) {
   for (const e of events) { const fn = ON[e.type]; if (!fn) continue; try { fn(a, e, events); } catch (err) { a.trouble(err); } }
 }
-export const HEARD = Object.keys(ON);
