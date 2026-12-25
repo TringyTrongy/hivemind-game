@@ -344,7 +344,8 @@ export function think(sim, h) {
 
 // Two people do not stand in the same boots.
 function makeRoom(sim, h) {
-  for (const o of sim.humans) if (o !== h && o.alive && !o.gone && !o.held && Math.abs(o.y - h.y) < 0.6 && Math.abs(o.x - h.x) < 0.55) { backOff(sim, h, Math.sign(h.x - o.x) || (h.id < o.id ? -1 : 1)); h.want *= 0.5; return; }
+  const space = h.state === 'attack' ? 0.3 : 0.55;
+  for (const o of sim.humans) if (o !== h && o.alive && !o.gone && !o.held && Math.abs(o.y - h.y) < 0.6 && Math.abs(o.x - h.x) < space) { backOff(sim, h, Math.sign(h.x - o.x) || (h.id < o.id ? -1 : 1)); h.want *= 0.5; return; }
 }
 
 const STATES = {
@@ -648,7 +649,7 @@ function friendInLine(sim, h, aim, range, wide = 0.5) {
   for (const o of sim.humans) {
     if (o === h || !o.alive || o.gone || o.id === h.target || (o.host && o.known)) continue;
     const dx = o.x - h.x, dy = chest(o) - ey, along = dx * cx + dy * cy;
-    if (along > 0.2 && along < range && Math.abs(dx * cy - dy * cx) < wide) return o;
+    if (along > 0.5 && along < range && Math.abs(dx * cy - dy * cx) < wide) return o;
   }
   return null;
 }
@@ -674,9 +675,9 @@ function gunfight(sim, h) {
 
 function openFire(sim, h, g, dist) {
   const friend = friendInLine(sim, h, h.aim, dist + 0.5);
-  if (friend && h.fear < 0.9) { if (friend.held) say(sim, h, 'crew.friend_taken', 6, true); h.steady = 0.6; if (!friend.held) backOff(sim, h, h.id < friend.id ? -1 : 1); return; }
-  // Cover each other: do not empty both guns at once.
-  if (sim.humans.some((o) => o !== h && o.alive && !o.host && o.state === 'attack' && o.burst > 0 && Math.hypot(o.x - h.x, o.y - h.y) < 9)) { h.steady = 0.8; return; }
+  if (friend && h.fear < 0.9) { if (friend.held) say(sim, h, 'crew.friend_taken', 6, true); h.steady = 0.6; if (!friend.held && dist > 4) backOff(sim, h, h.face); return; } // move up beside them
+  // Cover each other: one fires while the other reloads, so a pair leaves no gap.
+  if (sim.humans.some((o) => o !== h && o.alive && !o.host && o.state === 'attack' && (o.burst > 0 || (o.reload > 0 && o.reload < 0.45)) && Math.hypot(o.x - h.x, o.y - h.y) < 9)) { h.steady = 0.9; return; }
   h.burst = Math.round(sim.rng.range(g.burst[0], g.burst[1]));
   if (h.weapon === 'pistol') h.burst = Math.min(h.burst, 1);
   say(sim, h, 'guard.attack', 5, true);
