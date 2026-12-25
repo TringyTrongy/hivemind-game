@@ -30,7 +30,7 @@ void main() {
 // One light: smooth inverse-square falloff that reaches zero at r, a cone, and a polar shadow lookup with a soft edge.
 const LIGHT_FRAG = /* glsl */ `
 precision highp float;
-uniform sampler2D uPolar;
+uniform sampler2D uPolar; uniform int uTaps;   // shadow samples to each side of the middle
 in vec2 vWorld; flat in vec4 vPos, vCol, vCone, vMore;
 layout(location = 0) out vec4 oColor; layout(location = 1) out vec4 oDir;
 vec2 polar(float a, int row) {
@@ -48,12 +48,13 @@ void main() {
   int row = int(vMore.x);
   if (row >= 0) {
     float a = atan(d.y, d.x), lit = 0.0, spread = (vCol.w * (0.25 + 0.75 * q) + 0.05) / max(dist, 0.5), body = 0.0;
-    for (int i = -3; i <= 3; i++) {
-      vec2 s = polar(a + float(i) * spread * 0.33, row);
+    float n = float(uTaps) * 2.0 + 1.0;
+    for (int i = -uTaps; i <= uTaps; i++) {
+      vec2 s = polar(a + float(i) * spread / float(uTaps), row);
       lit += 1.0 - smoothstep(s.x + 0.12, s.x + 0.5, dist);
       body += smoothstep(s.y + 0.25, s.y + 0.7, dist);
     }
-    att *= lit / 7.0 * (1.0 - 0.62 * body / 7.0);
+    att *= lit / n * (1.0 - 0.62 * body / n);
   }
   vec3 c = vCol.rgb * att;
   vec3 to = normalize(vec3(-d.x, d.y, vPos.z));
@@ -143,7 +144,7 @@ export class LightField {
     this.scratch = new Float32Array(RAYS);
     const lights = quad();
     this.attr = { pos: instanced(lights, 'aPos', ROWS * 2), col: instanced(lights, 'aCol', ROWS * 2), cone: instanced(lights, 'aCone', ROWS * 2), more: instanced(lights, 'aMore', ROWS * 2) };
-    this.lights = this.scene(lights, material(LIGHT_VERT, LIGHT_FRAG, { uLightRect: u.uLightRect, uPolar: { value: this.polar } }, THREE.OneFactor, THREE.OneFactor));
+    this.lights = this.scene(lights, material(LIGHT_VERT, LIGHT_FRAG, { uLightRect: u.uLightRect, uPolar: { value: this.polar }, uTaps: (this.uTaps = { value: 3 }) }, THREE.OneFactor, THREE.OneFactor));
     this.uPrev = { value: null }; this.uLight = { value: null }; this.uCells = { value: null }; this.uLevel = { value: new THREE.Vector2(1, 1) };
     this.bounce = this.scene(quad(), material(FULL_VERT, BOUNCE_FRAG, { uPrev: this.uPrev, uLight: this.uLight, uCells: this.uCells, uLevel: this.uLevel, uLightRect: u.uLightRect }));
     const all = quad(); this.applyBox = instanced(all, 'aBox', 1);
@@ -294,7 +295,7 @@ export class LightField {
   }
 
   draw(sim, count, rect) {
-    const { gl, camera } = this, geo = this.lights.mesh.geometry;
+    const { gl, camera } = this, geo = this.lights.mesh.geometry; this.uTaps.value = [1, 2, 3, 3][this.shared.quality];
     geo.instanceCount = count; for (const n of ['aPos', 'aCol', 'aCone', 'aMore']) geo.attributes[n].needsUpdate = true;
     gl.setRenderTarget(this.rt); gl.setClearColor(0, 1); gl.clear(true, false, false);
     if (count) gl.render(this.lights, camera);

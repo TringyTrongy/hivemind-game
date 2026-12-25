@@ -123,9 +123,14 @@ export class Baker {
   }
   // After a lost context the textures are blank: draw them again.
   again() { for (const job of this.done) this.render(job); }
+  // Only the walls of this deck stay in memory: nine kinds would be a hundred megabytes, and they are drawn in a moment.
+  keep(kinds, size) {
+    for (const [key, p] of this.panels) if (!kinds.some((k) => key === k + ':' + size)) { this.panels.delete(key); this.done = this.done.filter((job) => { const old = job.rt.texture === p.a || job.rt.texture === p.n; if (old) job.rt.dispose(); return !old; }); }
+  }
   // { a: tint/hint/gloss/height, n: normal/hollow/id } for one of WALL.
   panel(kind, size = 1024) {
-    if (!this.panels.has(kind)) { const uniforms = { uKind: { value: kind }, uTexel: { value: 1 / size } }; this.panels.set(kind, { a: this.draw(PANEL_ALBEDO, uniforms, size), n: this.draw(PANEL_NORMAL, uniforms, size) }); }
-    return this.panels.get(kind);
+    const key = kind + ':' + size;
+    if (!this.panels.has(key)) { const uniforms = { uKind: { value: kind }, uTexel: { value: 1 / size } }; this.panels.set(key, { a: this.draw(PANEL_ALBEDO, uniforms, size), n: this.draw(PANEL_NORMAL, uniforms, size) }); }
+    return this.panels.get(key);
   }
 }

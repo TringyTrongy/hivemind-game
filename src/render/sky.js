@@ -42,13 +42,13 @@ void main() {
 
 // Streaks in front of everything under the open sky, and small crowns where they hit steel.
 const RAIN_FRAG = LIGHT_GLSL + NOISE_GLSL + INFO_GLSL + /* glsl */ `
-uniform float uTime, uFlash, uRain; uniform vec4 uView; uniform vec2 uResolution; varying vec2 vW;
+uniform float uTime, uFlash, uRain, uCheap; uniform vec4 uView; uniform vec2 uResolution; varying vec2 vW;
 float layer(vec2 w, float s, float speed, float seed) { vec2 q = vec2(w.x + w.y * 0.23, w.y) * vec2(4.6, 0.42) * s; q.y -= uTime * speed; float col = floor(q.x), r = hash1(col + seed); q.y += r * 19.0; float cell = floor(q.y), h = hash2(vec2(col, cell) + seed), px = uView.z / uResolution.x * 4.6 * s, wide = 0.035 + 0.02 / s; vec2 f = fract(q);
   // Never thinner than a pixel, only fainter: thin slanted lines would break into dots.
   return step(1.0 - 0.6 * uRain, h) * smoothstep(wide + px, 0.0, abs(f.x - 0.3 - 0.4 * r)) * wide / (wide + px * 0.5) * smoothstep(0.0, 0.25, f.y) * smoothstep(0.62, 0.3, f.y); }
 void main() {
   vec4 info = infoAt(vW); if (info.a < 0.02) discard;
-  float k = layer(vW, 1.0, 5.5, 1.0) * 0.8 + layer(vW + 3.0, 1.7, 8.0, 7.0) * 0.5 + layer(vW + 9.0, 2.6, 11.0, 13.0) * 0.35;
+  float k = layer(vW, 1.0, 5.5, 1.0) * 0.8 + layer(vW + 3.0, 1.7, 8.0, 7.0) * 0.5; if (uCheap < 0.5) k += layer(vW + 9.0, 2.6, 11.0, 13.0) * 0.35;
   float under = infoAt(vW + vec2(0.0, 0.16)).r, crown = step(under, 0.0) * step(0.0, info.r) * step(0.82, hash2(floor(vec2(vW.x * 9.0, uTime * 13.0)))) * smoothstep(0.5, 0.1, length(fract(vec2(vW.x * 9.0, vW.y * 9.0)) - 0.5));
   vec3 l = lightAt(vW) + uFlash * vec3(0.12, 0.15, 0.2); l = min(l, vec3(1.1)); l *= 0.22 + 0.75 * l; // it shows where there is light, and is only a movement where there is none
   gl_FragColor = vec4(l * (k * 0.62 + crown * 1.4) * smoothstep(0.0, 0.6, info.a), 1.0);

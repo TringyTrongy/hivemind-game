@@ -102,7 +102,7 @@ function frames(g, theme, kit, H) {
 function tall(sim, theme, kit, H) {
   const g = sim.grid, room = (c, r) => !g.solid(c, r) && g.backAt(c, r) === BACK.ROOM && g.at(c, r) !== TILE.NARROW, high = (c, r) => room(c, r) && H.down[r * g.w + c] + H.up[r * g.w + c] > 8, iron = theme.rib.map((v) => v * 0.62);
   runs(g.w, g.h, (c, r) => high(c, r) && H.evened[r * g.w + c] % 4 === 0 && H.up[r * g.w + c] > 2, (a, b, r) => {
-    if (b - a < 3) return;
+    if (b - a < 6) return;
     for (let x = a; x < b; x += 8) { const w = Math.min(8, b - x); kit.use(x, r).paint(iron, S.PAINT, 0.4, 0, (r * 0.31) % 1).box(x, r - 0.02, w, 0.05, -2.6, -2.16, 'lr').box(x, r + 0.03, w, 0.26, -2.6, -2.36, 'lr').box(x, r + 0.29, w, 0.05, -2.6, -2.16, 'lr'); }
     for (let x = a + 0.5; x < b; x += 1) kit.use(x, r).box(x - 0.02, r + 0.03, 0.04, 0.26, -2.36, -2.2);
   });

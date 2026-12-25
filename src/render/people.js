@@ -43,11 +43,13 @@ void main() {
   // Cloth hangs in folds; oilskin shines along them.
   float side = atan(vBind.z, vBind.x + 0.02), fold = 0.0;
   if (slot > 1.5 && slot < 2.5) { float k = vnoise(vec2(side * 2.6 + seed * 9.0, vBind.y * 9.0 + sin(side * 3.0) * 1.2)); fold = k - 0.5; n = normalize(n + vec3(fold * 0.45, (vnoise(vec2(side * 3.0, vBind.y * 13.0 + 4.0)) - 0.5) * 0.5, 0.0)); col *= 0.86 + 0.28 * k; }
+  // Old metal: pitted, green in the hollows, bright where hands and doorways rub it.
+  if (slot < 0.5 && vMat.z > 0.45) { float k = vnoise(vBind.xy * 7.0 + vBind.z * 5.0) * 0.6 + vnoise(vBind.zy * 19.0 + vBind.x * 11.0) * 0.4; col *= 0.55 + 0.9 * k; col = mix(col, vec3(0.05, 0.10, 0.085), smoothstep(0.52, 0.30, k) * 0.55); n = normalize(n + (k - 0.5) * 0.35); }
   if (dead > 0.0) col = mix(col, vec3(dot(col, vec3(0.3, 0.5, 0.2))) * vec3(0.62, 0.70, 0.78), dead * 0.62);
   vec3 light = lightAt(world), c = shade(world, n, col, vMat.y, vMat.z);
   // A thin edge of whatever light there is keeps them readable against a dark wall.
   float rim = pow(1.0 - clamp(n.z, 0.0, 1.0), 3.0); c += (light * 0.42 + uAmbient * 0.5) * rim * mix(vec3(1.0), col, 0.4) * (0.5 + 0.5 * vMat.y);
-  c += (col + 0.035) * uAmbient * 1.6;
+  c += (col + 0.03) * uAmbient * 1.7 * (0.35 + 0.65 * smoothstep(-0.7, 0.9, n.y + 0.5 * n.z));
   if (slot > 0.5 && slot < 1.5) c += light * col * vec3(0.30, 0.10, 0.05) * (1.0 - n.z) * 0.8 * (1.0 - host); // skin lets light through
   vec3 cold = mix(vec3(0.25, 0.85, 1.0), vec3(0.60, 0.42, 1.0), 0.35);
   if (slot > 3.5 && slot < 4.5) c = mix(c, vec3(0.75, 0.95, 1.0) * (1.9 + 0.5 * sin(uTime * 1.7 + seed * 20.0)), host);
@@ -127,7 +129,7 @@ export class People {
     if (!h.lampOn || h.gone) return;
     const s = h.kind === 'suit', a = h.aim; // the cone they see with
     const [x, y] = p.placed ? this.point(h, p, B.HEAD, s ? 0.22 : 0.18, s ? 2.27 : 1.695, 0) : [h.x, h.y - h.h];
-    this.shared.addLight({ x, y, color: h.host && !h.diver ? [0.35, 0.85, 1] : s ? [1, 0.80, 0.5] : [1, 0.92, 0.74], r: h.diver ? 15 : s ? 11 : 9, cone: h.diver ? 0.5 : 0.42, aim: a, intensity: h.diver ? 4 : s ? 1.5 : 1.0, soft: 0.12, z: 0.7, bodies: false });
+    this.shared.addLight({ x, y, color: h.host && !h.diver ? [0.35, 0.85, 1] : s ? [1, 0.80, 0.5] : [1, 0.92, 0.74], r: h.diver ? 15 : s ? 14 : 9, cone: h.diver ? 0.5 : 0.42, aim: a, intensity: h.diver ? 4 : s ? 2.6 : 1.0, soft: 0.12, z: 0.7, bodies: false });
   }
 
   dispose() { this.tex.dispose(); this.material.dispose(); for (const m of this.kinds.values()) m.geometry.dispose(); }

@@ -195,7 +195,8 @@ void main() {
       else if (r < 0.70) { float e = abs(f.x * 0.6 + (r2 > 0.5 ? 1.0 : -1.0) * f.y * 0.8); if (e < 0.13) s = 0.42 + 0.25 * step(0.10, e); else s *= mix(0.6, 1.0, smoothstep(0.13, 0.4, e)); }
       else if (r < 0.80) { vec2 q = h - vec2(1.15, 0.72); float e = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); if (e < 0.0) s = 0.30 + 0.22 * smoothstep(0.9, -0.9, f.y) + 0.25 * smoothstep(-0.06, 0.0, e); else s *= mix(0.5, 1.0, smoothstep(0.0, 0.35, e)); }
       vec2 web = bay * 0.5 - h; float edge = min(web.x, web.y), hole = length(vec2(fract((web.x < web.y ? w.y : w.x) * 0.5) * 2.0 - 1.0, edge) / vec2(0.26, 0.17));
-      if (edge < 0.34) { s = edge < 0.04 ? 0.52 : 0.27 + 0.1 * b.g; if (hole < 1.0) s = 0.06 + 0.1 * hole; else if (hole < 1.18) s += 0.14; } else s *= mix(0.55, 1.0, smoothstep(0.34, 0.75, edge));
+      float strong = web.x < web.y ? mod(floor(w.x / bay.x + 0.5), 2.0) : mod(floor(w.y / bay.y + 0.5), 2.0); // every second one is only a light stiffener
+      if (strong < 0.5 && edge > 0.10) s *= mix(0.7, 1.0, smoothstep(0.10, 0.5, edge)); else if (edge < 0.34) { s = edge < 0.04 ? 0.46 : 0.24 + 0.1 * b.g; if (hole < 1.0) s = 0.06 + 0.1 * hole; else if (hole < 1.18) s += 0.14; } else s *= mix(0.55, 1.0, smoothstep(0.34, 0.75, edge));
       s = mix(s, s * 0.55, smoothstep(0.4, 0.75, big.r + 0.25 * a.b)); // damp and old rust
       col += far * s * smoothstep(0.62, 0.75, d) * mix(1.0, 0.5, smoothstep(1.5, 7.0, d)) * 2.1;
     } else { vec2 h = abs(fract(w * vec2(0.25, 0.3333)) - 0.5) * vec2(4.0, 3.0); col += far * (0.22 + 0.4 * a.r) * (0.75 + 0.5 * smoothstep(0.3, 0.26, 0.5 * min(4.0 - 2.0 * h.x, 3.0 - 2.0 * h.y))) * smoothstep(0.62, 0.75, d); }
@@ -222,7 +223,7 @@ export function makeMaterials(shared, baker) {
     // The same program with a glow colour of its own, for things that change state.
     glowing(color = [1, 1, 1]) { const m = make(UBER_VERT, UBER_FRAG); m.uniforms.uGlow = { value: new THREE.Vector3(...color) }; return m; },
     setTheme(t, wet) {
-      const lo = baker.panel(t.low.wall, shared.quality ? 1024 : 512), hi = baker.panel(t.high.wall, shared.quality ? 1024 : 512);
+      const size = shared.quality > 1 ? 1024 : 512; baker.keep([t.low.wall, t.high.wall], size); const lo = baker.panel(t.low.wall, size), hi = baker.panel(t.high.wall, size);
       own.uLowA.value = lo.a; own.uLowN.value = lo.n; own.uHighA.value = hi.a; own.uHighN.value = hi.n; own.uLow.value.set(...t.low.color); own.uHigh.value.set(...t.high.color); own.uCap.value.set(...t.cap);
       own.uDado.value = t.dado; own.uRust.value = t.rust; own.uWet.value = wet; own.uRock.value = !!t.rock; own.uCut.value.set(...t.side.map((v, i) => [0.075, 0.085, 0.092][i] + v * 0.28)); own.uFlash.value = 0; own.uOutside.value.set(...(t.outside === 'deep' ? [0.012, 0.07, 0.085] : [0.035, 0.055, 0.08]));
     },

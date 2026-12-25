@@ -50,7 +50,7 @@ void main() {
     float shaft = texture2D(uGrunge, vec2(w.x * 0.05 + w.y * 0.012 + uTime * 0.006, 0.3 + uTime * 0.004)).r; c += fog * (0.55 + 0.9 * smoothstep(0.35, 0.75, shaft)) * exp(-fromTop * 0.03);
   }
   c += edge * front * (l * vec3(0.5, 0.75, 0.75) + vec3(0.010, 0.022, 0.026));
-  float swirl = texture2D(uGrunge, w * 0.045 + vec2(uTime * 0.008, uTime * 0.003)).r + texture2D(uGrunge, w * 0.11 - vec2(uTime * 0.013, -uTime * 0.004)).r * 0.6;
+  float swirl = uCheap > 0.5 ? 0.8 : texture2D(uGrunge, w * 0.045 + vec2(uTime * 0.008, uTime * 0.003)).r + texture2D(uGrunge, w * 0.11 - vec2(uTime * 0.013, -uTime * 0.004)).r * 0.6;
   c += l * uHaze * (0.010 + 0.050 * smoothstep(0.35, 1.25, swirl)) * mix(0.35, 1.0, front) * (1.0 - 0.65 * info.b * (1.0 - under));
   bloom /= 1.0 + 0.22 * max(bloom.r, max(bloom.g, bloom.b)); c += bloom * (0.55 + 0.25 * uMind);
   if (uHum.z < 5.0) {                                                               // the hum: a ring, then the shape of the ship
