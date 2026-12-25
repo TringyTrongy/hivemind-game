@@ -110,6 +110,7 @@ export class Puppet {
     if (this.tool === 'carbine' && pose !== 'aim' && pose !== 'shoot' && !FREE.has(pose) && h.weapon && pose !== 'dead') { // carried low across the body
       o[P.TOOL] = GUN_LOW; o[P.TX] = 0.10; o[P.TY] = -0.10; o[P.RA] = -0.15 + o[P.RA] * 0.12; o[P.RE] = 1.15; o[P.RO] = 0.22; o[P.LA] = 0.42 + o[P.LA] * 0.1; o[P.LE] = 0.75; o[P.LO] = -0.42;
     } else if (this.tool === 'carbine' && pose !== 'aim' && pose !== 'shoot') { o[P.TOOL] = -1.3; o[P.TY] = -0.05; }
+    if (this.kind === 'diver' && (pose === 'stand' || pose === 'walk')) { const b = sin(t * 0.9) * 0.05; o[P.RA] = o[P.RA] * 0.3 + 0.55 + b; o[P.LA] = o[P.LA] * 0.3 + 0.48 - b; o[P.RE] = 0.95; o[P.LE] = 0.85; o[P.RO] = o[P.LO] = 0.24; } // the suit holds the arms before it
     if (h.carry && h.alive && (pose === 'walk' || pose === 'stand')) { o[P.RA] = o[P.LA] = 0.62; o[P.RE] = o[P.LE] = 0.95; o[P.RO] = o[P.LO] = 0.10; o[P.BACK] = 0.10; o[P.TWIST] = 0; o[P.TILT] = 0; }
     this.feel(h, pose, t);
     if (pose !== this.pose) { // keep the difference and let it fade, so that walks stay crisp while poses melt

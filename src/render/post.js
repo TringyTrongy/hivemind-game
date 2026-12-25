@@ -5,7 +5,7 @@ import { POOL_GLSL } from './water.js';
 import { themeOf } from './themes.js';
 
 const VERT = 'varying vec2 vUv; void main() { vUv = position.xy; gl_Position = vec4(position.xy * 2.0 - 1.0, 0.0, 1.0); }';
-const HUM_SPEED = 24;
+const HUM_SPEED = 24, EXPOSURE = 1.3;
 
 const DOWN = /* glsl */ `
 varying vec2 vUv; uniform sampler2D uImage; uniform vec2 uTexel; uniform float uFirst;
@@ -19,10 +19,14 @@ void main() { vec2 a = uTexel, b = vec2(uTexel.x, -uTexel.y); gl_FragColor = vec
 const FINAL = LIGHT_GLSL + SCENE_GLSL + NOISE_GLSL + INFO_GLSL + POOL_GLSL + /* glsl */ `
 varying vec2 vUv; uniform sampler2D uImage, uBloom, uGrunge;
 uniform vec4 uView, uHum; uniform vec3 uLift, uGain;
-uniform float uTime, uHaze, uMind, uHurt, uFade, uSat, uCameraZ, uDim, uGrain, uAlarm; uniform vec2 uIris;
+uniform float uTime, uHaze, uMind, uHurt, uFade, uSat, uCameraZ, uDim, uGrain, uAlarm, uExposure, uCheap; uniform vec2 uIris;
 vec2 worldAt(vec2 uv, float z) { vec2 p = (uv - 0.5) * uView.zw * vec2(1.0, -1.0); return uView.xy + p * (uCameraZ - z) / uCameraZ; }
-// A gentle toe keeps shapes in the dark, a long shoulder keeps colour near the lamps.
-vec3 film(vec3 x) { x = max(x, 0.0); float m = max(x.r, max(x.g, x.b)); x = mix(x, vec3(m), 0.35 * smoothstep(1.5, 7.0, m)); return clamp((x * (2.1 * x + 0.065)) / (x * (2.1 * x + 0.85) + 0.15), 0.0, 1.0); }
+// A gentle toe keeps shapes in the dark. The brightest channel sets the curve, so that light keeps its colour and only the hottest cores go white.
+vec3 curve(vec3 x) { return (x * (2.1 * x + 0.16)) / (x * (2.1 * x + 0.90) + 0.16); }
+vec3 film(vec3 x) {
+  x = max(x, 0.0); float m = max(x.r, max(x.g, x.b)), t = curve(vec3(m)).r; vec3 kept = x / max(m, 1e-5) * t;
+  return clamp(mix(mix(kept, curve(x), 0.42), vec3(t), 0.62 * smoothstep(2.5, 16.0, m)), 0.0, 1.0);
+}
 void main() {
   vec2 q = vUv - 0.5; float asp = uView.z / uView.w, r2 = dot(q * vec2(asp, 1.0), q * vec2(asp, 1.0)); vec2 uv = vUv;
   if (uMind > 0.01) uv = 0.5 + q * (1.0 - uMind * (0.012 + 0.008 * sin(uTime * 1.5)) * r2 * 2.0 * (1.0 + 0.3 * sin(q.x * 6.0 + uTime)));
@@ -36,19 +40,19 @@ void main() {
   }
   if (under > 0.5) { float k = min(thick, 1.5) * 0.0007; uv += k * vec2(sin(w.y * 3.1 + uTime * 1.7) + sin(w.y * 7.0 - uTime * 2.3) * 0.5, cos(w.x * 2.7 + uTime * 1.3)); }
   vec3 c = texture2D(uImage, uv).rgb; if (!(c.r + c.g + c.b >= 0.0)) c = vec3(0.0);  // one broken pixel must not spread
-  if (uHurt > 0.02) { vec2 o = q * uHurt * 0.022 * (0.4 + r2); c.r = texture2D(uImage, uv + o).r; c.b = texture2D(uImage, uv - o).b; }
+  if (uHurt > 0.02) { vec2 o = q * uHurt * 0.011 * (0.4 + r2); c.r = texture2D(uImage, uv + o).r; c.b = texture2D(uImage, uv - o).b; }
   vec3 bloom = texture2D(uBloom, uv).rgb;
   if (uMind > 0.01) c = mix(c, bloom * 1.6 + c * 0.35, uMind * smoothstep(0.16, 0.62, r2) * 0.8);
   vec4 info = infoAt(w); vec3 l = texture2D(uLightColor, lightUv(w)).rgb;
   float front = smoothstep(uCameraZ - 0.95, uCameraZ - 0.6, zed);                 // 0 on the cut steel, 1 in the rooms
   if (under > 0.5) {
-    float t = max(thick, 0.0) * 0.62 + 0.25; c *= exp(-t * vec3(0.55, 0.17, 0.15)); vec3 fog = (l * vec3(0.035, 0.13, 0.14) + vec3(0.0022, 0.0075, 0.0105)) * (1.0 - exp(-t * 0.55));
+    float t = clamp(thick, 0.0, 3.6) * 0.62 + 0.25; c *= exp(-t * vec3(0.55, 0.17, 0.15)); vec3 fog = (l * vec3(0.035, 0.13, 0.14) + vec3(0.0022, 0.0075, 0.0105)) * (1.0 - exp(-t * 0.55));
     float shaft = texture2D(uGrunge, vec2(w.x * 0.05 + w.y * 0.012 + uTime * 0.006, 0.3 + uTime * 0.004)).r; c += fog * (0.55 + 0.9 * smoothstep(0.35, 0.75, shaft)) * exp(-fromTop * 0.03);
   }
   c += edge * front * (l * vec3(0.5, 0.75, 0.75) + vec3(0.010, 0.022, 0.026));
   float swirl = texture2D(uGrunge, w * 0.045 + vec2(uTime * 0.008, uTime * 0.003)).r + texture2D(uGrunge, w * 0.11 - vec2(uTime * 0.013, -uTime * 0.004)).r * 0.6;
   c += l * uHaze * (0.010 + 0.050 * smoothstep(0.35, 1.25, swirl)) * mix(0.35, 1.0, front);
-  c += bloom * (0.55 + 0.25 * uMind);
+  bloom /= 1.0 + 0.22 * max(bloom.r, max(bloom.g, bloom.b)); c += bloom * (0.55 + 0.25 * uMind);
   if (uHum.z < 5.0) {                                                               // the hum: a ring, then the shape of the ship
     float d = distance(w, uHum.xy), ring = uHum.z * ${HUM_SPEED}.0, since = uHum.z - d / ${HUM_SPEED}.0, live = smoothstep(4.6, 3.0, uHum.z) * step(0.0, since);
     float line = smoothstep(0.075, 0.0, abs(info.r)) * exp(-since * 0.9); vec3 cold = vec3(0.22, 0.75, 1.0);
@@ -56,8 +60,8 @@ void main() {
   }
   float lum = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(lum), c, uSat * (1.0 - 0.25 * uDim) * (1.0 - 0.25 * uMind)); c = c * uGain + uLift;
   c *= mix(vec3(1.0), vec3(1.16, 0.98, 0.78), uMind); c *= mix(vec3(1.0), vec3(0.72, 0.86, 1.02), uDim * 0.6);
-  float vig = smoothstep(1.25, 0.18, r2 * (1.35 + uMind * 1.9 + uDim * 0.5)); c *= mix(0.22, 1.0, vig); c += uHurt * vec3(0.30, 0.05, 0.16) * smoothstep(0.2, 0.9, r2) * 0.6; c += uAlarm * vec3(0.010, 0.0005, 0.0) * smoothstep(0.25, 1.0, r2);
-  c = film(c); c = pow(c, vec3(1.0 / 2.2));
+  float vig = smoothstep(1.3, 0.2, r2 * (1.05 + uMind * 1.7 + uDim * 0.5)); c *= mix(0.42 - 0.17 * uMind, 1.0, vig); c += uHurt * vec3(0.024, 0.002, 0.011) * smoothstep(0.3, 1.0, r2); c += uAlarm * vec3(0.010, 0.0005, 0.0) * smoothstep(0.25, 1.0, r2);
+  c = film(c * uExposure); c = pow(c, vec3(1.0 / 2.2));
   float g = hash2(gl_FragCoord.xy + fract(uTime * 7.13) * 117.0) - 0.5; c += g * uGrain * (1.0 - 0.8 * min(lum, 1.0));
   if (uFade > 0.001) { float hole = distance(w, uIris) / max(uView.z * 0.7, 1.0); c *= 1.0 - smoothstep(0.0, 1.0, uFade * 1.9 - 1.0 + hole) * step(0.001, uFade); }
   gl_FragColor = vec4(c, 1.0);
@@ -87,7 +91,7 @@ export class Post {
     u.uPools ||= v(Array.from({ length: 8 }, () => new THREE.Vector4())); u.uPoolCount ||= v(0); u.uWaves ||= v(null);
     this.down = pass(DOWN, { uImage: v(null), uTexel: v(new THREE.Vector2()), uFirst: v(0) });
     this.up = pass(UP, { uImage: v(null), uTexel: v(new THREE.Vector2()), uGain: v(1) }, true);
-    this.final = pass(FINAL, { ...mats.uniforms, ...u, uImage: v(null), uBloom: v(null), uHum: v(new THREE.Vector4(0, 0, 99, 0)), uLift: v(new THREE.Vector3()), uGain: v(new THREE.Vector3(1, 1, 1)), uHaze: v(1), uMind: v(0), uHurt: v(0), uFade: v(0), uSat: v(1), uCameraZ: v(30), uDim: v(0), uGrain: v(0.028), uAlarm: v(0), uIris: v(new THREE.Vector2()) });
+    this.final = pass(FINAL, { ...mats.uniforms, ...u, uImage: v(null), uBloom: v(null), uHum: v(new THREE.Vector4(0, 0, 99, 0)), uLift: v(new THREE.Vector3()), uGain: v(new THREE.Vector3(1, 1, 1)), uHaze: v(1), uMind: v(0), uHurt: v(0), uFade: v(0), uSat: v(1), uCameraZ: v(30), uDim: v(0), uGrain: v(0.028), uAlarm: v(0), uIris: v(new THREE.Vector2()), uExposure: v(1.3) });
     this.smooth = pass(SMOOTH, { uImage: v(null), uTexel: v(new THREE.Vector2()) });
   }
 
@@ -124,6 +128,7 @@ export class Post {
     const cr = sim.creature, dead = sim.status === 'dead';
     f.uImage.value = image; f.uBloom.value = mips[0].texture; f.uHum.value.set(cr.x, cr.y, cr.hum ?? 99, 0); f.uMind.value = this.mind; f.uHurt.value = this.hurt * (this.shared.opts.flash === false ? 0.4 : 1); f.uDim.value = this.dim;
     f.uCameraZ.value = view.h / view.scale / 2 / Math.tan((14 * Math.PI) / 180); f.uFade.value = this.fade; f.uIris.value.set(cr.x, cr.y); f.uAlarm.value = sim.alarm ? 0.5 + 0.5 * Math.sin(sim.t * 4.2) : 0; f.uGrain.value = dead ? 0.07 : 0.028;
+    f.uExposure.value = EXPOSURE * (this.shared.opts.brightness || 1) * (1 + 0.55 * (this.shared.mood?.pulse || 0) * (this.shared.opts.flash === false ? 0.3 : 1));
     if (off.has('final')) return;
     this.draw(this.final, this.ldr);
     if (this.ldr) { this.smooth.u.uImage.value = this.ldr.texture; this.draw(this.smooth, null); }

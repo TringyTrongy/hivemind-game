@@ -100,7 +100,7 @@ export class Rope {
   // One fixed step. The root is pinned; the tip too when `held`. ax, ay: acceleration. flow: small swaying force.
   step(x0, y0, x1, y1, held, length, ax, ay, keep, t, flow, seed, rounds = 4) {
     const { p, q, n } = this, last = n - 1, seg = length / last, dt2 = 1 / 3600;
-    if (this.fresh || Math.abs(p[0] - x0) + Math.abs(p[1] - y0) > 4) this.reset(x0, y0, x1, y1);
+    if (this.fresh || Math.abs(p[0] - x0) + Math.abs(p[1] - y0) > 4) this.reset(x0, y0, held ? x1 : x0, held ? y1 : y0);
     for (let i = 1; i < n; i++) {
       const j = i * 2, vx = (p[j] - q[j]) * keep, vy = (p[j + 1] - q[j + 1]) * keep, w = i / last;
       q[j] = p[j]; q[j + 1] = p[j + 1];

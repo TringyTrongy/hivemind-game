@@ -37,13 +37,13 @@ export const THEMES = {
     dress: ['crates', 'locker', 'barrels', 'vpipes', 'winch'], hang: ['chain', 'hook', 'wires'], wall: ['porthole', 'lifering', 'hose', 'sign', 'louver', 'axe', 'stain'], signs: ['DECK 5', 'LIFE JACKETS', 'DANGER', 'PERPETUA'],
   }),
   bridge: theme({
-    low: { wall: WALL.BOARDS, color: [0.2, 0.085, 0.04] }, high: { wall: WALL.PADDED, color: [0.075, 0.12, 0.115] }, dado: 1.3, cap: [0.5, 0.34, 0.12], rust: 0.2,
+    low: { wall: WALL.BOARDS, color: [0.2, 0.085, 0.04] }, high: { wall: WALL.MOULDED, color: [0.10, 0.165, 0.15] }, dado: 1.3, cap: [0.5, 0.34, 0.12], rust: 0.2,
     floor: [0.13, 0.07, 0.04], floorKind: 'wood', side: [0.13, 0.11, 0.08], rib: [0.22, 0.12, 0.06], ribEvery: 5, pipes: [[0.45, 0.3, 0.12], [0.14, 0.15, 0.14], [0.4, 0.28, 0.12]], trim: [0.5, 0.34, 0.12], wet: 0.35, haze: 0.9, sway: 1,
     dress: ['console', 'rack', 'chart', 'bookshelf', 'cabinet', 'telegraph', 'console'], hang: ['wires', 'shipbell'], wall: ['window', 'gauges', 'clock', 'map', 'screen', 'photo', 'sign'], signs: ['BRIDGE', 'CHART ROOM', 'RADIO', 'MASTER'],
   }),
   moonpool: theme({
     low: { wall: WALL.FRAMES, color: [0.2, 0.25, 0.26] }, high: { wall: WALL.PLATES, color: [0.3, 0.36, 0.36] }, dado: 3, cap: [0.5, 0.36, 0.04], rust: 0.55, side: [0.2, 0.25, 0.26], rib: [0.2, 0.25, 0.26],
-    floor: [0.17, 0.19, 0.2], pipes: [[0.4, 0.44, 0.44], [0.45, 0.32, 0.05], [0.1, 0.2, 0.22]], trim: [0.6, 0.42, 0.04], wet: 0.9, haze: 1.6, outside: 'deep',
+    floor: [0.17, 0.19, 0.2], pipes: [[0.4, 0.44, 0.44], [0.45, 0.32, 0.05], [0.1, 0.2, 0.22]], trim: [0.6, 0.42, 0.04], wet: 0.9, haze: 1.6, outside: 'deep', seabed: 40, // solid tiles below this row are the bottom of the sea, not the ship
     dress: ['suitrack', 'winch', 'cylinders', 'rack', 'pump', 'bell', 'locker'], hang: ['chain', 'hook', 'chain', 'wires'], wall: ['gauges', 'stripes', 'sign', 'number', 'screen', 'lifering', 'hose'], signs: ['MOON POOL', 'DIVE CONTROL', '7', 'POOL DOORS', 'ALL HANDS'],
   }),
   trench: theme({

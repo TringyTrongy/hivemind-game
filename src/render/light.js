@@ -80,7 +80,7 @@ void main() {
   if (here) {
     vec2 uv = (w - uLightRect.xy) / uLightRect.zw; uv.y = 1.0 - uv.y;
     vec3 direct = all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0))) ? texture(uLight, uv).rgb : vec3(0.0);
-    v = v * 0.972 + min(direct, vec3(2.0)) * 0.012;
+    v = v * 0.972 + min(direct, vec3(2.5)) * 0.016;
   }
   o = vec4(v, 1.0);
 }`;
@@ -245,9 +245,9 @@ export class LightField {
 
   collect(sim, dt, rect) {
     const list = this.list ||= []; list.length = 0;
-    const t = sim.t, near = (x, y, r) => x + r > rect[0] && y + r > rect[1] && x - r < rect[0] + rect[2] && y - r < rect[1] + rect[3];
+    const t = sim.t, dip = this.shared.mood?.dip || 0, near = (x, y, r) => x + r > rect[0] && y + r > rect[1] && x - r < rect[0] + rect[2] && y - r < rect[1] + rect[3];
     sim.lamps.forEach((l, i) => {
-      const glow = this.lampGlow[i] ||= [0, 0, 0], k = l.level > 0.01 ? l.level * this.wobble(l, t, dt) : 0, cold = hashId(l.id) < 0.6 ? PALETTE.cold : PALETTE.violet;
+      const glow = this.lampGlow[i] ||= [0, 0, 0], k = l.level > 0.01 ? l.level * this.wobble(l, t, dt) * (dip > 0 ? 1 - dip * (Math.sin(t * 23 + hashId(l.id) * 60) > -0.2 ? 0.9 : 0.25) : 1) : 0, cold = hashId(l.id) < 0.6 ? PALETTE.cold : PALETTE.violet;
       for (let j = 0; j < 3; j++) glow[j] = (l.color[j] + (cold[j] - l.color[j]) * l.taken) * k;
       if (!k || !near(l.x, l.y, l.r)) return;
       const p = (POWER[l.kind] ?? 1.5) * (1 - 0.35 * l.taken);

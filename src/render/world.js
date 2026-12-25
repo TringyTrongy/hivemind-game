@@ -23,7 +23,7 @@ export class World {
   setLevel(sim) {
     this.clear(); this.sim = sim;
     const { mats, shared } = this, look = sim.level.look || {}, theme = (this.theme = themeOf(sim.level)), rng = makeRng(hash(sim.level.id)), wet = look.wet ?? theme.wet;
-    mats.setTheme(theme, wet); mats.own.uInfo.value?.dispose(); mats.own.uInfo.value = buildInfo(sim); mats.own.uLevelSize.value.set(sim.grid.w, sim.grid.h);
+    mats.setTheme(theme, wet); mats.own.uRockFrom.value = look.rockFrom ?? (theme.seabed || 1e4); mats.own.uInfo.value?.dispose(); mats.own.uInfo.value = buildInfo(sim); mats.own.uLevelSize.value.set(sim.grid.w, sim.grid.h);
     const sheet = new PrintSheet(), kit = new Kit(true), prints = { stripes: picture(sheet, 'stripes') };
     const hull = buildHull(sim, theme, kit, rng);
     this.lamps = new Lamps(sim, mats, kit); this.doors = new Doors(sim, mats, kit, prints, theme); this.devices = new Devices(sim, mats, kit, sheet); this.hazards = new Hazards(sim, mats, kit);
@@ -47,10 +47,11 @@ export class World {
   // After a respawn the sim's lists are new objects; the views read them through sim, so only lamps need the new list.
   frame(sim, events, dt, view) {
     const { shared } = this, add = shared.addLight, t = sim.t;
+    const cr = sim.creature; this.mats.own.uBody.value.set(cr.x, cr.y, cr.hidden || !cr.alive ? 0 : 1 - (cr.dim || 0), 0);
     this.lamps.list = sim.lamps;
     this.sway[0] = this.calm * (Math.sin(t * 0.43) * 0.55 + Math.sin(t * 0.27 + 1) * 0.3); this.sway[1] = this.calm * Math.sin(t * 0.61) * 0.16;
     this.doors.frame(events, dt); this.devices.frame(shared, dt); this.hazards.frame(shared, dt); this.movers.frame(); this.nests.frame(); this.exits.frame(shared);
-    this.dress.frame(sim, dt, view, add); this.sky.frame(sim, events, dt, view, shared); this.water.frame(sim, events, dt, view);
+    this.dress.frame(sim, dt, view, add); this.sky.frame(sim, events, dt, view, shared); this.water.fx = this.fx; this.water.frame(sim, events, dt, view);
   }
   lampGlow(glow) { this.lamps.frame(glow); }
 }

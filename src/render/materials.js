@@ -22,7 +22,7 @@ float growth(vec2 w, vec2 uv, float dist, out vec3 glow) {
   float pulse = 0.5 + 0.5 * sin(dist * 1.1 - uTime * 1.7 + grain * 2.0); vec2 cell = floor(uv * 5.0), f = fract(uv * 5.0) - 0.5; float h = fract(sin(dot(cell, vec2(41.3, 289.1))) * 4583.3), bud = step(0.8, h) * smoothstep(0.17, 0.05, length(f - 0.5 * vec2(h - 0.9, fract(h * 37.0) - 0.5))) * smoothstep(0.1, 0.4, near) * max(skin, root);
   float cover = max(max(root, twig * 0.9), max(skin * 0.85, hair * 0.5)) * smoothstep(0.0, 0.12, near);
   vec3 hue = mix(vec3(0.34, 0.22, 0.95), vec3(0.08, 0.62, 0.95), smoothstep(0.1, 0.65, near));
-  glow = cover * hue * (core * (0.16 + 0.75 * pulse) * (0.4 + near) + (root + twig * 0.6) * 0.07 + skin * 0.022 + bud * (0.35 + 0.75 * pulse)) + hue * bud * 0.1;
+  glow = cover * hue * (core * (0.10 + 0.42 * pulse) * (0.4 + near) + (root + twig * 0.6) * 0.07 + skin * 0.022 + bud * (0.35 + 0.75 * pulse)) + hue * bud * 0.1;
   return cover;
 }
 `;
@@ -69,7 +69,7 @@ void main() {
 }`.replace('attribute vec4 aMat', 'attribute vec3 color; attribute vec4 aMat');
 
 const UBER_FRAG = SURFACE_GLSL + /* glsl */ `
-uniform sampler2D uPrint; uniform vec3 uGlow, uOutside; uniform float uRust, uFlash;
+uniform sampler2D uPrint; uniform vec4 uBody; uniform vec3 uGlow, uOutside; uniform float uRust, uFlash;
 varying vec3 vP, vW, vN, vC; varying vec4 vFace; varying vec3 vMat; flat varying int vKind;
 #ifdef LAMP
 varying vec3 vLampGlow;
@@ -108,7 +108,7 @@ void main() {
   else if (vKind == 11) { vec2 q = vFace.xy / vFace.zw; float row = floor(q.y * 9.0), len = fract(sin(row * 12.7 + seed * 91.0 + floor(uTime * 0.7 + row * 0.37)) * 4375.5), wave = smoothstep(0.05, 0.0, abs(q.y - 0.5 - 0.25 * sin(q.x * 9.0 + uTime * 2.5) * sin(q.x * 31.0 + seed * 7.0 - uTime)));
     float pic = seed > 0.5 ? step(q.x, len * 0.9) * step(0.35, fract(q.y * 9.0)) * step(0.05, q.x) : wave; emit = vC * vMat.y * (0.12 + pic * 2.6) * (0.85 + 0.15 * sin(q.y * 160.0)) * glowing; alb = vec3(0.02); gloss = 0.9; }
   else if (vKind == 12) { alb *= 0.7 + 0.5 * a.r; alb = mix(alb, vec3(0.05, 0.09, 0.07), smoothstep(0.55, 0.8, b.b) * 0.6); metal = 0.9; gloss = 0.75 - 0.3 * b.r; }
-  else if (vKind == 15) { float r = 1.0 - max(dot(n, v), 0.0); emit = vC * vMat.y * (0.25 + 2.0 * r * r + smoothstep(0.05, 0.0, abs(a.r - 0.5)) * (1.0 + sin(uTime * 1.6 + vP.y * 2.0))) * glowing; alb *= 0.15; gloss = 0.85; }
+  else if (vKind == 15) { float r = 1.0 - max(dot(n, v), 0.0); emit = vC * vMat.y * (0.25 + 2.0 * r * r + smoothstep(0.05, 0.0, abs(a.r - 0.5)) * (1.0 + sin(uTime * 1.6 + vP.y * 2.0))) * glowing; float near = distance(w, uBody.xy); emit *= 0.85 + 2.0 * uBody.z * exp(-near * near / 90.0) * (0.7 + 0.5 * sin(near * 0.9 - uTime * 3.0)); alb *= 0.15; gloss = 0.85; }
   else if (vKind == 16) {                                     // glass with the night behind it: clouds far away, drops running down
     vec2 far = vW.xy * 0.03 - v.xy / max(v.z, 0.3) * 0.9; float cloud = texture2D(uGrunge, far * 0.35 + vec2(uTime * 0.0025, 0.0)).r, low = smoothstep(0.5, -0.5, vFace.y / vFace.w - 0.35);
     float run = texture2D(uGrunge, vec2(uv.x * 0.9 + seed, uv.y * 0.12 + uTime * 0.03)).a, bead = smoothstep(0.86, 0.95, texture2D(uGrunge, uv * 1.3 + run * 0.02).g);
@@ -169,26 +169,36 @@ void main() {
 
 // The sawn face of the steel, nearest to the viewer: a plate edge that catches light, some structure behind it, then black.
 const CUT_FRAG = SURFACE_GLSL + /* glsl */ `
-uniform bool uRock; uniform vec3 uCut;
+uniform bool uRock; uniform float uRockFrom; uniform vec3 uCut; uniform float uCheap;
 varying vec3 vP;
 void main() {
   vec2 w = vec2(vP.x, -vP.y); vec4 info = infoAt(w); float d = max(0.0, -info.r);
   vec2 e = vec2(0.12, 0.0), g = vec2(infoAt(w + e).r - infoAt(w - e).r, infoAt(w + e.yx).r - infoAt(w - e.yx).r); g /= max(length(g), 1e-3);
   vec3 v = normalize(cameraPosition - vP), n = vec3(0.0, 0.0, 1.0); vec4 a = texture2D(uGrunge, vP.xy * 0.13), b = texture2D(uGrunge, vP.xy * 0.6), big = texture2D(uGrunge, vP.xy * vec2(0.021, 0.034));
   vec3 near = lightAt(w + g * (d + 0.3)) , col;
-  if (uRock) {
+  if (uRock || w.y > uRockFrom) {
     float k = texture2D(uGrunge, vP.xy * 0.07).r + 0.3 * b.r; n = bump(n, vP, a.r * 0.5 + b.r * 0.1); vec3 l = normalize(vec3(g.x, -g.y, 0.35));
-    col = vec3(0.05, 0.058, 0.066) * (0.3 + k) * near * exp(-d * 2.0) * (0.25 + max(dot(n, l), 0.0) * 1.6) + vec3(0.0035, 0.005, 0.007) * k * exp(-d * 0.5);
+    col = vec3(0.05, 0.058, 0.066) * (0.3 + k) * near * exp(-d * 2.0) * (0.25 + max(dot(n, l), 0.0) * 1.6) + vec3(0.0065, 0.0095, 0.0125) * (0.25 + k * k * 1.3) * (0.35 + 0.65 * exp(-d * 0.28)) * (0.6 + 0.8 * max(dot(n, vec3(-0.45, 0.75, 0.48)), 0.0));
   } else {
+    // Plate, stiffeners and flange around every room; past them the bays between two decks: frames, stringers, pipes, braces.
     float wob = (b.g - 0.5) * 0.012, plate = smoothstep(0.125, 0.115, d + wob), lip = smoothstep(0.035, 0.0, d + wob), inner = smoothstep(0.155, 0.145, d) - plate;
-    float along = abs(g.x) > abs(g.y) ? w.y : w.x, rib = smoothstep(0.045, 0.03, abs(fract(along) - 0.5)) * step(0.13, d) * smoothstep(0.62, 0.6, d), flange = smoothstep(0.03, 0.02, abs(d - 0.6)) ;
-    float frame = max(smoothstep(0.482, 0.49, abs(fract(w.x * 0.25) - 0.5)), smoothstep(0.47, 0.485, abs(fract(w.y * 0.333) - 0.5))), hatch = smoothstep(0.35, 0.5, abs(fract((w.x + w.y) * 5.0) - 0.5) * 1.0);
-    vec2 cell = floor(w), f = fract(w) - 0.5; float r = fract(sin(dot(cell, vec2(12.7, 311.7))) * 4358.5), pipe = r > 0.9 ? smoothstep(0.2, 0.185, length(f)) : 0.0, bore = r > 0.9 ? smoothstep(0.15, 0.14, length(f)) : 0.0, deep = smoothstep(0.55, 0.8, d);
-    vec3 steel = uCut * (0.6 + 0.8 * a.r) * (0.8 + 0.4 * b.g);
-    vec3 glow = near * exp(-d * 2.6);
-    col = steel * plate * (glow * 0.55 + uAmbient) + steel * lip * near * 1.5 + steel * inner * glow * 0.05;
-    col += uCut * (rib * 0.35 + flange * 0.3 + (1.0 - plate) * 0.05 * (0.5 + hatch * 0.5)) * glow * (1.0 - plate);
-    col += vec3(0.0020, 0.0025, 0.0031) * (0.2 + frame * 0.5 + (pipe - bore) * 0.7 - bore * 0.35 + smoothstep(0.45, 0.6, big.r) * 0.5 + a.r * 0.35) * deep * mix(1.0, 0.25, smoothstep(1.5, 5.0, d)) * (1.0 - plate);
+    float along = abs(g.x) > abs(g.y) ? w.y : w.x, rib = smoothstep(0.045, 0.03, abs(fract(along) - 0.5)) * step(0.13, d) * smoothstep(0.62, 0.6, d), flange = smoothstep(0.03, 0.02, abs(d - 0.6));
+    vec3 steel = uCut * (0.6 + 0.8 * a.r) * (0.8 + 0.4 * b.g), glow = near * exp(-d * 2.2), far = (near * 0.10 * exp(-d * 0.55) + uAmbient) * uCut;
+    col = steel * plate * (glow * 0.60 + uAmbient * 1.3) + steel * lip * near * 1.4 + steel * inner * glow * 0.05;
+    col += uCut * (rib * 0.35 + flange * 0.3 + (1.0 - plate) * 0.05) * glow * (1.0 - plate);
+    if (uCheap < 0.5) {
+      vec2 bay = vec2(4.0, 3.0), id = floor(w / bay), f = w - (id + 0.5) * bay, h = abs(f); float r = fract(sin(dot(id, vec2(12.7, 311.7))) * 4358.5), r2 = fract(r * 57.31), s = 0.16 + 0.10 * a.r + 0.10 * smoothstep(1.4, -1.5, f.y);
+      // A round thing across the bay: k = distance from its middle over its radius. Lit from above.
+      #define ROUND(k, bright) { float q_ = (k); if (abs(q_) < 1.0) s = (bright) * (0.22 + 0.78 * pow(max(0.0, 1.0 - (q_ + 0.45) * (q_ + 0.45) * 0.75), 2.0)); else s *= mix(0.45, 1.0, smoothstep(1.0, 2.2, abs(q_))); }
+      if (r < 0.34) { float y = f.y - (r2 - 0.5) * 1.4; ROUND(y / 0.17, 0.62) float joint = abs(fract(w.x * 0.5) - 0.5) * 2.0; if (joint < 0.07) ROUND(y / 0.24, 0.8) ROUND((y - 0.42) / 0.09, 0.5) }
+      else if (r < 0.52) { float x = f.x - (r2 - 0.5) * 2.0; ROUND(x / 0.2, 0.55) ROUND((x - 0.45) / 0.07, 0.5) if (abs(fract(w.y) - 0.5) < 0.05) ROUND(x / 0.27, 0.75) }
+      else if (r < 0.70) { float e = abs(f.x * 0.6 + (r2 > 0.5 ? 1.0 : -1.0) * f.y * 0.8); if (e < 0.13) s = 0.42 + 0.25 * step(0.10, e); else s *= mix(0.6, 1.0, smoothstep(0.13, 0.4, e)); }
+      else if (r < 0.80) { vec2 q = h - vec2(1.15, 0.72); float e = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); if (e < 0.0) s = 0.30 + 0.22 * smoothstep(0.9, -0.9, f.y) + 0.25 * smoothstep(-0.06, 0.0, e); else s *= mix(0.5, 1.0, smoothstep(0.0, 0.35, e)); }
+      vec2 web = bay * 0.5 - h; float edge = min(web.x, web.y), hole = length(vec2(fract((web.x < web.y ? w.y : w.x) * 0.5) * 2.0 - 1.0, edge) / vec2(0.26, 0.17));
+      if (edge < 0.34) { s = edge < 0.04 ? 0.52 : 0.27 + 0.1 * b.g; if (hole < 1.0) s = 0.06 + 0.1 * hole; else if (hole < 1.18) s += 0.14; } else s *= mix(0.55, 1.0, smoothstep(0.34, 0.75, edge));
+      s = mix(s, s * 0.55, smoothstep(0.4, 0.75, big.r + 0.25 * a.b)); // damp and old rust
+      col += far * s * smoothstep(0.62, 0.75, d) * mix(1.0, 0.5, smoothstep(1.5, 7.0, d)) * 2.1;
+    } else col += far * (0.3 + 0.5 * a.r) * smoothstep(0.62, 0.75, d) * 1.6;
     col += vec3(0.014, 0.021, 0.028) * lip * (0.6 + 0.6 * a.r);  // a faint cool line, so ledges read even in the dark
   }
   if (info.g < 14.0) { vec3 q; float k = growth(w, vP.xy, info.g + d * 1.6, q); col = mix(col, col * 0.4, k) + q * exp(-d * 2.4) * 0.9; }
@@ -197,10 +207,11 @@ void main() {
 
 // All solid surfaces of the ship share these few programs and one set of uniforms.
 export function makeMaterials(shared, baker) {
+  // uBody: where the colony is and how brightly it burns. Its own kind answers.
   const own = {
     uGrunge: { value: baker.grunge }, uPrint: { value: null }, uInfo: { value: null }, uLevelSize: { value: new THREE.Vector2(1, 1) }, uNests: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
     uLowA: { value: null }, uLowN: { value: null }, uHighA: { value: null }, uHighN: { value: null }, uLow: { value: new THREE.Vector3() }, uHigh: { value: new THREE.Vector3() }, uCap: { value: new THREE.Vector3() },
-    uDado: { value: 0 }, uRust: { value: 0.5 }, uWet: { value: 0.5 }, uRock: { value: false }, uCut: { value: new THREE.Vector3(0.1, 0.11, 0.115) }, uLamps: { value: null }, uFlash: { value: 0 }, uOutside: { value: new THREE.Vector3() },
+    uDado: { value: 0 }, uRust: { value: 0.5 }, uWet: { value: 0.5 }, uRock: { value: false }, uRockFrom: { value: 1e4 }, uCut: { value: new THREE.Vector3(0.1, 0.11, 0.115) }, uBody: { value: new THREE.Vector4() }, uLamps: { value: null }, uFlash: { value: 0 }, uOutside: { value: new THREE.Vector3() },
   };
   const uniforms = { ...shared.uniforms, ...own }, white = { value: new THREE.Vector3(1, 1, 1) };
   const make = (vertexShader, fragmentShader, more = {}) => new THREE.ShaderMaterial({ uniforms: { ...uniforms, uGlow: white }, vertexShader, fragmentShader, side: THREE.DoubleSide, ...more });
@@ -213,7 +224,7 @@ export function makeMaterials(shared, baker) {
     setTheme(t, wet) {
       const lo = baker.panel(t.low.wall, shared.quality ? 1024 : 512), hi = baker.panel(t.high.wall, shared.quality ? 1024 : 512);
       own.uLowA.value = lo.a; own.uLowN.value = lo.n; own.uHighA.value = hi.a; own.uHighN.value = hi.n; own.uLow.value.set(...t.low.color); own.uHigh.value.set(...t.high.color); own.uCap.value.set(...t.cap);
-      own.uDado.value = t.dado; own.uRust.value = t.rust; own.uWet.value = wet; own.uRock.value = !!t.rock; own.uFlash.value = 0; own.uOutside.value.set(...(t.outside === 'deep' ? [0.012, 0.07, 0.085] : [0.035, 0.055, 0.08]));
+      own.uDado.value = t.dado; own.uRust.value = t.rust; own.uWet.value = wet; own.uRock.value = !!t.rock; own.uCut.value.set(...t.side.map((v, i) => [0.075, 0.085, 0.092][i] + v * 0.28)); own.uFlash.value = 0; own.uOutside.value.set(...(t.outside === 'deep' ? [0.012, 0.07, 0.085] : [0.035, 0.055, 0.08]));
     },
   };
 }

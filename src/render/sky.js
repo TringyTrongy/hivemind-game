@@ -32,7 +32,7 @@ vec3 deep(vec2 p) {
   float y = p.y - uHorizon; vec2 w = p + uView.xy * 0.01;
   float rays = 0.0; for (int i = 0; i < 3; i++) { float k = float(i); rays += pow(vnoise(vec2((p.x + 0.35 * sin(k * 2.0)) / (1.7 - y) * (5.0 + k * 5.0) + uTime * 0.05 * (k - 1.0), k * 7.0 + uTime * 0.07)), 3.0); }
   float low = smoothstep(-0.9, 0.7, y); vec3 c = mix(vec3(0.004, 0.008, 0.014), vec3(0.012, 0.085, 0.12), low * low); c += vec3(0.02, 0.22, 0.30) * rays * low * low * 0.55; c += vec3(0.10, 0.05, 0.22) * smoothstep(0.2, 0.9, y) * fbm(w * 3.0 + uTime * 0.03) * 0.8;
-  for (int i = 0; i < 3; i++) { float s = 7.0 + float(i) * 6.0; vec2 q = (p + uView.xy * 0.008 * (3.0 - float(i))) * s + vec2(uTime * 0.03, -uTime * 0.05 * float(i + 1)), id = floor(q); float h = hash2(id + float(i) * 17.0), k = smoothstep(0.10, 0.0, length(fract(q) - 0.5 - 0.3 * vec2(h - 0.5, hash2(id) - 0.5))); c += vec3(0.25, 0.75, 0.95) * k * step(0.84, h) * (0.35 + 0.65 * sin(uTime * (0.6 + h) + h * 40.0)) * (0.10 + low * 0.5); }
+  for (int i = 0; i < 3; i++) { float s = 7.0 + float(i) * 6.0; vec2 q = (p + uView.xy * 0.008 * (3.0 - float(i))) * s + vec2(uTime * 0.03, -uTime * 0.05 * float(i + 1)), id = floor(q); float h = hash2(id + float(i) * 17.0), k = smoothstep(0.05, 0.0, length(fract(q) - 0.5 - 0.3 * vec2(h - 0.5, hash2(id) - 0.5))); c += vec3(0.25, 0.75, 0.95) * k * step(0.84, h) * (0.35 + 0.65 * sin(uTime * (0.6 + h) + h * 40.0)) * (0.10 + low * 0.5); }
   return c;
 }
 void main() {

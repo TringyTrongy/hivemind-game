@@ -58,14 +58,14 @@ export function buildHull(sim, theme, kit, rng) {
 
 // Floors, ceilings and side walls: the faces of solid tiles that look into a room, from the back wall to the cut.
 function sides(g, theme, kit, wetFloors, rock) {
-  const F = { tread: S.TREAD, wood: S.WOOD, smooth: S.PAINT, rock: S.ROCK }[theme.floorKind] ?? S.TREAD, W = rock ? S.ROCK : S.PAINT;
+  const F = { tread: S.TREAD, wood: S.WOOD, smooth: S.PAINT, rock: S.ROCK }[theme.floorKind] ?? S.TREAD, W = (r) => (rock || r > (theme.seabed || 1e4) ? S.ROCK : S.PAINT);
   const open = (c, r) => !g.solid(c, r) && g.at(c, r) !== TILE.NARROW, zb = (c, r) => (g.backAt(c, r) === BACK.DUCT ? 1 : 0), steps = (a, b, fn) => { for (let x = a; x < b; x += 8) fn(x, Math.min(b, x + 8)); };
   for (const duct of [0, 1]) {
     const back = duct ? DEPTH.DUCT : DEPTH.ROOM, d = DEPTH.CUT - back, tin = [0.15, 0.16, 0.16];
     const near = (c, r) => open(c, r) && zb(c, r) === duct;
-    runs(g.w, g.h, (c, r) => near(c, r) && g.solid(c, r + 1), (a, b, r) => steps(a, b, (x, X) => { kit.use(x, r).paint(duct ? tin : theme.floor, duct ? S.STEEL : F, duct ? 0.4 : 0.55, 0, 0.3).face([[x, r + 1, back], [X, r + 1, back], [X, r + 1, DEPTH.CUT], [x, r + 1, DEPTH.CUT]], [0, -1, 0], X - x + 9, d, [4.5, 0, 4.5 + X - x, 0, 4.5 + X - x, d, 4.5, d]); if (!duct) wetFloors.push([x, X, r + 1]); }));
-    runs(g.w, g.h, (c, r) => near(c, r) && g.solid(c, r - 1), (a, b, r) => steps(a, b, (x, X) => kit.use(x, r).paint(duct ? tin : theme.side.map((v) => v * 0.7), duct ? S.STEEL : W, 0.3, 0, 0.7).face([[x, r, back], [X, r, back], [X, r, DEPTH.CUT], [x, r, DEPTH.CUT]], [0, 1, 0], X - x + 9, d, [4.5, 0, 4.5 + X - x, 0, 4.5 + X - x, d, 4.5, d])));
-    for (const s of [-1, 1]) runs(g.h, g.w, (r, c) => near(c, r) && g.solid(c + s, r), (a, b, c) => { const x = s > 0 ? c + 1 : c; kit.use(c, a).paint(duct ? tin : theme.side, duct ? S.STEEL : W, 0.4, 0, 0.1).face([[x, a, back], [x, a, DEPTH.CUT], [x, b, DEPTH.CUT], [x, b, back]], [-s, 0, 0], d, b - a + 9, [0, 4.5, d, 4.5, d, 4.5 + b - a, 0, 4.5 + b - a]); });
+    runs(g.w, g.h, (c, r) => near(c, r) && g.solid(c, r + 1), (a, b, r) => steps(a, b, (x, X) => { kit.use(x, r).paint(duct ? tin : theme.floor, duct ? S.STEEL : W(r) === S.ROCK ? S.ROCK : F, duct ? 0.4 : 0.55, 0, 0.3).face([[x, r + 1, back], [X, r + 1, back], [X, r + 1, DEPTH.CUT], [x, r + 1, DEPTH.CUT]], [0, -1, 0], X - x + 9, d, [4.5, 0, 4.5 + X - x, 0, 4.5 + X - x, d, 4.5, d]); if (!duct) wetFloors.push([x, X, r + 1]); }));
+    runs(g.w, g.h, (c, r) => near(c, r) && g.solid(c, r - 1), (a, b, r) => steps(a, b, (x, X) => kit.use(x, r).paint(duct ? tin : theme.side.map((v) => v * 0.7), duct ? S.STEEL : W(r), 0.3, 0, 0.7).face([[x, r, back], [X, r, back], [X, r, DEPTH.CUT], [x, r, DEPTH.CUT]], [0, 1, 0], X - x + 9, d, [4.5, 0, 4.5 + X - x, 0, 4.5 + X - x, d, 4.5, d])));
+    for (const s of [-1, 1]) runs(g.h, g.w, (r, c) => near(c, r) && g.solid(c + s, r), (a, b, c) => { const x = s > 0 ? c + 1 : c; kit.use(c, a).paint(duct ? tin : theme.side, duct ? S.STEEL : W(a), 0.4, 0, 0.1).face([[x, a, back], [x, a, DEPTH.CUT], [x, b, DEPTH.CUT], [x, b, back]], [-s, 0, 0], d, b - a + 9, [0, 4.5, d, 4.5, d, 4.5 + b - a, 0, 4.5 + b - a]); });
   }
   // Where a shallow duct meets a deep room, close the step with its sheet-metal edge and a collar.
   const collar = (c, r, x, y, w, h, n) => { kit.use(c, r).paint([0.2, 0.21, 0.2], S.STEEL, 0.5).face(n[0] ? [[x, y, DEPTH.ROOM], [x, y, DEPTH.DUCT], [x, y + 1, DEPTH.DUCT], [x, y + 1, DEPTH.ROOM]] : [[x, y, DEPTH.ROOM], [x + 1, y, DEPTH.ROOM], [x + 1, y, DEPTH.DUCT], [x, y, DEPTH.DUCT]], n, 9, 9); kit.paint(theme.trim, S.PAINT, 0.4).box(w ? x : x - 0.05, h ? y : y - 0.05, w || 0.1, h || 0.1, DEPTH.DUCT - 0.12, DEPTH.DUCT + 0.05); };

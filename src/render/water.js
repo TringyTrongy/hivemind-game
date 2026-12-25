@@ -16,7 +16,7 @@ export class Water {
     this.group = new THREE.Group(); this.sim = sim; this.data = new Uint16Array(COLS * POOLS); this.shared = shared;
     this.tex = new THREE.DataTexture(this.data, COLS, POOLS, THREE.RedFormat, THREE.HalfFloatType); this.tex.minFilter = this.tex.magFilter = THREE.LinearFilter; this.tex.needsUpdate = true;
     this.pools = sim.waters.slice(0, POOLS).map((w) => ({ h: new Float32Array(COLS), v: new Float32Array(COLS), seen: new Map() }));
-    const u = shared.uniforms; u.uPools ||= { value: Array.from({ length: POOLS }, () => new THREE.Vector4()) }; u.uPoolCount ||= { value: 0 }; u.uWaves ||= { value: null };
+    const u = shared.uniforms; u.uPools ||= { value: Array.from({ length: POOLS }, () => new THREE.Vector4()) }; u.uPoolCount ||= { value: 0 }; u.uWaves ||= { value: null }; u.uChurn ||= { value: new Float32Array(POOLS) }; u.uChurn.value.fill(0);
     u.uWaves.value = this.tex; u.uPoolCount.value = this.pools.length;
     sim.waters.slice(0, POOLS).forEach((w, i) => {
       const n = Math.min(480, Math.ceil((w.x1 - w.x0) * 3)), g = new THREE.PlaneGeometry(1, 1, n, 1);
@@ -24,7 +24,7 @@ export class Water {
         uniforms: { ...mats.uniforms, ...u, uIndex: { value: i } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
         vertexShader: POOL_GLSL + RIPPLE + /* glsl */ `uniform int uIndex; uniform float uTime; varying vec3 vP; varying float vSlope;
         void main() { vec4 q = uPools[uIndex]; float x = mix(q.x, q.z, uv.x), z = mix(-2.6, 0.885, 1.0 - uv.y), y = waveAt(uIndex, x) + ripple(x, z, uTime); vSlope = (waveAt(uIndex, x + 0.1) + ripple(x + 0.1, z, uTime) - y) * 10.0; vP = vec3(x, -q.y + y, z); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.0); }`,
-        fragmentShader: LIGHT_GLSL + SCENE_GLSL + NOISE_GLSL + /* glsl */ `uniform float uTime; uniform mat4 projectionMatrix; varying vec3 vP; varying float vSlope;
+        fragmentShader: LIGHT_GLSL + SCENE_GLSL + NOISE_GLSL + /* glsl */ `uniform float uTime, uChurn[${POOLS}]; uniform int uIndex; uniform mat4 projectionMatrix; varying vec3 vP; varying float vSlope;
         void main() {
           vec2 w = vec2(vP.x, -vP.y); vec3 v = normalize(cameraPosition - vP); float a = vnoise(vP.xz * vec2(2.2, 3.4) + vec2(uTime * 0.5, uTime * 0.2)), b = vnoise(vP.xz * vec2(5.0, 9.0) - uTime * 0.7);
           vec3 n = normalize(vec3(-vSlope * 0.6 + (a - 0.5) * 0.35, 1.0, (b - 0.5) * 0.3)); float above = step(0.0, v.y); if (above < 0.5) n = -n;
@@ -33,7 +33,8 @@ export class Water {
           vec3 l = texture2D(uLightColor, lightUv(w - vec2(0.0, 0.35 * (above * 2.0 - 1.0)))).rgb, d = texture2D(uLightDir, lightUv(w - vec2(0.0, 0.35))).rgb; vec3 h = normalize(normalize(d + vec3(0.0, 0.0, 1e-3)) + v);
           float glint = pow(max(dot(n, h), 0.0), 60.0) * 2.2 + pow(max(dot(n, h), 0.0), 9.0) * 0.12;
           vec3 c = sceneAt(uv) * f * 1.1 + l * glint + (l + uAmbient * 2.0) * vec3(0.012, 0.05, 0.055);
-          float alpha = mix(0.72, 0.5, above) + 0.2 * f; gl_FragColor = vec4(c, alpha);
+          float wild = uChurn[uIndex], froth = wild > 0.01 ? smoothstep(0.75 - 0.4 * wild, 1.0, a * 0.55 + b * 0.45 + 0.25 * vnoise(vP.xz * vec2(11.0, 15.0) + uTime * 3.0)) * wild : 0.0; c = mix(c, (l * 0.8 + 0.03) * vec3(0.85, 1.0, 1.0), froth);
+          float alpha = mix(0.72, 0.5, above) + 0.2 * f + froth * 0.4; gl_FragColor = vec4(c, alpha);
         }`,
       }));
       m.frustumCulled = false; m.renderOrder = 1; this.group.add(m);
@@ -43,6 +44,11 @@ export class Water {
   push(i, x, power, wide = 3) {
     const w = this.sim.waters[i], p = this.pools[i], k = (x - w.x0) / (w.x1 - w.x0) * COLS, r = Math.max(1.2, wide * COLS / (w.x1 - w.x0) * 0.35);
     for (let c = Math.max(0, Math.floor(k - r * 2)); c <= Math.min(COLS - 1, k + r * 2); c++) p.v[c] += power * Math.exp(-(((c - k) / r) ** 2));
+  }
+
+  boil(i, w, churn, view) {
+    const half = view.w / view.scale / 2, a = Math.max(w.x0, view.x - half), b = Math.min(w.x1, view.x + half); if (b <= a) return;
+    for (let n = 0; n < 5; n++) { const x = a + Math.random() * (b - a); this.push(i, x, (Math.random() - 0.5) * 3.2 * churn, 1.5 + Math.random() * 2); if (this.fx && Math.random() < churn * 0.5) { this.fx.drops(x, w.level, 2, 4); if (Math.random() < 0.3) this.fx.smoke(x, w.level - 0.1, 1, 0.8, 0.5, [0.72, 0.84, 0.86], 0.18, 0.8, { grav: -0.5 }); } }
   }
 
   // Bodies that cross the surface push it; so do splash events.
@@ -62,7 +68,9 @@ export class Water {
     this.touch(events);
     const steps = Math.min(3, Math.max(1, Math.round(dt * 60))), u = this.shared.uniforms, half = THREE.DataUtils.toHalfFloat;
     this.pools.forEach((p, i) => {
-      const w = sim.waters[i], { h, v } = p, dx = (w.x1 - w.x0) / COLS, k = Math.min(0.24, 0.0016 / (dx * dx) * 2 + 0.02);
+      const w = sim.waters[i], rate = dt > 0 && p.level !== undefined ? Math.min(1, Math.abs(w.level - p.level) / dt * 1.6) : 0; p.level = w.level; p.churn = (p.churn || 0) + ((rate > 0.05 ? rate : 0) - (p.churn || 0)) * Math.min(1, dt * 2.5); u.uChurn.value[i] = p.churn;
+      if (p.churn > 0.03) this.boil(i, w, p.churn, view); // water on the move is never flat
+      const { h, v } = p, dx = (w.x1 - w.x0) / COLS, k = Math.min(0.24, 0.0016 / (dx * dx) * 2 + 0.02);
       for (let s = 0; s < steps; s++) { for (let c = 0; c < COLS; c++) { const l = h[Math.max(0, c - 1)], r = h[Math.min(COLS - 1, c + 1)]; v[c] = (v[c] + (l + r - 2 * h[c]) * k * 60 - h[c] * 0.5) * 0.975; } for (let c = 0; c < COLS; c++) h[c] = Math.max(-0.6, Math.min(0.6, h[c] + v[c] / 60)); }
       for (let c = 0; c < COLS; c++) this.data[i * COLS + c] = half(h[c]);
       u.uPools.value[i].set(w.x0, w.level, w.x1, w.y1); this.group.children[i].visible = Math.abs(w.level - view.y) < view.h / view.scale / 2 + 2 && w.level < w.y1 - 0.02;

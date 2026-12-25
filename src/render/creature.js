@@ -21,7 +21,7 @@ const rnd = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s
 export class CreatureView {
   constructor(shared) {
     this.shared = shared;
-    this.under = new Ribbons(shared, 176, 30); this.front = new Ribbons(shared, 88, 24);
+    this.under = new Ribbons(shared, 176, 30); this.front = new Ribbons(shared, 120, 24);
     const lobes = Array.from({ length: MAX_LOBES }, () => new THREE.Vector4()), cords = Array.from({ length: MAX_LOBES }, () => new THREE.Vector4());
     this.u = {
       uLobe: { value: lobes }, uCord: { value: cords }, uLobes: { value: 0 }, uLights: { value: 0 }, uBox: { value: new THREE.Vector4() },
@@ -37,7 +37,7 @@ export class CreatureView {
 
   reset() {
     this.arms = []; this.hairs = []; this.lights = []; this.threads = new Map(); this.grabRope = new Rope(ROPE);
-    this.lead = { x: 1, y: 0 }; this.left = 0; this.t = 0; this.dying = 0; this.ghosts = null; this.glow = 0; this.engulf = 0;
+    this.lead = { x: 1, y: 0 }; this.left = 0; this.t = 0; this.dying = 0; this.ghosts = null; this.glow = 0; this.engulf = 0; this.veils = []; this.veil = 0; this.nerves = [];
   }
   setLevel(sim) { this.reset(); this.sim = sim; }
 
@@ -49,10 +49,13 @@ export class CreatureView {
     this.dying = cr.alive === false ? Math.min(1, this.dying + dt / 1.5) : 0;
     this.attend(sim, cr, dt);
     this.nodes = this.bodyNodes(cr, dt);
+    // Out in the open sea, with nothing left to hide from, it unfolds.
+    this.veil += ((sim.flags?.under && cr.alive ? 1 : 0) - this.veil) * damp(0.7, dt);
+    for (const e of events) if (e.type === 'thread_in') this.nerves.push({ x: e.x, y: e.y, t: 0, seed: rnd(sim.t), big: !this.known }), this.known = true;
     this.placeLights(cr, dt);
     let steps = 0; while (this.left >= STEP && steps++ < 4) { this.left -= STEP; this.stepRopes(sim, cr); }
     this.under.begin(); this.front.begin();
-    this.drawArms(sim, cr); this.drawHairs(cr); this.drawThreads(sim, cr); this.drawGrab(sim, cr);
+    this.drawArms(sim, cr); this.drawHairs(cr); this.drawThreads(sim, cr); this.drawGrab(sim, cr); this.drawNerves(dt); this.drawVeils(cr);
     this.under.end(); this.front.end();
     this.fillBody(sim, cr, view);
     this.castLight(cr);
@@ -87,7 +90,7 @@ export class CreatureView {
       l.x += (tx - l.x) * k; l.y += (ty - l.y) * k; if (Math.hypot(tx - l.x, ty - l.y) > 1.5) { l.x = tx; l.y = ty; }
       l.on = Math.min(1, l.on + dt * 2.5); l.flare = Math.max(0, l.flare - dt * 0.9);
       const beat = Math.sin(this.t * (0.9 + src.seed * 0.7) + src.seed * 40);
-      l.power = l.on * (0.72 + 0.28 * beat * Math.abs(beat)) + l.flare * 2.2;
+      l.power = (l.on * (0.72 + 0.28 * beat * Math.abs(beat)) + l.flare * 2.2) * (1 + 0.7 * this.veil);
     }
   }
 
@@ -107,6 +110,7 @@ export class CreatureView {
       arm.rope.step(root.x, root.y, td.x, td.y, held, held ? d * (1.13 - 0.11 * load) + 0.05 : slackLen, wet ? 0 : -cr.vx * 0.4, down, keep, t, 16, arm.seed, 6);
     }
     this.stepHairs(cr, t, wet);
+    this.stepVeils(cr, t);
     if (cr.grab) {
       const g = cr.grab, r = nodes[0], d = Math.hypot(g.x - r.x, g.y - r.y);
       this.grabRope.step(r.x, r.y, g.x, g.y, true, d * 1.05 + 0.1, 0, 8, 0.94, t, 30, 0.4, 7);
@@ -126,6 +130,33 @@ export class CreatureView {
       dx += this.lead.x * 0.35; dy += this.lead.y * 0.35;
       const x0 = n.x + dx * n.r * 0.55, y0 = n.y + dy * n.r * 0.55, len = (h.long ? 1.0 : 0.42 + 0.35 * h.seed) * (wet ? 1.7 : 1) * (0.8 + cr.mass * 0.03);
       h.rope.step(x0, y0, 0, 0, false, len, dx * 42, dy * 42 + (wet ? 0 : 7), wet ? 0.86 : 0.89, t, 34, h.seed, 2);
+    }
+  }
+
+  // Long gossamer trains, a body length and more, that only the open sea has room for.
+  stepVeils(cr, t) {
+    const want = this.veil > 0.02 ? [3, 5, 8, 10][this.shared.quality ?? 2] : 0; if (!want) { this.veils.length = 0; return; }
+    while (this.veils.length < want) this.veils.push({ rope: new Rope(ROPE), seed: rnd(this.veils.length + 40) });
+    this.veils.forEach((v, i) => { const n = this.nodes[(i * 5 + 2) % this.nodes.length], a = v.seed * TAU; v.rope.step(n.x, n.y, 0, 0, false, (4 + 5 * v.seed) * this.veil, Math.cos(a) * 5 - cr.vx * 1.5, Math.sin(a) * 4 - 7 - cr.vy * 1.5, 0.93, t, 26, v.seed, 4); });
+  }
+  drawVeils(cr) {
+    this.veils.forEach((v, i) => {
+      const rgb = this.lights.length ? this.lights[i % this.lights.length].rgb : FLESH_CORE, R = this.under, o = R.add(ROPE, RIBBON.HAIR, v.seed, 0.9 * this.veil, 0.8 * this.veil, VEIL, rgb); if (o < 0 || v.rope.fresh) return;
+      for (let k = 0; k < ROPE; k++) { const s = k / (ROPE - 1), j = o + k * 4; R.data[j] = ease(v.rope.p, k, ROPE); R.data[j + 1] = easeY(v.rope.p, k, ROPE); R.data[j + 2] = 0.05; R.data[j + 3] = (0.05 + 0.17 * Math.sin(Math.min(1, s * 1.5) * 2.4)) * (1 - 0.8 * s) * (0.8 + 0.4 * Math.sin(this.t * 1.7 + s * 9 + i)); }
+    });
+  }
+
+  // The moment a mind opens: light runs out from the skull along paths that were not there before.
+  drawNerves(dt) {
+    this.nerves = this.nerves.filter((n) => (n.t += dt) < (n.big ? 1.9 : 0.9));
+    for (const n of this.nerves) {
+      const life = n.big ? 1.9 : 0.9, k = n.t / life, count = n.big ? 16 : 8, size = (n.big ? 3.4 : 1.4) * (1 - Math.exp(-n.t * 5)), fade = Math.min(1, n.t * 20) * (1 - k) ** 1.5;
+      for (let i = 0; i < count; i++) {
+        const o = this.front.add(9, RIBBON.THREAD, rnd(i + n.seed * 50), 1.2, fade, VIOLET, WHITE); if (o < 0) return;
+        let a = (i / count) * TAU + rnd(i + n.seed * 9) * 0.5, x = n.x, y = n.y; const len = size * (0.55 + 0.6 * rnd(i * 3.1 + n.seed)) / 8;
+        for (let j = 0; j < 9; j++) { const d = this.front.data, q = o + j * 4; d[q] = x; d[q + 1] = y; d[q + 2] = 0.8; d[q + 3] = 0.10 * (1 - j / 10); a += (rnd(i * 17 + j * 3.7 + n.seed * 31) - 0.5) * 1.5; x += Math.cos(a) * len; y += Math.sin(a) * len; }
+      }
+      this.shared.addLight({ x: n.x, y: n.y, color: VIOLET, r: n.big ? 9 : 5, intensity: 0.7 * fade });
     }
   }
 
@@ -175,6 +206,10 @@ export class CreatureView {
       th.live = true; th.x0 = n.x; th.y0 = n.y; th.x1 = lerp(n.x, hx, k); th.y1 = lerp(n.y, hy, k);
       const o = this.front.add(ROPE, RIBBON.THREAD, th.seed, k < 1 ? 1.2 : 0.4, alpha, VIOLET, WHITE); if (o < 0) return;
       const p = th.rope.p, d = this.front.data; for (let i = 0; i < ROPE; i++) { d[o + i * 4] = ease(p, i, ROPE); d[o + i * 4 + 1] = easeY(p, i, ROPE); d[o + i * 4 + 2] = 0.8; d[o + i * 4 + 3] = 0.11 + (k < 1 ? 0.05 : 0); }
+      if (k < 1) for (const s of [-1, 1]) { // two more wind round it while it feels its way
+        const q = this.front.add(ROPE, RIBBON.THREAD, th.seed + s * 0.2, 0.6, alpha * 0.6, VIOLET, WHITE); if (q < 0) break; const nx = th.y0 - th.y1, ny = th.x1 - th.x0, l = Math.hypot(nx, ny) || 1;
+        for (let i = 0; i < ROPE; i++) { const f = i / (ROPE - 1), w = Math.sin(f * 15 - this.t * 11) * s * 0.24 * Math.sin(f * Math.PI); d[q + i * 4] = p[i * 2] + (nx / l) * w; d[q + i * 4 + 1] = p[i * 2 + 1] + (ny / l) * w; d[q + i * 4 + 2] = 0.8; d[q + i * 4 + 3] = 0.06; }
+      }
       if (k < 1) this.shared.addLight({ x: p[ROPE * 2 - 2], y: p[ROPE * 2 - 1], color: VIOLET, r: 2.2, intensity: 0.7 });
     };
     if (cr.thread) { const h = sim.byId(cr.thread.id); if (h) add(h, clamp(cr.thread.k * 1.5, 0.02, 0.999), 1); }
@@ -194,7 +229,7 @@ export class CreatureView {
   }
 
   fillBody(sim, cr, view) {
-    const nodes = this.nodes, u = this.u, lobes = u.uLobe.value, cords = u.uCord.value, t = this.t, big = 1 + 0.02 * cr.mass;
+    const nodes = this.nodes, u = this.u, lobes = u.uLobe.value, cords = u.uCord.value, t = this.t, big = 1 + 0.02 * cr.mass + 0.4 * this.veil;
     let c = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
     const put = (x, y, r, seed, px = 0, py = 0, cord = 0) => { if (c >= MAX_LOBES) return; lobes[c].set(x, y, r, seed); cords[c].set(px, py, cord, seed); c++; x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); };
     const swell = this.engulf = lerp(this.engulf, cr.eating ? Math.sin(clamp(cr.eating.k, 0, 1) * Math.PI) : 0, 0.3);
@@ -226,7 +261,7 @@ export class CreatureView {
     for (let g = 0; g < groups; g++) {
       let x = 0, y = 0, w = 0; const c = [0, 0, 0];
       for (let i = g; i < this.lights.length; i += groups) { const l = this.lights[i], p = (l.power || 0) * lit; x += l.x * p; y += l.y * p; w += p; for (let k = 0; k < 3; k++) c[k] += l.rgb[k] * p; }
-      if (w > 0.03) this.shared.addLight({ x: x / w, y: y / w, color: [c[0] / w, c[1] / w, c[2] / w], r: 3.4 + 0.12 * cr.mass, intensity: 0.24 * w ** 0.7 });
+      if (w > 0.03) this.shared.addLight({ x: x / w, y: y / w, color: [c[0] / w, c[1] / w, c[2] / w], r: 3.4 + 0.12 * cr.mass + 6 * this.veil, intensity: 0.24 * w ** 0.7 * (1 + this.veil) });
     }
   }
 

@@ -193,7 +193,7 @@ wreck: ['floor', 5, 2.5, -2.55, (k, w, h, o) => { // half a hull: torn plating o
 colony: ['hang', 8, 6, -9, (k, w, h, o) => { // bells upon bells, lit from inside, trailing threads down out of sight
     each(Math.min(46, Math.round(w * 2)), (i) => {
       const u = ((i * 0.618) % 1), x = (u - 0.5) * w, y = h * (0.12 + 0.42 * o.rng() + 0.18 * Math.abs(u - 0.5)), r = Math.min(w * 0.13, 0.35 + 1.5 * o.rng() * o.rng() + h * 0.02), z = (o.rng() - 0.6) * 5, hue = o.rng(), c = hue < 0.62 ? [0.08, 0.5, 0.72] : [0.3, 0.18, 0.75];
-      k.paint(c, S.FLESH, 0.9, 0.16 + 0.16 * o.rng(), o.rng()).ball(x, y, z, r, r * (0.7 + 0.4 * o.rng()), r, false, 18); k.paint([0.6, 0.95, 1], S.GLOW, 0.5, 0.35 + 0.4 * o.rng()).ball(x, y + r * 0.1, z + r * 0.75, 0.05 + r * 0.05, 0.05 + r * 0.05, 0.05, false, 7);
+      k.paint(c, S.FLESH, 0.9, 0.16 + 0.16 * o.rng(), o.rng()).ball(x, y, z, r, r * (0.7 + 0.4 * o.rng()), r, false, Math.min(44, Math.round(16 + r * 16))); k.paint([0.6, 0.95, 1], S.GLOW, 0.5, 0.35 + 0.4 * o.rng()).ball(x, y + r * 0.1, z + r * 0.75, 0.05 + r * 0.05, 0.05 + r * 0.05, 0.05, false, 7);
       each(2, (j) => { let p = [x + (j - 0.5) * r * 0.8, y + r * 0.6, z]; const n = 13, len = h * (0.35 + 0.6 * o.rng()), q = o.rng() * 6, f = 0.5 + o.rng(); k.paint(c, S.FLESH, 0.9, 0.2); for (let m = 1; m <= n; m++) { const t = m / n, e = [x + (j - 0.5) * r * 0.8 + Math.sin(q + t * 5 * f) * 0.35 * (0.4 + t), y + r * 0.6 + t * len, z]; k.rod(p, e, 0.05 * (1.15 - t), 5); p = e; if (m % 4 === 0) k.ball(e[0], e[1], z, 0.085, 0.085, 0.085, false, 6); } });
     });
     for (let x = -w / 2 + 2; x < w / 2; x += 6) o.light(x, h * 0.4, [0.22, 0.7, 1], 9, 0.55);

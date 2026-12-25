@@ -3,6 +3,7 @@ import { LightField } from './light.js';
 import { World } from './world.js';
 import { Post } from './post.js';
 import { Reveal } from './reveal.js';
+import { Moments } from './moments.js';
 
 const FOV = 28 * Math.PI / 180, TAN = Math.tan(FOV / 2);
 // Pixel budget of the picture by quality: device pixel ratio cap and most pixels drawn.
@@ -16,7 +17,7 @@ export class Renderer {
     if (!canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })) {
       throw Object.assign(new Error('This game needs WebGL 2. Please update the browser or turn on hardware acceleration.'), { code: 'no-webgl2' });
     }
-    this.canvas = canvas; this.opts = { shake: 1, flash: true, ...opts };
+    this.canvas = canvas; this.opts = { shake: 1, flash: true, brightness: 1, ...opts };
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
     this.gl.autoClear = false; this.gl.outputColorSpace = THREE.LinearSRGBColorSpace; this.gl.toneMapping = THREE.NoToneMapping; this.gl.info.autoReset = false;
     this.camera = new THREE.PerspectiveCamera(28, 1, 1, 200);
@@ -26,9 +27,9 @@ export class Renderer {
     this.off = new Set((query.get('off') || '').split(',')); // passes switched off, for measuring
     this.light = new LightField(this.gl, this.shared);
     this.world = new World(this.shared, this.gl);
-    this.post = new Post(this.gl, this.shared, this.world.mats); this.reveal = new Reveal(this.shared);
+    this.post = new Post(this.gl, this.shared, this.world.mats); this.reveal = new Reveal(this.shared); this.moments = new Moments(this.shared);
     this.opaque = new THREE.Scene(); this.over = new THREE.Scene();
-    this.opaque.add(this.world.opaque); this.over.add(this.world.over, this.reveal.mesh);
+    this.opaque.add(this.world.opaque); this.over.add(this.world.over, this.moments.group, this.reveal.mesh);
     this.copy = this.makeCopy();
     this.loadActors();
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; });
@@ -41,7 +42,7 @@ export class Renderer {
     return {
       uniforms: {
         uLightColor: { value: null }, uLightDir: { value: null }, uLightRect: v4(), uAmbient: { value: new THREE.Vector3(0.012, 0.018, 0.026) }, uTime: { value: 0 },
-        uScene: { value: null }, uDepth: { value: null }, uResolution: { value: new THREE.Vector2(1, 1) }, uNearFar: { value: new THREE.Vector2(1, 200) },
+        uScene: { value: null }, uDepth: { value: null }, uResolution: { value: new THREE.Vector2(1, 1) }, uNearFar: { value: new THREE.Vector2(1, 200) }, uCheap: { value: 0 }, // 1 at quality 0: shaders leave out what a phone can do without
         uView: v4(), // camera x, y (world, y down), visible width and height at z = 0
       },
       quality: this.quality, opts: this.opts,
@@ -53,7 +54,7 @@ export class Renderer {
   async loadActors() {
     try {
       const { Actors } = await import('./actors.js');
-      this.actors = new Actors(this.shared); this.opaque.add(this.actors.opaque); this.over.add(this.actors.over);
+      this.actors = new Actors(this.shared); this.opaque.add(this.actors.opaque); this.over.add(this.actors.over); this.moments.fx = this.world.fx = this.actors.fx;
       if (this.sim) this.actors.setLevel(this.sim);
     } catch (e) { console.info('no actors yet:', e.message); }
   }
@@ -62,12 +63,12 @@ export class Renderer {
     this.sim = sim;
     const a = sim.level.ambient || [0.012, 0.018, 0.026];
     // Levels give the light that is there with every lamp out; never less than what it takes to see a wall.
-    this.shared.uniforms.uAmbient.value.set(0.010 + a[0] * 1.6, 0.014 + a[1] * 1.6, 0.019 + a[2] * 1.6);
-    this.light.setLevel(sim); this.world.setLevel(sim); this.actors?.setLevel(sim); this.post.setLevel(sim);
+    this.shared.uniforms.uAmbient.value.set(0.016 + a[0] * 1.9, 0.021 + a[1] * 1.9, 0.028 + a[2] * 1.9);
+    this.light.setLevel(sim); this.world.setLevel(sim); this.actors?.setLevel(sim); this.post.setLevel(sim); this.moments.setLevel(sim);
   }
 
   setQuality(q) { this.auto.on = false; this.applyQuality(q); }
-  applyQuality(q) { this.quality = this.shared.quality = Math.max(0, Math.min(3, q | 0)); this.resize(); }
+  applyQuality(q) { this.quality = this.shared.quality = Math.max(0, Math.min(3, q | 0)); this.shared.uniforms.uCheap.value = this.quality ? 0 : 1; this.resize(); }
 
   resize() {
     const w = this.canvas.clientWidth || 1, h = this.canvas.clientHeight || 1, q = LEVELS[this.quality];
@@ -106,7 +107,7 @@ export class Renderer {
     cam.near = Math.max(1, d - 8); cam.far = d + 60; cam.fov = 28; cam.aspect = w / h; cam.updateProjectionMatrix();
     cam.projectionMatrix.elements[8] = -(2 * sx) / w; cam.projectionMatrix.elements[9] = -(2 * sy) / h;
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-    cam.position.set(view.x + sx + shake[0], -view.y + sy + shake[1], d);
+    cam.position.set(view.x + sx + shake[0], -view.y + sy + shake[1], d); cam.rotation.z = this.shared.mood.roll;
     this.shared.uniforms.uNearFar.value.set(cam.near, cam.far); this.shared.uniforms.uView.value.set(view.x, view.y, w, h);
   }
 
@@ -115,7 +116,7 @@ export class Renderer {
     this.lastView = view; if (this.auto.on) this.watchSpeed();
     const { gl, off } = this, u = this.shared.uniforms;
     gl.info.reset(); u.uTime.value = sim.t;
-    this.world.frame(sim, events, dt, view); this.actors?.frame(sim, events, dt, view);
+    this.world.frame(sim, events, dt, view); this.actors?.frame(sim, events, dt, view); this.moments.frame(sim, events, dt, view);
     if (!off.has('light')) this.light.frame(sim, events, dt, view);
     this.world.lampGlow?.(this.light.lampGlow);
     this.post.begin(sim, events, dt); this.reveal.frame(sim, view); this.aimCamera(view);
