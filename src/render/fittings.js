@@ -248,18 +248,42 @@ export class Hazards {
 
 // ---------- lifts and hooks, nests, the way out ----------
 
+const plate = (k, w, h, y, theme) => k.paint([0.2, 0.2, 0.19], S.TREAD, 0.5).box(-w / 2, y, w, 0.14, -2.3, 0.75).paint(theme.trim, S.PAINT, 0.45).box(-w / 2, y + 0.06, w, Math.max(0.2, Math.min(h, 0.5)), -2.2, 0.7);
+const MOVERS = {
+  lift(k, w, h, theme) { plate(k, w, h, -h / 2, theme); if (h > 0.8) k.paint(theme.rib, S.PAINT, 0.4).box(-w / 2 + 0.1, -h / 2 + 0.5, w - 0.2, h - 0.5, -2, 0.6); },
+  // Something heavy in slings under a hook.
+  load(k, w, h) { k.paint([0.3, 0.27, 0.2], S.CORR, 0.35, 0, 0.3).box(-w / 2 + 0.06, -h / 2 + 0.1, w - 0.12, h - 0.2, -1.7, 0.6); k.paint([0.36, 0.24, 0.04], S.PAINT, 0.4, 0, 0.8); for (const y of [-h / 2, h / 2 - 0.16]) k.box(-w / 2, y, w, 0.16, -1.78, 0.68); for (const x of [-w / 2, w / 2 - 0.16]) k.box(x, -h / 2, 0.16, h, -1.78, 0.68); k.paint(DARK, S.STEEL, 0.5); for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) for (const z of [-1.6, 0.5]) k.rod([x, -h / 2, z], [0, -h / 2 - 1.5, -0.5], 0.03, 5); k.paint([0.45, 0.3, 0.03], S.PAINT, 0.4).box(-0.22, -h / 2 - 2.05, 0.44, 0.5, -0.72, -0.28); },
+  // A crown with its rings, on a rod that comes up out of the crankcase.
+  piston(k, w, h, theme) {
+    k.paint([0.42, 0.41, 0.38], S.STEEL, 0.85).box(-w / 2, -h / 2, w, h * 0.3, -2.4, 0.72); k.paint([0.5, 0.49, 0.45], S.STEEL, 0.9); each(3, (i) => k.box(-w / 2 - 0.02, -h / 2 + 0.16 + i * h * 0.11, w + 0.04, h * 0.05, -2.42, 0.76)); k.paint([0.17, 0.08, 0.05], S.PAINT, 0.4).box(-w / 2 + 0.08, -h / 2 + h * 0.46, w - 0.16, h * 0.54, -2.3, 0.66);
+    k.paint([0.3, 0.29, 0.27], S.STEEL, 0.7).cyl(0, h * 0.12, 0.66, h * 0.17, 0.12, 'z', h * 0.17, 20).cyl(-w * 0.32, h * 0.12, 0.66, 0.1, 0.08, 'z').cyl(w * 0.32, h * 0.12, 0.66, 0.1, 0.08, 'z'); k.paint([0.34, 0.33, 0.3], S.STEEL, 0.75).slab([[-0.34, h / 2], [0.34, h / 2], [0.55, h / 2 + 9], [-0.55, h / 2 + 9]], -1.1, -0.2); k.paint(theme.trim, S.PAINT).box(-w / 2 + 0.08, h / 2 - 0.12, w - 0.16, 0.1, 0.64, 0.68);
+  },
+  // The open cage that takes divers down.
+  stage(k, w, h, theme) { plate(k, w, h, -h / 2, theme); k.paint([0.42, 0.3, 0.05], S.PAINT, 0.45); for (const x of [-w / 2 + 0.08, w / 2 - 0.08]) for (const z of [-1.9, 0.55]) k.rod([x, -h / 2, z], [x, -h / 2 - 2.7, z], 0.045, 7); for (const y of [0.95, 2.7]) { k.rod([-w / 2 + 0.08, -h / 2 - y, -1.9], [w / 2 - 0.08, -h / 2 - y, -1.9], 0.035, 6); for (const x of [-w / 2 + 0.08, w / 2 - 0.08]) k.rod([x, -h / 2 - y, -1.9], [x, -h / 2 - y, 0.55], 0.035, 6); } k.rod([-w / 2 + 0.08, -h / 2 - 2.7, 0.55], [w / 2 - 0.08, -h / 2 - 2.7, 0.55], 0.035, 6); },
+};
+MOVERS.hook = MOVERS.load;
+const ROPES = { load: 2.05, hook: 2.05, stage: 2.7, piston: null }; // height of the cable's end above the box; null = no cable
+
 export class Movers {
   constructor(sim, mats, prints, theme) {
     this.group = new THREE.Group(); this.sim = sim;
     this.items = sim.movers.map((m) => {
-      const kit = new Kit(), { w, h } = m, s = prints.stripes.uv; kit.paint([0.2, 0.2, 0.19], S.TREAD, 0.5).box(-w / 2, -h / 2, w, Math.min(h, 0.14), -2.3, 0.75); kit.paint(theme.trim, S.PAINT, 0.45).box(-w / 2, -h / 2 + 0.06, w, Math.max(0.2, Math.min(h, 0.5)), -2.2, 0.7);
-      kit.paint([0.6, 0.6, 0.6], S.TEXT); each(Math.max(1, Math.round(w / 2)), (i) => { const q = w / Math.max(1, Math.round(w / 2)); kit.print(-w / 2 + i * q, -h / 2 + 0.12, q, 0.16, 0.705, s); }); if (h > 0.8) kit.paint(theme.rib, S.PAINT, 0.4).box(-w / 2 + 0.1, -h / 2 + 0.5, w - 0.2, h - 0.5, -2, 0.6);
-      const mesh = new THREE.Mesh(kit.geometry(), mats.uber), c = new Kit(); c.paint([0.12, 0.12, 0.12], S.STEEL, 0.6); for (const x of [-w / 2 + 0.12, w / 2 - 0.12]) for (const z of [-1.9, 0.2]) c.rod([x, 0, z], [x, -1, z], 0.022, 5);
-      const cable = new THREE.Mesh(c.geometry(), mats.uber), top = Math.min(m.a.y, m.b?.y ?? m.a.y), roof = up(sim, m.x, top); this.group.add(mesh, cable);
-      return { mesh, cable, roof: roof < 40 ? top - roof : top - 30 };
+      const kit = new Kit(), { w, h } = m, s = prints.stripes.uv; (MOVERS[m.kind] || MOVERS.lift)(kit, w, h, theme);
+      if (m.kind !== 'load' && m.kind !== 'hook') { kit.paint([0.6, 0.6, 0.6], S.TEXT); const n = Math.max(1, Math.round(w / 2)); each(n, (i) => kit.print(-w / 2 + (i * w) / n, m.kind === 'piston' ? h / 2 - 0.32 : -h / 2 + 0.12, w / n, 0.16, 0.71, s)); }
+      const mesh = new THREE.Mesh(kit.geometry(), mats.uber), top = Math.min(m.a.y, m.b?.y ?? m.a.y), roof = up(sim, m.x, top), up0 = ROPES[m.kind] === undefined ? 0 : ROPES[m.kind]; this.group.add(mesh);
+      if (up0 === null) return { mesh };
+      const c = new Kit(); c.paint([0.12, 0.12, 0.12], S.STEEL, 0.6); if (up0 === 2.05) for (const x of [-0.07, 0.07]) c.rod([x, 0, -0.5], [x, -1, -0.5], 0.022, 5); else for (const x of [-w / 2 + 0.12, w / 2 - 0.12]) for (const z of [-1.9, 0.2]) c.rod([x, 0, z], [x, -1, z], 0.022, 5);
+      const cable = new THREE.Mesh(c.geometry(), mats.uber); this.group.add(cable);
+      return { mesh, cable, up0, roof: roof < 40 ? top - roof : top - 30 };
     });
   }
-  frame() { this.sim.movers.forEach((m, i) => { const it = this.items[i]; if (!it) return; it.mesh.position.set(m.x, -m.y, 0); it.cable.position.set(m.x, -(m.y - m.h / 2), 0); it.cable.scale.y = Math.max(0.05, m.y - m.h / 2 - it.roof); }); }
+  frame() {
+    this.sim.movers.forEach((m, i) => {
+      const it = this.items[i]; if (!it) return;
+      it.mesh.position.set(m.x, -m.y, 0); if (!it.cable) return;
+      const y = m.y - m.h / 2 - it.up0; it.cable.position.set(m.x, -y, 0); it.cable.scale.y = Math.max(0.05, y - it.roof);
+    });
+  }
 }
 
 export class Nests {
