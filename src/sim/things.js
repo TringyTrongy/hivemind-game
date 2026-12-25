@@ -79,7 +79,7 @@ function stepLamps(sim) {
     l.level += ((l.on && !l.broken ? 1 : 0) - l.level) * damp(18, DT);
     if (l.sweep) l.aim = l.base + Math.sin((sim.t / l.period) * Math.PI * 2) * l.sweep;
     if (l.kind !== 'arc' || l.level < 0.5 || l.taken > 0.5 || !cr.alive) continue;
-    if (sim.inBeam(l, cr.x, cr.y)) { hurtCreature(sim, 1.1 * DT, 'light'); cr.seen = 1; }
+    if (cr.dim < 0.6 && sim.inBeam(l, cr.x, cr.y)) { hurtCreature(sim, 1.1 * DT, 'light'); cr.seen = 1; } // it has nothing to burn while you are dark
   }
   for (const n of sim.nests) {
     if (!n.on) continue;

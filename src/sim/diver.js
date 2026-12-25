@@ -4,7 +4,7 @@ import { useDevice } from './things.js';
 
 // The Dive is played as a person. A level with `playAs: 'humanId'` starts in that person and stays there:
 // no body, no minds, no danger. The hidden body goes along so that zones, the map and the camera work as always.
-const WALK = 1.75, SINK = 1.25, FAST = 2.1, HOVER = 0.3, HOP = 3.1;
+const WALK = 1.75, SINK = 1.25, FAST = 2.1, HOVER = 0.3, HOP = 3.9;
 
 export function startDive(sim, id) {
   const h = sim.byId(id);
