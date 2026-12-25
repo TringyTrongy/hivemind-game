@@ -5,7 +5,7 @@ import { BODY_VERT, BODY_FRAG, MAX_LOBES, MAX_LIGHTS } from './creature-glsl.js'
 import { Ribbons, Rope, RIBBON } from './ribbons.js';
 
 const TAU = Math.PI * 2, ROPE = 13, HAIR = 7, STEP = 1 / 60;
-const FLESH = [0.075, 0.135, 0.175], FLESH_CORE = [0.30, 0.85, 1.0], VIOLET = [0.62, 0.42, 1.0], WHITE = [1, 0.95, 1], VEIL = [0.30, 0.52, 0.62];
+const FLESH = [0.026, 0.045, 0.062], FLESH_CORE = [0.30, 0.85, 1.0], VIOLET = [0.62, 0.42, 1.0], WHITE = [1, 0.95, 1], VEIL = [0.13, 0.21, 0.25];
 const HAIRS = [18, 36, 60, 84];
 
 // Every person keeps a slightly different colour of cold: teal, cyan, blue, violet, now and then a pale green or rose.
@@ -19,7 +19,7 @@ const rnd = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s
 export class CreatureView {
   constructor(shared) {
     this.shared = shared;
-    this.under = new Ribbons(shared, 176, 30); this.front = new Ribbons(shared, 40, 24);
+    this.under = new Ribbons(shared, 176, 30); this.front = new Ribbons(shared, 88, 24);
     const lobes = Array.from({ length: MAX_LOBES }, () => new THREE.Vector4()), cords = Array.from({ length: MAX_LOBES }, () => new THREE.Vector4());
     this.u = {
       uLobe: { value: lobes }, uCord: { value: cords }, uLobes: { value: 0 }, uLights: { value: 0 }, uBox: { value: new THREE.Vector4() },
@@ -208,7 +208,7 @@ export class CreatureView {
     const h = nodes[0]; u.uGulp.value.set(0, 0, 0, 0);
     if (cr.alive !== false) {
       const reach = 0.30 + 0.05 * Math.sqrt(cr.mass); put(h.x + this.lead.x * reach, h.y + this.lead.y * reach, 0.27 * big, 0.77, h.x, h.y, 1);
-      for (const arm of this.arms) { const p = arm.rope.p; if (!arm.rope.fresh) { put(p[2], p[3], 0.13 + 0.04 * arm.seed, arm.seed, 0, 0, 0); if (arm.seed > 0.55) for (let k = 2; k < 6; k++) put(p[k * 2], p[k * 2 + 1], (0.15 - k * 0.019) * (0.8 + 0.4 * rnd(arm.seed * 9 + k)), rnd(arm.seed * 31 + k), p[k * 2 - 2], p[k * 2 - 1], 0.6); } }
+      for (const arm of this.arms) { const p = arm.rope.p; if (!arm.rope.fresh) { put(p[2], p[3], 0.13 + 0.04 * arm.seed, arm.seed, 0, 0, 0); if (arm.seed > 0.55 && this.shared.quality > 0) for (let k = 2; k < 6; k++) put(p[k * 2], p[k * 2 + 1], (0.15 - k * 0.019) * (0.8 + 0.4 * rnd(arm.seed * 9 + k)), rnd(arm.seed * 31 + k), p[k * 2 - 2], p[k * 2 - 1], 0.6); } }
       if (cr.grab && !this.grabRope.fresh) { const p = this.grabRope.p; put(p[2], p[3], 0.24, 0.2); put(p[4], p[5], 0.17, 0.3); }
       if (cr.eating) { const e = sim.byId(cr.eating.id); if (e) { const k = clamp(cr.eating.k * 2.4, 0, 1); u.uGulp.value.set(e.x, e.y - 0.85, cr.eating.k, swell); for (let i = 0; i < 3; i++) put(e.x, e.y - 0.35 - i * 0.5, 0.1 + 0.34 * k, 0.1 + i * 0.3, h.x, h.y, 1); } }
     }
@@ -224,7 +224,7 @@ export class CreatureView {
     for (let g = 0; g < groups; g++) {
       let x = 0, y = 0, w = 0; const c = [0, 0, 0];
       for (let i = g; i < this.lights.length; i += groups) { const l = this.lights[i], p = (l.power || 0) * lit; x += l.x * p; y += l.y * p; w += p; for (let k = 0; k < 3; k++) c[k] += l.rgb[k] * p; }
-      if (w > 0.03) this.shared.addLight({ x: x / w, y: y / w, color: [c[0] / w, c[1] / w, c[2] / w], r: 3.4 + 0.12 * cr.mass, intensity: 0.34 * w ** 0.7 });
+      if (w > 0.03) this.shared.addLight({ x: x / w, y: y / w, color: [c[0] / w, c[1] / w, c[2] / w], r: 3.4 + 0.12 * cr.mass, intensity: 0.24 * w ** 0.7 });
     }
   }
 

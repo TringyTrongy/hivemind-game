@@ -51,14 +51,14 @@ void main() {
   vec2 side = vec2(-vDir.y, vDir.x);
   if (kind > 0.5) { // a filament: thin, nearly clear, a bead of light at the end
     vec3 light = lightAt(vWorld);
-    vec3 c = vTint.rgb * (light * 0.40 + 0.012) * (0.4 + 0.6 * (1.0 - round)) + vCore.rgb * glow * (0.03 + 0.9 * smoothstep(0.55, 1.0, s) * s + 0.20 * smoothstep(0.90, 1.0, fract(s - uTime * 0.35 + seed)));
+    vec3 c = vTint.rgb * (light * 0.40 + 0.012) * (0.4 + 0.6 * (1.0 - round)) + vCore.rgb * glow * (0.03 + 0.85 * s * s * s * s + 0.20 * smoothstep(0.90, 1.0, fract(s - uTime * 0.35 + seed)));
     float a = alpha * smoothstep(0.0, 0.5, round);
-    gl_FragColor = vec4(c * a, a * 0.45 * (1.0 - s)); return;
+    gl_FragColor = vec4(c * a, a * 0.75 * (1.0 - s * s)); return;
   }
   // Living rope: soft rings of muscle, a wet skin, a pale nerve down the middle with a slow beat in it.
   float along = s * vLen / (0.05 + vWide * 1.6), ring = sin(along * 3.4 + seed * 20.0), bump = ring * 0.22;
   vec3 n = normalize(vec3(side.x * v + vDir.x * bump, -(side.y * v + vDir.y * bump), round + 0.15));
-  vec3 light = lightAt(vWorld);
+  vec3 light = lightAt(vWorld); light /= 1.0 + 0.8 * dot(light, vec3(0.3, 0.5, 0.2));
   vec3 lit = shade(vWorld, n, vTint.rgb * (0.85 + 0.15 * ring) * (0.55 + 0.9 * round), 0.8, 0.0);
   float rim = pow(1.0 - round, 3.0), beat = pow(0.5 + 0.5 * cos(6.283 * (s * 0.9 - uTime * 0.35 + seed * 5.0)), 9.0);
   float nerve = exp(-(v * v) * 5.5);

@@ -67,7 +67,7 @@ export class Effects {
   on_hit(e) { if (e.what === 'armor') { this.sparks(e.x, e.y, 9, 6); return; } if (e.what === 'swing') { this.s.ripple(e.x, e.y, 0.1, 5, 0.25, [0, 0, 0], 0.5, 0.15); return; } if (e.what !== 'human') return; this.smoke(e.x, e.y, 1, 0.8, 0.16, DUST, 0.35, 0.5); this.motes(e.x, e.y, e.kind === 'bullet' ? 5 : 3, 2.5, [1, 0.86, 0.62], 0.9); }
   on_fall_body(e, sim) { this.smoke(e.x, e.y - 0.05, 4, 1.4, 0.22, DUST, 0.32, 0.8, { grav: 0 }); if (e.id) { const h = sim.byId(e.id); if (h && !h.alive) for (let i = 0; i < 14; i++) this.s.add(SPR.GLOW, e.x + rr(-0.5, 0.5), e.y - rr(0.1, 1.2), rr(-0.2, 0.2), rr(-0.9, -0.2), rr(0.03, 0.07), rr(1.5, 3.5), [1, 0.85, 0.6], 0.6, { drag: 0.3, fade: 0.8, z: 0.6 }); } } // no blood: the light goes out of them
   on_explode(e) {
-    const r = e.r || 3; this.blink(e.x, e.y, [1, 0.66, 0.30], r * 4, 9, 0.55); this.s.add(SPR.GLOW, e.x, e.y, 0, 0, r * 1.1, 0.13, [1, 0.85, 0.6], 4, { fade: 1 }); this.s.ripple(e.x, e.y, 0.4, r * 5.5, 0.9, [0.3, 0.16, 0.05], 1.6, 0.35);
+    const r = e.r || 3; this.blink(e.x, e.y, [1, 0.60, 0.26], r * 3.2, 5, 0.5); this.s.add(SPR.GLOW, e.x, e.y, 0, 0, r * 0.9, 0.10, [1, 0.8, 0.5], 2.5, { fade: 1 }); this.s.ripple(e.x, e.y, 0.4, r * 5.5, 0.9, [0.3, 0.16, 0.05], 1.6, 0.35);
     for (let i = 0; i < 26; i++) { const a = random() * TAU, v = rr(0.5, r * 2.2); this.s.add(SPR.FLAME, e.x + cos(a) * 0.3, e.y + sin(a) * 0.3, cos(a) * v, sin(a) * v - 0.6, rr(0.4, 0.85), rr(0.35, 0.8), [1.3, 1.1, 1], 1, { drag: 3.2, grow: 0.7, grav: -3, spin: rr(-2, 2), fade: 0.6, z: rr(-0.4, 0.8) }); }
     this.smoke(e.x, e.y, 18, r * 1.6, 0.75, SMOKE, 0.75, 2.4, { grav: -1.6 }); this.sparks(e.x, e.y, 60, 15, null, PI, HOT, 1); this.scrap(e.x, e.y, 14, 11, [0.14, 0.13, 0.12], 0.4);
   }
@@ -150,9 +150,9 @@ export class Effects {
     if (level !== g.level) { if (level > g.level) g.t = 0; g.level = level; }
     g.t += this.dt; g.a += ((level ? 1 : 0) - g.a) * min(1, this.dt * 6); if (g.a < 0.02 || !this.near(h.x, h.y)) return;
     const s = this.s, x = h.x, y = h.y - h.h - 0.32 - 0.16 * min(1, g.t * 5), pop = max(0, 1 - g.t * 3.2), kind = level || 1;
-    if (kind === 3) { s.now(SPR.STAR, x, y, 0.36 + 0.5 * pop, 1, 0.20, 0.10, g.a * (1.2 + 0.25 * sin(t * 9) + 2 * pop), 0, 1, 0, 0.7); s.now(SPR.GLOW, x, y, 0.10 + 0.2 * pop, 1, 0.75, 0.6, g.a, 0, 1, 0, 0.7); }
-    else if (kind === 2) { for (let i = 0; i < 4; i++) { const p = sin(t * 3.4 - i * 0.16); s.now(SPR.GLOW, x + p * 0.24, y - (1 - p * p) * 0.05, 0.12 - i * 0.02, 1, 0.62, 0.16, g.a * (1.0 - i * 0.24), 0, 1, 0, 0.7); } }
-    else { const f = (t * 0.6 + h.x * 0.1) % 1; s.now(SPR.GLOW, x, y + 0.10 - f * 0.22, 0.10, 1, 0.72, 0.36, g.a * 0.8 * sin(f * PI), 0, 1, 0, 0.7); }
+    if (kind === 3) { s.now(SPR.STAR, x, y, 0.50 + 0.6 * pop, 1, 0.16, 0.07, g.a * (2.6 + 0.5 * sin(t * 9) + 3 * pop), 0, 1, 0, 0.7); s.now(SPR.GLOW, x, y, 0.14 + 0.2 * pop, 1, 0.75, 0.6, g.a, 0, 1, 0, 0.7); }
+    else if (kind === 2) { for (let i = 0; i < 4; i++) { const p = sin(t * 3.4 - i * 0.16); s.now(SPR.GLOW, x + p * 0.26, y - (1 - p * p) * 0.06, 0.17 - i * 0.025, 1, 0.58, 0.12, g.a * (1.9 - i * 0.45), 0, 1, 0, 0.7); } }
+    else { const f = (t * 0.6 + h.x * 0.1) % 1; s.now(SPR.GLOW, x, y + 0.12 - f * 0.26, 0.14, 1, 0.70, 0.30, g.a * 1.5 * sin(f * PI), 0, 1, 0, 0.7); }
   }
   dispose() { this.s.dispose(); }
 }

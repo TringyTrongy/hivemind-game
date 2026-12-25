@@ -41,7 +41,7 @@ void main() {
   if (kind == 6) { float g = exp(-abs(vUv.x) * 26.0) * exp(-abs(vUv.y) * 3.2) + exp(-abs(vUv.y) * 26.0) * exp(-abs(vUv.x) * 5.5) * 0.7 + exp(-r * r * 40.0); gl_FragColor = vec4((c + 0.35 * exp(-r * r * 60.0)) * g * a * smoothstep(1.0, 0.7, r), 0.0); return; }
   if (kind == 7) { // flame: hot at birth, ragged at the end
     float n = fbm(vUv * vec2(1.6, 1.6) + vec2(seed * 31.0, seed * 17.0 - uTime * 2.4)), d = smoothstep(1.0, 0.1, r + (n - 0.4) * (0.9 + vAge)), heat = d * (1.0 - vAge) * 1.4;
-    vec3 k = mix(vec3(0.85, 0.10, 0.01), vec3(1.0, 0.62, 0.16), smoothstep(0.15, 0.75, heat)); k = mix(k, vec3(1.0, 0.92, 0.75), smoothstep(0.8, 1.3, heat)); gl_FragColor = vec4(k * c * d * a * (0.6 + 2.2 * heat), d * a * 0.25 * vAge); return;
+    vec3 k = mix(vec3(0.85, 0.10, 0.01), vec3(1.0, 0.62, 0.16), smoothstep(0.15, 0.75, heat)); k = mix(k, vec3(1.0, 0.92, 0.75), smoothstep(0.8, 1.3, heat)); gl_FragColor = vec4(k * c * d * a * (0.45 + 1.15 * heat), d * a * (0.18 + 0.3 * vAge)); return;
   }
   if (kind == 8) { vec3 l = lightAt(vWorld); float g = smoothstep(1.0, 0.3, r), hi = exp(-dot(vUv - vec2(0.2, 0.3), vUv - vec2(0.2, 0.3)) * 12.0); gl_FragColor = vec4(l * c * (0.35 + hi * 1.6) * g, g * 0.25) * a; return; }
   // 9: an egg, a lobe left behind with a light asleep in it

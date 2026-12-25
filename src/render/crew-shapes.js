@@ -210,7 +210,7 @@ function captain() {
 }
 
 function suit() {
-  const g = new Figure(), hull = { color: [0.50, 0.43, 0.22], gloss: 0.62, metal: 0.55, slot: 0 }, dark = { color: [0.17, 0.175, 0.17], gloss: 0.6, metal: 0.7, slot: 0 }, trim = { color: BRASS, gloss: 0.85, metal: 0.9, slot: 0 };
+  const g = new Figure(), hull = { color: [0.33, 0.235, 0.095], gloss: 0.58, metal: 0.5, slot: 0 }, dark = { color: [0.17, 0.175, 0.17], gloss: 0.6, metal: 0.7, slot: 0 }, trim = { color: BRASS, gloss: 0.85, metal: 0.9, slot: 0 };
   g.set({ ...hull, bone: B.CHEST }).tube([[0, 1.02, 0, 0.30, 0.34], [0, 1.12, 0, 0.39, 0.42], [0, 1.36, 0, 0.44, 0.47], [0, 1.60, 0, 0.40, 0.44], [0, 1.74, 0, 0.30, 0.33]], { seg: 16 });
   for (const [y, a, b] of [[1.10, 0.392, 0.42], [1.63, 0.395, 0.435]]) g.set({ ...trim, bone: B.CHEST }).tube([[0, y - 0.022, 0, a, b], [0, y - 0.02, 0, a + 0.022, b + 0.022], [0, y + 0.02, 0, a + 0.022, b + 0.022], [0, y + 0.022, 0, a, b]], { seg: 16 });
   for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; g.set({ ...trim, bone: B.CHEST }).blob([Math.cos(a) * 0.425, 1.63, Math.sin(a) * 0.465], [0.016, 0.016, 0.016], { seg: 5, rings: 4 }); }

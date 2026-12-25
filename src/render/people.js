@@ -60,7 +60,7 @@ void main() {
   if (gone > 0.0) { // taken: the body turns to light from the outside in
     float g = vnoise(vBind.xy * 9.0 + seed * 7.0) * 0.6 + vnoise(vBind.zy * 21.0) * 0.4, k = gone * gone * 1.25 - g;
     if (k > 0.12) discard;
-    c = mix(c, vec3(0.45, 0.9, 1.0) * (0.35 + 0.5 * n.z), min(1.0, gone * 2.0) * 0.75) + smoothstep(-0.16, 0.12, k) * vec3(0.7, 0.95, 1.2) * 2.4;
+    c = mix(c, vec3(0.55, 0.92, 1.0) * (0.5 + 0.9 * n.z), min(1.0, gone * 2.5) * 0.85) + smoothstep(-0.16, 0.12, k) * vec3(0.7, 0.95, 1.2) * 2.4;
   }
   gl_FragColor = vec4(c, 1.0);
 }`;

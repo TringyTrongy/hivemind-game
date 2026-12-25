@@ -41,13 +41,13 @@ void main() {
   float f = 1e-9, fr = 0.0, fc = 1e-9, best = 0.0, second = 0.0, bestSeed = 0.0, rims = 0.0, cords = 0.0;
   vec2 g = vec2(0.0), gc = vec2(0.0), local = vec2(0.0), bestAt = vec2(0.0);
   for (int i = 0; i < uLobes; i++) {
-    vec4 b = uLobe[i]; vec2 d = p - b.xy; float ir = 1.0 / b.z, e = dot(d, d) * ir * ir;
+    vec4 b = uLobe[i]; vec2 d = p - b.xy; float ir = 1.0 / b.z, e = dot(d, d) * ir * ir; vec4 cd = uCord[i];
+    if (e > 6.0 && cd.z <= 0.0) continue; // too far to matter
     float w = exp(-3.0 * e); f += w; g += w * d * ir; fr += w * b.z; local += w * (d * 1.2 + b.w * vec2(1.9, -1.3));
     float c = exp(-8.0 * e) * b.z; fc += c; gc += c * d * ir;
     if (c > best) { second = best; best = c; bestAt = d * ir; bestSeed = b.w; } else second = max(second, c);
     // Bells within bells: the far wall of every lobe shows as a thin bright line.
     float edge = (sqrt(e) - 0.86 + (wa - 0.5) * 0.16) * 9.0; rims += exp(-edge * edge) * (0.35 + 0.65 * fract(b.w * 7.31));
-    vec4 cd = uCord[i];
     if (cd.z > 0.0) { vec2 ba = cd.xy - b.xy, pa = p + (vec2(wb, wa) - 0.5) * 0.14 - b.xy; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0), l = length(pa - ba * h); cords += cd.z * exp(-l * l * 1500.0) * (0.45 + 0.9 * smoothstep(0.8, 1.0, fract(h * 1.3 - uTime * 0.5 + cd.w))); }
   }
   float phi = 1.0 + log(f) / 3.0;
@@ -56,7 +56,7 @@ void main() {
   // Under the clear mantle hangs a darker, tighter mass of the same lobes.
   float meat = 1.0 + log(fc * 3.2) / 8.0, grain0 = noise(vWorld * 2.6 - uHeart.xy * 2.6 + 5.0), edge0 = mix(0.22, 0.52, grain0), core = smoothstep(edge0, edge0 + 0.34, meat), rind = smoothstep(0.08, 0.0, abs(meat - edge0 - 0.10));
   local /= f;
-  vec3 light = lightAt(vWorld); light /= 1.0 + 0.7 * dot(light, vec3(0.3, 0.5, 0.2));
+  vec3 light = lightAt(vWorld); light /= 1.0 + 1.5 * dot(light, vec3(0.3, 0.5, 0.2)); // it drinks light: even under a lamp it stays dark
   vec3 dirv = texture2D(uLightDir, lightUv(vWorld)).rgb;
   float grain = fbm(local * 3.2 + vec2(uTime * 0.05, 0.0)), fibre = abs(noise(local * 5.0 + 11.0 + uTime * 0.04) - 0.5) * 2.0;
 
@@ -90,7 +90,7 @@ void main() {
   vec3 back = vec3(texture2D(uScene, uv + bend * 0.88).r, texture2D(uScene, uv + bend).g, texture2D(uScene, uv + bend * 1.14).b);
   back = mix(back, 0.25 * (texture2D(uScene, uv + bend + uToUv * vec2(0.07, 0.03)).rgb + texture2D(uScene, uv + bend + uToUv * vec2(-0.03, 0.07)).rgb + texture2D(uScene, uv + bend + uToUv * vec2(-0.07, -0.03)).rgb + texture2D(uScene, uv + bend + uToUv * vec2(0.03, -0.07)).rgb), 0.6 * inside * (1.0 - gulp));
   float dense = mix(1.0, 0.16, dim) * (1.0 - 0.75 * dying); dense *= 1.0 - 0.8 * gulp;
-  vec3 through = exp(-dense * (high * vec3(3.4, 1.7, 1.3) + core * vec3(2.3, 1.75, 1.5)));
+  vec3 through = exp(-dense * (high * vec3(3.0, 2.3, 1.9) + core * vec3(2.9, 2.6, 2.3)));
 
   // Skin: slow bands and spots that wander, canals that run out from the middle of every lobe.
   float rad = length(bestAt), ang = atan(bestAt.y, bestAt.x);
@@ -98,31 +98,32 @@ void main() {
   float spots = smoothstep(0.62, 0.74, noise(local * 7.0 + vec2(uTime * 0.09, -uTime * 0.07)));
   float canals = pow(abs(cos(ang * 4.0 + bestSeed * 11.0 + (wc - 0.5) * 1.6)), 30.0) * smoothstep(0.15, 0.45, rad) * smoothstep(0.95, 0.6, rad);
   float fibres = smoothstep(0.10, 0.0, fibre) * core;
-  vec3 ink = mix(vec3(0.012, 0.040, 0.052), vec3(0.050, 0.028, 0.085), clamp(grain * 1.9 - 0.45 + 0.25 * bands, 0.0, 1.0));
-  vec3 flesh = mix(vec3(0.035, 0.075, 0.085), ink * (0.7 + 0.6 * bands), core) + vec3(0.06, 0.13, 0.14) * spots * core;
+  vec3 ink = mix(vec3(0.008, 0.026, 0.036), vec3(0.036, 0.020, 0.062), clamp(grain * 1.9 - 0.45 + 0.25 * bands, 0.0, 1.0));
+  vec3 flesh = mix(vec3(0.020, 0.036, 0.042), ink * (0.7 + 0.6 * bands), core) + vec3(0.05, 0.10, 0.11) * spots * core;
   vec3 veil = vec3(0.56, 0.68, 0.72); // pearl, not blue: the blue is only in the light
   float lines = rims * 0.20 * (1.0 - 0.5 * core) + canals * 0.22 + rind * 0.34 + fibres * 0.22;
 
   vec3 lum = light * 1.4 + uAmbient * 2.0;
   float wrap = dot(dirv, dirv) > 1e-8 ? 0.5 + 0.5 * dot(n, normalize(dirv + vec3(0.0, 0.0, 1e-3))) : 0.7;
   vec3 c = back * through + (1.0 - through) * flesh * lum * wrap * 1.8 * mix(1.0, 0.3, dim);
-  c += haze * (0.10 + 0.42 * grain * grain + 0.30 * spots * core) * mix(0.55, 1.0, core) * smoothstep(0.0, 0.35, inside) * mix(1.0, 0.45, fibres) * 0.62;
-  c += (lum * 0.15 * veil + haze * 0.50) * (lines + cords * 0.6) * mix(1.0, 0.4, dim);
+  c += haze * (0.10 + 0.42 * grain * grain + 0.30 * spots * core) * mix(0.30, 1.0, core) * smoothstep(0.0, 0.35, inside) * mix(1.0, 0.45, fibres) * 0.62;
+  c += (lum * 0.13 * veil + haze * 0.55) * (lines + cords * 0.6) * mix(1.0, 0.4, dim);
   c *= mix(0.66, 1.0, mix(1.0, crease, core));
+  c *= 1.0 - 0.62 * smoothstep(0.35, 1.0, 1.0 - facing) * (1.0 - dim);     // thick glass is darkest near its edge
   c += organ + gulp * vec3(0.10, 0.22, 0.26) * (0.5 + 0.9 * lines) * (0.4 + uGulp.z);
 
   // Wet: a hard glint from the light field, a dim mirror of the room, and a thin film that shifts colour.
   vec3 l = normalize(dirv + vec3(0.0, 0.0, 1e-3)), h = normalize(l + vec3(0.0, 0.0, 1.0));
   float focus = clamp(length(dirv) / max(dot(light, vec3(0.299, 0.587, 0.114)), 1e-4), 0.0, 1.0), nh = max(dot(n, h), 0.0);
   c += light * focus * (pow(nh, 160.0) * 1.5 + pow(nh, 20.0) * 0.07) * mix(1.0, smoothstep(0.0, 0.3, limb), 0.6);
-  c += texture2D(uScene, clamp(uv + vec2(n.x, n.y) * 0.9 * uToUv, 0.0, 1.0)).rgb * (0.02 + 0.45 * fres);
+  c += texture2D(uScene, clamp(uv + vec2(n.x, n.y) * 0.9 * uToUv, 0.0, 1.0)).rgb * (0.015 + 0.30 * fres);
   vec3 film = 0.5 + 0.5 * cos(6.283 * (vec3(0.02, 0.30, 0.56) + n.z * 1.25 + high * 1.3 + wa * 0.7 + uTime * 0.015));
-  c += film * (fres * 0.5 + 0.03) * (light * 0.42 + haze * 0.30 + 0.005);
+  c += film * (fres * 0.42 + 0.02) * (light * 0.40 + haze * 0.34 + 0.005);
   // Combs: rows of tiny beating plates along the edge of every bell, that split light like a comb jelly's.
   float row = smoothstep(0.16, 0.0, abs(rad - 0.80 - 0.05 * sin(ang * 3.0 + bestSeed * 9.0))) * smoothstep(0.02, 0.18, inside), plate = pow(0.5 + 0.5 * sin(ang * 46.0 + rad * 9.0), 3.0), wave = 0.5 + 0.5 * sin(ang * 3.0 - uTime * 2.6 + bestSeed * 30.0);
   vec3 split = 0.5 + 0.5 * cos(6.283 * (vec3(0.0, 0.33, 0.62) + ang * 0.32 - uTime * 0.22 + bestSeed * 3.0));
   c += split * row * plate * (0.25 + wave * wave) * (light * 0.75 + haze * 0.55 + 0.012) * lit * smoothstep(0.1, 0.6, fract(bestSeed * 5.7));
-  c += (light * vec3(0.50, 0.78, 0.85) * 0.85 + haze * 0.45 + vec3(0.010, 0.026, 0.030)) * limb * (0.45 + 0.55 * max(0.0, dot(soft, l)));
+  c += (light * vec3(0.50, 0.78, 0.85) * 0.85 + haze * 0.45 + vec3(0.010, 0.026, 0.030)) * limb * (0.12 + 1.25 * pow(max(0.0, dot(soft, l)), 2.0));
 
   // Pain runs over it as pale static; a surge leaves its edge burning.
   float flick = 0.5 + 0.5 * sin(rad * 22.0 - uTime * 60.0 + bestSeed * 9.0);
