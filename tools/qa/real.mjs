@@ -13,10 +13,10 @@ const cdp = await page.context().newCDPSession(page); await cdp.send('HeapProfil
 const count = async () => { await cdp.send('HeapProfiler.collectGarbage'); return page.evaluate(() => { // every list we keep, by name, with how long it is
   const out = {}, seen = new Set(), walk = (o, name, deep) => { if (!o || typeof o !== 'object' || seen.has(o) || deep > 3 || o instanceof Node || ArrayBuffer.isView(o) || (typeof AudioNode !== 'undefined' && o instanceof AudioNode)) return; seen.add(o); const n = Array.isArray(o) ? o.length : o instanceof Map || o instanceof Set ? o.size : -1; if (n >= 0) { out[name] = n; return; } if (o.isObject3D || o.isMaterial || o.isTexture || o.isBufferGeometry) return; for (const k of Object.keys(o)) if (!['game', 'sim', 'parent', 'shared', 'ui', 'renderer'].includes(k)) walk(o[k], name + '.' + k, deep + 1); };
   const g = window.game, r = g.renderer; walk(g.sim, 'sim', 1); walk(r.actors, 'actors', 0); walk(r.world, 'world', 1); walk(r.moments, 'moments', 1); walk(r.light, 'light', 1); walk(g.ui, 'ui', 0); walk(g.input, 'input', 1); walk(g.audio, 'audio', 0); walk(g.events, 'events', 1);
-  out.dom = document.querySelectorAll('*').length; out.geometries = r.gl.info.memory.geometries; out.textures = r.gl.info.memory.textures; out.programs = r.gl.info.programs.length; return { out, t: g.sim.t, status: g.sim.status, frames: r.gl.info.render.frame, eaten: g.sim.stats.eaten, heap: Math.round((performance.memory?.usedJSHeapSize || 0) / 1e6) };
+  out.dom = document.querySelectorAll('*').length; out.geometries = r.gl.info.memory.geometries; out.textures = r.gl.info.memory.textures; out.programs = r.gl.info.programs.length; return { out, t: g.sim.t, status: g.sim.status, frames: r.gl.info.render.frame, eaten: g.sim.stats.eaten, q: r.quality, heap: Math.round((performance.memory?.usedJSHeapSize || 0) / 1e6) };
 }); };
 for (const id of decks) {
-  await page.evaluate((id) => { game.settings.quality = 0; const l = game.levels.find((d) => d.id === id); game.flow.begin(l, { powers: ['reach', 'hum', 'thread', 'surge', 'dim', 'chorus'], mass: 7 }, null); }, id);
+  await page.evaluate(([id, q]) => { game.settings.quality = q; const l = game.levels.find((d) => d.id === id); game.flow.begin(l, { powers: ['reach', 'hum', 'thread', 'surge', 'dim', 'chorus'], mass: 7 }, null); }, [id, +q]);
   const marks = []; const end = Date.now() + seconds * 1000; let next = Date.now() + seconds * 330;
   while (Date.now() < end) {
     const n = rnd(); if (n < 0.5) { const k = pick(KEYS); await page.keyboard.down(k); await page.waitForTimeout(80 + rnd() * 500); await page.keyboard.up(k); }
@@ -27,6 +27,6 @@ for (const id of decks) {
   }
   marks.push(await count()); const [a, m, z] = marks, last = marks.at(-1), grows = Object.keys(last.out).filter((k) => m && last.out[k] > 24 && last.out[k] > m.out[k] * 1.25 && m.out[k] > a.out[k] * 1.25);
   if (grows.length) bad++;
-  console.log(id, 'q' + q, `${last.t.toFixed(0)} s on the clock, ${last.frames - a.frames} draws, eaten ${last.eaten}, dom ${marks.map((k) => k.out.dom)}, geometries ${marks.map((k) => k.out.geometries)}, textures ${marks.map((k) => k.out.textures)}, heap ${marks.map((k) => k.heap)} MB`, grows.length ? 'GROWS ' + grows.map((k) => `${k} ${marks.map((v) => v.out[k])}`).join('; ') : 'steady');
+  console.log(id, 'quality ' + last.q, `${last.t.toFixed(0)} s on the clock, ${last.frames - a.frames} draws, eaten ${last.eaten}, dom ${marks.map((k) => k.out.dom)}, geometries ${marks.map((k) => k.out.geometries)}, textures ${marks.map((k) => k.out.textures)}, heap ${marks.map((k) => k.heap)} MB`, grows.length ? 'GROWS ' + grows.map((k) => `${k} ${marks.map((v) => v.out[k])}`).join('; ') : 'steady');
 }
 console.log(bad ? bad + ' problems' : 'all fine'); await b.close(); close(); process.exitCode = bad ? 1 : 0;
