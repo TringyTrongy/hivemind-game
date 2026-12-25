@@ -7,9 +7,12 @@ import { Inner } from './inner.js';
 const HUES = { hand: '#ffb46b', cook: '#ffe2b0', tech: '#d6f0dc', operator: '#cfe3a8', officer: '#a9c1f2', guard: '#e8b0a0', burner: '#ff9a66', suit: '#ffd76a', captain: '#ff8f84' };
 const readTime = (s) => 1.4 + s.length * 0.056;
 const NEAR = 4; // tiles past the edge of the picture from where talk still reaches it
+const STALE = 14; // seconds a thought may wait behind others
 const CHAT = 6; // seconds in which the second of two people may answer
 
-export const paper = (t) => [t.title ? el('h3', t.title) : null, ...t.lines.map((l) => el('p', l)), t.speaker ? el('p.owner', t.speaker) : null].filter(Boolean);
+// Lines that go on in small letters belong to the sentence before them.
+export const sentences = (lines) => lines.reduce((out, l) => { if (out.length && /^\p{Ll}/u.test(l)) out.push(out.pop() + ' ' + l); else out.push(l); return out; }, []);
+export const paper = (t) => [t.title ? el('h3', t.title) : null, ...sentences(t.lines).map((l) => el('p', l)), t.speaker ? el('p.owner', t.speaker) : null].filter(Boolean);
 
 // Everything that is said: thoughts in the middle, speech over heads, the ship's loudspeakers on top, papers at the side.
 export class Captions {
@@ -21,7 +24,7 @@ export class Captions {
   }
 
   reset() {
-    this.queue = []; this.now = null; this.paQueue = []; this.paNow = null; this.paperT = 0; this.heard = new Map(); this.bubbles = new Map(); this.chat = null; this.taken = []; this.look = 0; this.inner.reset();
+    this.queue = []; this.now = null; this.paQueue = []; this.paNow = null; this.paperT = 0; this.heard = new Map(); this.bubbles = new Map(); this.chat = null; this.taken = []; this.t = 0; this.look = 0; this.inner.reset();
     this.talk.replaceChildren(); this.noises.replaceChildren();
     for (const n of [this.choir, this.pa, this.paper]) put(n, 'show', false);
   }
@@ -63,7 +66,7 @@ export class Captions {
     if (t.voice === 'intercom') { this.paQueue.push(...t.lines.map((line) => ({ who: t.speaker || 'Intercom', line }))); return; }
     // A long backlog of thoughts is worse than a missed one.
     if (this.queue.length > 5) this.queue.splice(0, this.queue.length - 5);
-    t.raw.forEach((l) => { const o = typeof l === 'string' ? { text: l } : l; if (o?.text) this.queue.push({ line: o.text, who: o.speaker ?? t.speaker, voice: o.voice || t.voice || 'choir', mood: t.mood }); });
+    t.raw.forEach((l) => { const o = typeof l === 'string' ? { text: l } : l; if (o?.text) this.queue.push({ line: o.text, who: o.speaker ?? t.speaker, voice: o.voice || t.voice || 'choir', mood: t.mood, key, at: this.t }); });
   }
 
   bark(sim, e) {
@@ -101,7 +104,7 @@ export class Captions {
   }
 
   frame(sim, view, dt, playing) {
-    this.view = view; this.inner.frame(sim, dt, playing);
+    this.view = view; if (playing) this.t += dt; this.inner.frame(sim, dt, playing);
     for (const [k, v] of this.heard) this.heard.set(k, v - dt);
     this.stepChoir(dt, playing); this.stepPa(dt, playing);
     put(this.paper, 'show', playing && (this.paperT -= playing ? dt : 0) > 0);
@@ -114,6 +117,8 @@ export class Captions {
     if (this.now) put(this.choir, 'show', true);
     if (this.now && (this.now.t -= dt) <= 0) { this.now = null; put(this.choir, 'show', false); this.gap = 0.35; }
     if (this.now || (this.gap = (this.gap || 0) - dt) > 0 || !this.queue.length) return;
+    // What was thought long ago about another place is not worth saying any more.
+    while (this.t - this.queue[0].at > STALE && this.queue.some((q) => q.key !== this.queue[0].key)) { const old = this.queue[0].key; this.queue = this.queue.filter((q) => q.key !== old); }
     const n = this.now = this.queue.shift(); n.t = readTime(n.line) + 0.5; this.spoken(n.voice, n.line, n.who, n.mood);
     this.choir.className = 'choir ' + (n.voice === 'choir' ? 'ours' : 'theirs') + (n.mood ? ' m-' + n.mood : ''); this.choir._put = {};
     // Our words arrive one by one, as if found.
@@ -128,7 +133,7 @@ export class Captions {
     if (!playing) return;
     if (this.paNow && (this.paNow.t -= dt) <= 0) { this.paNow = null; put(this.pa, 'show', false); this.paGap = 0.3; }
     if (this.paNow) { this.paNow.shown = Math.min(this.paNow.line.length, this.paNow.shown + dt * 46); put(this.pa.lastChild, 'text', this.paNow.line.slice(0, Math.ceil(this.paNow.shown))); }
-    if (this.paNow || (this.paGap = (this.paGap || 0) - dt) > 0 || !this.paQueue.length) return;
+    if (this.paNow || (this.paGap = (this.paGap || 0) - dt) > 0 || !this.paQueue.length || this.game.ui.gift.on) return;
     const n = this.paNow = this.paQueue.shift(); n.t = readTime(n.line) + 1; n.shown = 0; this.voice('intercom', n.line);
     this.pa.replaceChildren(el('b', n.who), el('span'));
     put(this.pa, 'show', true);
@@ -151,7 +156,7 @@ export class Captions {
     put(this.talk, 'display', playing ? 'block' : 'none');
     this.look -= dt;
     if (!this.bubbles.size) return;
-    if (this.look <= 0) { this.look = 0.25; this.taken = this.obstacles(); }
+    if (this.look <= 0) { this.look = 0.12; this.taken = this.obstacles(); }
     const placed = [...this.taken], { safe } = this.game.ui, pad = 8;
     if (sim.control.mode === 'body') { const p = view.toScreen(sim.creature.x, sim.creature.y), r = view.scale * 0.7; placed.push({ x0: p.x - r, y0: p.y - r, x1: p.x + r, y1: p.y + r }); }
     for (const [id, b] of this.bubbles) {

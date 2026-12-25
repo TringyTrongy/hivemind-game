@@ -126,7 +126,7 @@ export class UI {
   deckCard(def, t = {}) {
     const deck = def.id === 'dive' ? 'Two days ago' : def.deck > 0 ? `Deck ${def.deck}` : '';
     this.card.replaceChildren(el('p.no', [deck, t.time].filter(Boolean).join(', ')), el('h2', { html: stencil(def.name) }), t.epigraph ? el('p.line', t.epigraph) : '', t.source ? el('p.line.source', t.source) : '');
-    this.card.classList.remove('show'); void this.card.offsetWidth; this.card.classList.add('show');
+    this.card.classList.remove('show'); void this.card.offsetWidth; this.card.classList.add('show'); this.cardT = 4.6;
   }
   scenes(sim, e) {
     if (e.key === 'credits') { this.credits = true; return; }
@@ -139,7 +139,7 @@ export class UI {
 
   frame(sim, events, dt) {
     const { game } = this, view = makeView(sim, game.canvas.clientWidth, game.canvas.clientHeight), live = game.mode === 'play', playing = live && !this.screen && !this.scene.on;
-    this.t += dt;
+    this.t += dt; if (!this.game.paused) this.cardT = Math.max(0, (this.cardT || 0) - dt);
     put(this.play, '.on', live && !this.scene.on); put(this.top, 'show', playing && game.input.device === 'touch');
     if (live && events.length) {
       this.captions.events(sim, events); this.hud.events(sim, events); this.gift.events(events);
@@ -153,7 +153,7 @@ export class UI {
     }
     if (live && !this.hud.objective.textContent && sim.objective) put(this.hud.objective, 'text', this.captions.words(sim.objective, sim)?.lines[0] || ' ');
     this.play.classList.toggle('diver', !!sim.playAs);
-    this.hud.frame(sim, view, dt, playing); this.captions.frame(sim, view, dt, playing); this.gift.frame(dt, playing, !!this.captions.paNow); this.teach.frame(sim, events, dt, playing && !this.gift.on);
+    this.hud.frame(sim, view, dt, playing); this.gift.frame(dt, playing, !!this.captions.paNow || this.cardT > 0); this.captions.frame(sim, view, dt, playing); this.teach.frame(sim, events, dt, playing && !this.gift.on);
     this.touch.frame(sim, playing); this.scene.frame(dt);
     this.screen?.tick?.(this.t);
   }

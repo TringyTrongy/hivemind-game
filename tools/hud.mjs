@@ -23,7 +23,7 @@ await p.evaluate(async ([list, id]) => {
   ui.reset(); g.play(); g.sim = createSim(g.levels.find((l) => l.id === id), { seed: 7, profile: {} }); g.renderer.setLevel(g.sim);
   let i = 0, pending = [...g.sim.events], seen = new Map(), last = {}; const log = [], clash = new Map(), born = new WeakMap(), W = innerWidth, H = innerHeight;
   const parts = { lights: null, objective: '.objective.show', saved: '.saved.show', lesson: '.lesson.show', choir: '.choir.show p', pa: '.pa.show', tag: '.tag.show', nope: '.nope.show', host: '.host.show', minds: '.minds.show', paper: '.paper.show:not(.aside)', card: '.deckcard.show', gift: '.gift.show', bubble: '.bubble', button: '.tb.show', keys: '.topkeys.show button' };
-  const boxes = () => Object.entries(parts).flatMap(([k, q]) => (q ? [...document.querySelectorAll(q)] : []).filter((n) => n.offsetParent && n.textContent + n.innerHTML && getComputedStyle(n.parentNode).visibility !== 'hidden' && !(k === 'card' && +getComputedStyle(n).opacity < 0.1) && !(k === 'bubble' && +n.style.opacity < 0.5)).map((n) => { const r = n.getBoundingClientRect(); return { k, t: n.textContent.trim(), x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }; }).filter((r) => r.x1 - r.x0 > 2));
+  const boxes = () => Object.entries(parts).flatMap(([k, q]) => (q ? [...document.querySelectorAll(q)] : []).filter((n) => n.offsetParent && n.textContent + n.innerHTML && getComputedStyle(n.parentNode).visibility !== 'hidden' && !(k === 'card' && +getComputedStyle(n).opacity < 0.1) && !(k === 'bubble' && +n.style.opacity < 0.5)).map((n) => { const q = document.createRange(); q.selectNodeContents(n); const r = (k === 'choir' ? q : n).getBoundingClientRect(); return { k, t: n.textContent.trim(), x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }; }).filter((r) => r.x1 - r.x0 > 2));
   const note = (key, t, r) => { const c = clash.get(key) || { first: t, n: 0, r }; c.n++; clash.set(key, c); };
   const check = (t) => {
     const view = makeView(g.sim, W, H), cr = view.toScreen(g.sim.creature.x, g.sim.creature.y), bs = boxes();
@@ -46,7 +46,7 @@ await p.evaluate(async ([list, id]) => {
       if (i % 12 === 0) { check(i / 60); for (const a of document.getAnimations()) if (a.animationName) { if (!born.has(a)) { born.set(a, i / 60); a.pause(); } a.currentTime = (i / 60 - born.get(a)) * 1000; } }
     }
   };
-  window.__draw = () => { const v = makeView(g.sim, c.clientWidth, c.clientHeight); if (g.renderer.light) g.renderer.light.warm = 48; for (let k = 0; k < 2; k++) g.renderer.frame(g.sim, k ? [] : window.__ev || [], 1 / 30, v); window.__ev = []; };
+  window.__draw = () => { const v = makeView(g.sim, c.clientWidth, c.clientHeight); if (g.renderer.light) g.renderer.light.warm = 48; for (let k = 0; k < 5; k++) g.renderer.frame(g.sim, k ? [] : window.__ev || [], k ? 1 / 30 : 0.8, v); window.__ev = []; };
   window.__report = () => ({ log: log.concat(Object.entries(last).filter(([, v]) => v.s).map(([k, v]) => [v.t, 99, k, v.s])).sort((a, b) => a[0] - b[0]), clash: [...clash] });
 }, [record, id]);
 for (const t of at) { await p.evaluate((x) => { window.__to(x); window.__draw(); }, t); await p.waitForTimeout(500); await p.screenshot({ path: `${out}-${t}.png`, timeout: 120000 }); }

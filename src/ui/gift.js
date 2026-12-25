@@ -4,7 +4,8 @@ import { glyph } from './glyphs.js';
 import { GIFTS } from './words.js';
 import { labels } from '../story/story.js';
 
-const STAY = 6.5;
+const STAY = 6;
+const USED = { thread: 'thread_in', surge: 'surge', dim: 'dim_on' }; // somebody who has found it needs no card
 
 // A new power: its name, what it does and its button, over the picture while the game goes on.
 export class Gift {
@@ -12,7 +13,12 @@ export class Gift {
   reset() { this.t = 0; this.next = null; put(this.node, 'show', false); }
   get on() { return this.t > 0 || !!this.next; }
 
-  events(events) { for (const e of events) if (e.type === 'give' && labels(`ability.${e.what}.name`)) this.next = e.what; }
+  events(events) {
+    for (const e of events) {
+      if (e.type === 'give' && labels(`ability.${e.what}.name`)) this.next = this.what = e.what;
+      else if (e.type === USED[this.what] && this.t > 0) this.t = Math.min(this.t, 0.6);
+    }
+  }
 
   // It waits until nobody is talking over it.
   frame(dt, playing, busy) {
@@ -22,6 +28,6 @@ export class Gift {
   }
   fill(what) {
     const act = GIFTS[what];
-    this.node.replaceChildren(el('p.how', labels('ability.learned') || ''), el('h3', { html: stencil(labels(`ability.${what}.name`)) }), el('p.does', act ? el('i', { html: glyph(this.game.input, act) }) : null, el('span', labels(`ability.${what}.desc`) || '')));
+    this.node.replaceChildren(el('p.how', labels('ability.learned') || ''), el('h3', { html: stencil(labels(`ability.${what}.name`)) }), el('p.what', labels(`ability.${what}.desc`) || ''), act ? el('i', { html: glyph(this.game.input, act) }) : '');
   }
 }

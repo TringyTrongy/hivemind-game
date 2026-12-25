@@ -5,7 +5,7 @@ import { drawPlan, mapLegend } from './map.js';
 import { item, choice, toggle, level } from './menu.js';
 import { glyph, keyName } from './glyphs.js';
 import { controlsFor, rebind } from '../input.js';
-import { paper } from './captions.js';
+import { paper, sentences } from './captions.js';
 import { text, labels } from '../story/story.js';
 
 const head = (title, sub) => el('header', { html: stencil(title) }, sub ? el('p.sub', sub) : null);
@@ -102,7 +102,7 @@ export const SCREENS = {
     let lines = [];
     try { lines = text('credits', {}).lines.map((l) => (typeof l === 'string' ? l : l.text)).filter((l) => l && !/^(credits|with all hands)$/i.test(l)); } catch { /* the fallback below */ }
     if (!lines.length) lines = ['Everything you saw and heard was made by code, in your browser.', 'Light, water and the body are drawn with three.js.', 'No crew were kept.'];
-    return sheet('credits', head('With all hands'), el('div.roll', lines.map((l) => el('p', l))), ending ? item('To the surface', () => ui.game.flow.title()) : back(ui));
+    return sheet('credits', head('With all hands'), el('div.roll', sentences(lines).map((l, i) => el('p', { style: { animationDelay: `${0.25 + i * (ending ? 0.9 : 0.12)}s` } }, l))), ending ? item('To the surface', () => ui.game.flow.title()) : back(ui));
   },
 
   // The crew list of the deck, and what became of it.
@@ -120,13 +120,13 @@ export const SCREENS = {
     const { sim } = ui.game, { flags } = sim, how = flags['ending.take'] ? 'hold' : flags['ending.release'] ? 'letgo' : 'alone', came = eaten + (how === 'hold' ? held : 0), up = sim.humans.filter((h) => h.alive && !h.gone && !h.host).length;
     const line = (n, one, many) => el('div.count', el('strong', String(n)), el('p', n === 1 ? one : many));
     return sheet('ending', el('header', { html: stencil((labels('end.' + how) || '').replace('.', '')) }), line(came, 'voice went down with you', 'voices went down with you'), how === 'letgo' ? line(up || spared, 'went back up', 'went back up') : null,
-      el('p.note', `${clock(t)} aboard. ${spared} let go along the way.`), item('Go on', () => ui.open('credits', { ending: true })));
+      el('p.note', `${Math.max(1, Math.round(t / 60))} minutes aboard. ${spared} let go along the way.`), item('Go on', () => ui.open('credits', { ending: true })));
   },
 };
 
 // Brightness, with three shapes to set it by. On a wide screen the real picture shows beside it as well.
 function brightness(s, g) {
-  const shapes = [0.0022, 0.009, 0.05].map((v) => [v, el('i')]), paint = () => shapes.forEach(([v, n]) => { const c = Math.round(255 * Math.pow(v * s.brightness, 1 / 2.2)); n.style.background = `rgb(${c * 0.8},${c},${c * 1.05})`; });
+  const shapes = [0.001, 0.007, 0.05].map((v) => [v, el('i')]), paint = () => shapes.forEach(([v, n]) => { const c = Math.round(255 * Math.pow(v * s.brightness, 1 / 2.2)); n.style.background = `rgb(${c * 0.8},${c},${c * 1.05})`; });
   paint();
   return el('div', level('Brightness', () => s.brightness, (v) => { s.brightness = v; g.applySettings(); paint(); }, 1.6, 'The first shape should be barely there.', 0.7), el('div.shapes', { 'aria-hidden': 'true' }, shapes.map(([, n]) => n)));
 }

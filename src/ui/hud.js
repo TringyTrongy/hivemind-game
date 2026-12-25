@@ -40,9 +40,9 @@ export class Hud {
     const g = this.g;
     if (view.w !== this.w || view.h !== this.h) this.resize(view.w, view.h);
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); g.clearRect(0, 0, this.w, this.h);
-    this.tick++; this.savedT -= dt; this.objT -= dt; this.pop *= Math.exp(-3 * dt); this.hurt = Math.max(0, this.hurt - dt * 1.6);
+    this.tick++; const quiet = !this.game.ui.captions.paNow; if (quiet) this.savedT -= dt; this.objT -= dt; this.pop *= Math.exp(-3 * dt); this.hurt = Math.max(0, this.hurt - dt * 1.6);
     this.warm += ((sim.creature.seen > 0.3 ? 1 : 0) - this.warm) * Math.min(1, dt * 6);
-    put(this.saved, 'show', playing && this.savedT > 0 && !sim.playAs);
+    put(this.saved, 'show', playing && quiet && this.savedT > 0 && !sim.playAs);
     this.edges(sim, view, playing);
     if (sim.playAs || !playing) { put(this.tag, 'show', false); put(this.host, 'show', false); put(this.minds, 'show', false); put(this.objective, 'show', playing && this.objT > 0); put(this.nope, 'show', false); return; } // the diver has a job and no lights
     put(this.objective, 'show', this.game.input.device !== 'touch' || sim.control.mode === 'body'); put(this.objective, '.faint', this.objT < 0);
@@ -192,14 +192,16 @@ export class Hud {
     if (!h) return;
     const c = crewNamed(h.id) || crewNamed(h.name), near = useTarget(sim, h)?.o, rov = sim.control.rov, doubt = sim.control.strain > 0.55 ? 'too far from the body' : h.known ? 'they know' : h.suspect > 0.35 ? 'someone is looking at you' : '', key = (a) => (touch ? '' : glyph(this.game.input, a));
     const does = near ? `${key('use')}<span>${near.label ? near.label.toLowerCase() : THINGS[near.type || near.kind] || 'this'}${near.enabled === false ? ' (dead)' : near.clear && !h.clear.includes(near.clear) ? ` (needs ${near.clear})` : ''}</span>` : `${key('use')}<span>call over</span>`;
-    put(this.host, 'html', `<b>${h.name || KINDS[h.kind] || h.kind}</b><em>${c?.role || KINDS[h.kind] || ''}</em><span class="cards">${h.clear.map((k) => `<i class="card" style="background:${CARDS[k] || '#888'}"></i>`).join('')}<small>opens ${h.clear.join(', ')}</small></span><span class="can">${does}${h.weapon || rov ? key('fire') + `<span>${{ torch: 'burn', claw: 'claw' }[h.weapon] || (rov ? 'cut' : 'fire')}</span>` : ''}${key('release')}<span>let go</span></span>${doubt ? `<strong>${doubt}</strong>` : ''}`); put(this.host, '.doubt', !!doubt);
+    put(this.host, 'html', `<b>${h.name || KINDS[h.kind] || h.kind}</b>${c || h.name ? `<em>${c?.role || KINDS[h.kind] || ''}</em>` : ''}<span class="cards">${h.clear.map((k) => `<i class="card" style="background:${CARDS[k] || '#888'}"></i>`).join('')}<small>opens ${h.clear.join(', ')}</small></span><span class="can">${does}${h.weapon || rov ? key('fire') + `<span>${{ torch: 'burn', claw: 'claw' }[h.weapon] || (rov ? 'cut' : 'fire')}</span>` : ''}${key('release')}<span>let go</span></span>${doubt ? `<strong>${doubt}</strong>` : ''}`); put(this.host, '.doubt', !!doubt);
   }
   mindStrip(sim) {
     const hs = sim.hosts(), ctl = sim.control;
     put(this.minds, 'show', hs.length > 1 || (hs.length === 1 && ctl.mode === 'body'));
     if (!hs.length) return;
-    const row = (on, name) => `<li class="${on ? 'on' : ''}">${name}</li>`;
-    put(this.minds, 'html', row(ctl.mode === 'body', 'the body') + hs.slice(0, 6).map((h) => row(ctl.mode === 'all' || ctl.id === h.id, (h.name || KINDS[h.kind] || h.kind).split(' ')[0])).join('') + (hs.length > 6 ? `<li class="rest">and ${hs.length - 6} more</li>` : ''));
+    const row = (on, name) => `<li class="${on ? 'on' : ''}">${name}</li>`, first = (h) => (h.name || KINDS[h.kind] || h.kind).split(' ')[0], most = this.game.input.device === 'touch' ? 2 : 6, rest = hs.length - most, shown = hs.slice(0, most), current = hs.find((h) => h.id === ctl.id);
+    if (current && !shown.includes(current)) shown[most - 1] = current;
+    if (sim.crowd) { put(this.minds, 'html', row(true, `${hs.length} ${hs.length === 1 ? 'mind' : 'minds'} held`)); return; } // a crowd is a number
+    put(this.minds, 'html', row(ctl.mode === 'body', 'the body') + shown.map((h) => row(ctl.mode === 'all' || ctl.id === h.id, first(h))).join('') + (rest > 0 ? `<li class="rest">and ${rest} more</li>` : ''));
   }
 }
 

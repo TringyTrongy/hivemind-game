@@ -15,7 +15,7 @@ export class Flow {
   title() {
     this.veil(() => {
       const { game } = this, run = this.savedRun(), def = run?.def.playAs ? this.decks()[0] : run?.def || this.decks()[0];
-      game.mode = 'title'; game.load(def.id, { assist: { noDamage: true } }); gainLight(game.sim, 6, null); strike(innerHeight > innerWidth ? { zoom: 1.15, x: 0.5, y: 0.5 } : { zoom: innerHeight < 480 ? 1.3 : 1.5, x: 0.7, y: 0.45 }); game.events.length = 0; game.paused = false; game.audio.cue?.('title');
+      game.mode = 'title'; game.load(def.id, { assist: { noDamage: true } }); gainLight(game.sim, 6, null); strike(innerHeight > innerWidth ? { zoom: 1.7, x: 0.58, y: 0.48 } : innerHeight < 480 ? { zoom: 1.35, x: 0.8, y: 0.42 } : { zoom: 1.5, x: 0.7, y: 0.45 }); game.events.length = 0; game.paused = false; game.audio.cue?.('title');
       game.ui.reset(); game.ui.openOnly('title');
     });
   }

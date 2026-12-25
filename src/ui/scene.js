@@ -21,6 +21,7 @@ export class Scene {
   finish() { this.stop(); this.ui.sync(); }
 
   next() {
+    if (this.now) put(this.now.p, 'text', this.now.text); // pressed twice in one frame
     const l = this.lines.shift();
     if (!l) { this.finish(); return; }
     const p = el('span'), row = el('div.' + (l.ours ? 'ours' : 'theirs'), ...(l.who ? [el('b', l.who)] : []), p);

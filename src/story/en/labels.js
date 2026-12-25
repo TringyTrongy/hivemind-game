@@ -18,7 +18,7 @@ export const LABELS = {
     move: { name: 'Move', desc: 'Flow along anything you can touch.' },
     reach: { name: 'Reach', desc: 'Take hold of people, lamps, levers and hatches.' },
     hum: { name: 'Hum', desc: 'Call out. See who is near, and the way on.' },
-    thread: { name: 'Thread', desc: 'Get inside a mind and use its hands. Costs one light until you leave.' },
+    thread: { name: 'Thread', desc: 'Get inside a mind and use its hands. It borrows one of your lights.' },
     surge: { name: 'Surge', desc: 'Burst forward. Breaks planks, lamps and nerve.' },
     dim: { name: 'Dim', desc: 'Put your lights out. Move slowly and nobody sees you.' },
     chorus: { name: 'Chorus', desc: 'Hold up to three minds, and move them as one.' },
