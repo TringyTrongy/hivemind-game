@@ -32,7 +32,7 @@ export function makeHuman(sim, d) {
     flash: 0, voice: d.voice || null, patrol: d.patrol || [], leg: 0, home: { x: d.x, y: d.y, face }, path: null, think: sim.rng() * 0.12, cool: 0, timer: 0, held: false, stun: 0,
     lastSeen: null, onGround: false, climbing: 0, known: 0, named: !!d.named, a: 0,
     // Mind (mind.js)
-    was: null, job0: job, t: 0, mood: 'calm', wary: 0, seeing: false, seenT: 99, target: null, why: null, next: null, steady: 0, burst: 0, reload: 0, hush: 2 + sim.rng() * 6,
+    was: null, job0: job, t: 0, mood: 'calm', wary: 0, seeing: false, seenT: 99, target: null, why: null, next: null, steady: 0, burst: 0, reload: 0, hush: 0,
     noticed: [], pal: d.pal || null, caller: null, stay: 0, goal: null, plan: null, spots: null, tries: 0, idleT: sim.rng() * 6, wait: 0, carry: job === 'carry' ? d.carries || 'crate' : null,
     // Body
     calm: !!d.calm, want: 0, run: false, keep: false, swim: false, air: 1, stuckT: 0, stuckX: d.x, stuckY: d.y, wasHeld: 0, shaken: 0,
@@ -149,7 +149,8 @@ export function follow(sim, h) {
   while (h.path.length) {
     const p = h.path[0], last = h.path.length === 1, tx = p.x ?? p.c + 0.5, dx = tx - h.x, dy = p.r + 1 - h.y, col = Math.floor(h.x) === p.c;
     const row = Math.floor(h.y - 0.05), rung = h.kind !== 'suit' && (dy < 0 ? g.ladder(p.c, row) : g.ladder(p.c, Math.floor(h.y + 0.05)));
-    if (Math.abs(dx) < (last ? 0.12 : 0.2) && Math.abs(dy) < (h.swim ? 0.7 : rung && !h.onGround ? 0.08 : 0.45) && (h.onGround || h.swim || rung)) { h.path.shift(); h.stuckT = 0; h.passed = p; continue; }
+    const q = h.path[1], on = q ? Math.sign(q.c - p.c) : 0, past = on !== 0 && dx * on < 0 && dx * on > -1; // already beyond it, on the way to the next
+    if ((past || Math.abs(dx) < (last ? 0.12 : 0.2)) && Math.abs(dy) < (h.swim ? 0.7 : rung && !h.onGround ? 0.08 : 0.45) && (h.onGround || h.swim || rung)) { h.path.shift(); h.stuckT = 0; h.passed = p; continue; }
     if (h.swim) h.lift = clamp(dy * 2, -1, 1);
     if (stalled(sim, h)) return true;
     if (Math.abs(dy) > 0.06 && rung && col && !h.swim) {
@@ -157,8 +158,9 @@ export function follow(sim, h) {
       if (Math.abs(p.c + 0.5 - h.x) < 0.25) { h.x += (p.c + 0.5 - h.x) * 0.2; h.want = 0; h.climbing = Math.sign(dy); }
       return true;
     }
+    if (past && dy > 0.4 && !h.onGround && !h.swim) return true; // falling past it: do not turn round in the air
     if (waitForJet(sim, h, p)) return true;
-    if (dy < -0.6 && !rung && Math.abs(dx) < 1.1 && h.onGround) h.hop = true;
+    if (dy < -0.6 && !rung && Math.abs(dx) < 1.1 && (h.onGround || h.swim)) h.hop = true;
     h.want = Math.abs(dx) < 0.1 ? 0 : Math.sign(dx);
     if (last && Math.abs(dx) < 0.5) h.want *= Math.max(0.35, Math.abs(dx) * 2);
     return true;

@@ -23,7 +23,7 @@ const notes = new WeakMap();
 function crewOf(sim) {
   let c = notes.get(sim);
   if (!c || c.lamps !== sim.lamps) {
-    c = { lamps: sim.lamps, dark: new Set(sim.lamps.filter(isOut).map((l) => l.id)), holes: new Set(sim.doors.filter(isHole).map((d) => d.id)), scars: [], said: {}, talk: 0, alarm: sim.alarm, alarmBy: null, quiet: 0 };
+    c = { lamps: sim.lamps, dark: new Set(sim.lamps.filter(isOut).map((l) => l.id)), holes: new Set(sim.doors.filter(isHole).map((d) => d.id)), scars: [], said: {}, talk: sim.t + 4, alarm: sim.alarm, alarmBy: null, quiet: 0 };
     notes.set(sim, c);
   }
   return c;
@@ -435,7 +435,7 @@ const STATES = {
       return;
     }
     if (h.path) { if (h.pose === 'aim') h.pose = 'stand'; lookAhead(sim, h); if (follow(sim, h)) return; h.wait = 1.5 + sim.rng() * 0.5; h.turned = false; h.up = nearestVent(sim, h); return; }
-    if (!h.spots.length || h.t > 24) { say(sim, h, 'guard.clear', 10); return enter(sim, h, 'return'); }
+    if (!h.spots.length || h.t > 24) { say(sim, h, 'guard.clear', 10); h.wary = Math.max(h.wary, 0.7); return enter(sim, h, 'return'); }
     say(sim, h, 'guard.search', 9);
     const s = h.spots[0];
     if (!planTo(sim, h, s.x, s.y)) return;
@@ -612,8 +612,8 @@ function planEscape(sim, h, p) {
   const threat = p || sim.creature, f = flood(sim, h, 700, threat), far = (x, y) => Math.hypot(x - threat.x, y - 1 - threat.y);
   let best = null, score = -Infinity;
   const offer = (kind, k, s, id) => { if (k >= 0 && s > score && f.cost(k) < 70) { score = s; best = { kind, k, id }; } };
-  if (!sim.alarm && !h.usedAlarm) for (const d of sim.devices) if (d.type === 'alarm' && d.enabled && !d.state && far(d.x, d.y + 1) > 3 && (!d.clear || h.clear.includes(d.clear))) offer('alarm', f.at(d.x, d.y), 18 - f.cost(f.at(d.x, d.y)) * 0.5, d.id);
-  for (const o of sim.humans) if (o !== h && o.alive && !o.host && !o.gone && armed(o) && !FRIGHT.has(o.state) && far(o.x, o.y) > 4) offer('help', f.at(o.x + Math.sign(o.x - threat.x), o.y), 16 - f.cost(f.at(o.x, o.y)) * 0.5, o.id);
+  if (!sim.alarm && !h.usedAlarm) for (const d of sim.devices) if (d.type === 'alarm' && d.enabled && !d.state && far(d.x, d.y + 1) > 3 && (!d.clear || h.clear.includes(d.clear))) offer('alarm', f.at(d.x, d.y), 26 - f.cost(f.at(d.x, d.y)) * 0.45, d.id);
+  for (const o of sim.humans) if (o !== h && o.alive && !o.host && !o.gone && armed(o) && !FRIGHT.has(o.state) && far(o.x, o.y) > 4) offer('help', f.at(o.x + Math.sign(o.x - threat.x), o.y), 24 - f.cost(f.at(o.x, o.y)) * 0.45, o.id);
   let n = 0;
   for (const k of f.cells) {
     if (++n % 2) continue;

@@ -149,16 +149,18 @@ function search(sim, nav, h, start, goal, limit, avoid, seen) {
 
 function expand(sim, nav, h, c, r, go) {
   const w = nav.w, tall = rowsOf(h), k = r * w + c, climber = h.kind !== 'suit';
+  // Feet on something, not half way up a ladder: only then can they jump up or down.
+  const below = r + 1 < nav.h ? k + w : k, footing = nav.firm[below] === 1 || (nav.ladder[below] === 1 && !nav.ladder[k]) || (nav.wet[k] === 1 && climber);
   for (const s of [-1, 1]) {
     const n = c + s;
     if (n < 0 || n >= w) continue;
     if (!fits(sim, nav, h, n, r)) { // a step up: needs head room here and there
-      if (shut(sim, nav, h, n, r) && fits(sim, nav, h, n, r - 1) && holds(nav, h, n, r - 1) && !shut(sim, nav, h, c, r - tall)) go(n, r - 1, 1.6);
+      if (footing && shut(sim, nav, h, n, r) && fits(sim, nav, h, n, r - 1) && holds(nav, h, n, r - 1) && !shut(sim, nav, h, c, r - tall)) go(n, r - 1, 1.6);
       continue;
     }
-    if (nav.firm[k + s] && fits(sim, nav, h, n, r - 1) && !shut(sim, nav, h, c, r - tall)) go(n, r - 1, 2.2); // onto a low catwalk
+    if (footing && nav.firm[k + s] && fits(sim, nav, h, n, r - 1) && !shut(sim, nav, h, c, r - tall)) go(n, r - 1, 2.2); // onto a low catwalk
     if (holds(nav, h, n, r)) { go(n, r, 1); continue; }
-    for (let d = 1; d <= DROP + 4; d++) {
+    for (let d = 1; footing && d <= DROP + 4; d++) {
       if (shut(sim, nav, h, n, r + d)) break;
       if (holds(nav, h, n, r + d)) { if (d <= DROP || nav.wet[(r + d) * w + n]) go(n, r + d, 1 + d * 2); break; }
     }
