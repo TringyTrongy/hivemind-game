@@ -6,11 +6,11 @@ import { createSim } from '../src/sim/sim.js';
 import { parseMap, raycast } from '../src/sim/grid.js';
 import { canStand, findPath } from '../src/sim/nav.js';
 
-const TYPES = new Set(['spawn', 'exit', 'nest', 'zone', 'mark', 'human', 'prop', 'door', 'lever', 'panel', 'valve', 'breaker', 'radio', 'alarm', 'lamp', 'steam', 'flame', 'spark', 'mover', 'egg', 'memory', 'deco', 'rov']);
+const TYPES = new Set(['spawn', 'exit', 'nest', 'zone', 'mark', 'human', 'prop', 'door', 'lever', 'panel', 'valve', 'breaker', 'radio', 'alarm', 'touch', 'lamp', 'steam', 'flame', 'spark', 'mover', 'egg', 'memory', 'deco', 'rov']);
 // Which argument of an action names a thing in the level, or a story key.
 const ID_ARG = { open: 0, close: 0, toggle: 0, lock: 0, unlock: 0, break: 0, on: 0, off: 0, water: 0, kill: 0, camera: 0, bark: 0 };
 const KEY_ARG = { say: 0, bark: 1, intercom: 0, objective: 0, scene: 0 };
-const PLAIN = new Set(['give', 'flag', 'spawn', 'alarm', 'shake', 'wait', 'checkpoint', 'music', 'exit', 'engine', 'thunder', 'goto', 'goal']);
+const PLAIN = new Set(['give', 'flag', 'spawn', 'alarm', 'shake', 'wait', 'checkpoint', 'music', 'exit', 'engine', 'thunder', 'goto', 'goal', 'wash']);
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 const story = await import('../src/story/story.js').catch(() => null), crewMod = await import('../src/story/crew.js').catch(() => null);
@@ -55,7 +55,7 @@ export function validate(def) {
     if (name === 'goto') { if (!ids.has(args[0])) err(`${JSON.stringify(a)}: no such person`); if (!ids.has(args[1])) err(`${JSON.stringify(a)}: no such mark`); }
     if (name === 'goal' && args[0] && !ids.has(args[0])) err(`${JSON.stringify(a)}: no such mark`);
     if (name === 'spawn' && typeof args[0] === 'string' && !legend[args[0]] && !def.spawns?.[args[0]]) err(`${JSON.stringify(a)}: nothing to spawn`);
-    if (name === 'spawn' && args[0]?.at && !ids.has(args[0].at)) err(`${JSON.stringify(a)}: no such mark`);
+    if (name === 'spawn' && typeof args[0] === 'object' && args[0].at && !ids.has(args[0].at)) err(`${JSON.stringify(a)}: no such mark`);
     if (name === 'exit' && args[0] && !LEVELS.some((l) => l.id === args[0])) warn(`leads to ${args[0]}, which is not there yet`);
     if (name in KEY_ARG && args[KEY_ARG[name]]) keys.add(args[KEY_ARG[name]]);
   }

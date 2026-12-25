@@ -167,12 +167,14 @@ export class Bot {
 
   *grab(id) {
     const o = this.point(id).o, isMan = 'face' in o, isDoor = 'pull' in o, isLamp = 'cone' in o;
-    const at = () => (isMan ? { x: o.x, y: o.y - (o.alive ? o.h / 2 : 0.4) } : isDoor ? { x: clamp(this.cr.x, o.x - o.w / 2, o.x + o.w / 2), y: clamp(this.cr.y, o.y - o.h / 2, o.y + o.h / 2) } : { x: o.x, y: o.y });
+    const face = (x, y) => ({ x: clamp(x, o.x - o.w / 2 + 0.4, o.x + o.w / 2 - 0.4), y: clamp(y, o.y - o.h / 2 + 0.4, o.y + o.h / 2 - 0.4) });
+    const near = (x, y, d) => { const p = face(x, y); return Math.hypot(p.x - x, p.y - y) < d && !raycast((c, r) => this.sim.grid.solid(c, r), x, y, p.x, p.y); };
+    const at = () => (isMan ? { x: o.x, y: o.y - (o.alive ? o.h / 2 : 0.4) } : isDoor ? face(this.cr.x, this.cr.y) : { x: o.x, y: o.y });
     for (let tries = 0; tries < 14; tries++) {
       if (o.gone) throw new Stuck(id + ' is already gone');
       if (o.broken) return;
       const range = () => this.reach();
-      if (isDoor) yield* this.travel((c, r) => Math.hypot(clamp(c + 0.5, o.x - o.w / 2, o.x + o.w / 2) - c - 0.5, clamp(r + 0.5, o.y - o.h / 2, o.y + o.h / 2) - r - 0.5) < 1.6, () => { const p = at(); return Math.hypot(p.x - this.cr.x, p.y - this.cr.y) < 1.9; }, id);
+      if (isDoor) yield* this.travel((c, r) => near(c + 0.5, r + 0.5, 1.8), () => near(this.cr.x, this.cr.y, 2.1), id);
       else yield* this.within(at, range(), id);
       for (let t = 0; t < 0.45; t += DT) {
         const p = at();
@@ -204,7 +206,20 @@ export class Bot {
     if (!o.gone) throw new Stuck('could not eat ' + id);
     yield this.base({});
   }
+  // Waits for a good moment (a cue, see src/levels/walk/cues.js), but not for ever, then takes them.
+  *ambush(id, cue, limit = 25) { for (let t = 0; t < limit && !this.test(cue) && !this.cr.seen; t += DT) yield this.base({}); yield* this.eat(id); }
   *drop() { this.hold = null; for (let t = 0; t < 0.15; t += DT) yield this.base({ grab: false }); }
+  // Gets behind a suit, out of reach of the claw, and holds on to the air hose until it gives.
+  *hose(id, sec = 40) {
+    const h = this.point(id).o, at = () => ({ x: h.x, y: h.y - 1.4 }), back = (x) => (x - h.x) * h.face < -1.2;
+    for (let t = 0; t < sec && !h.open && h.alive; t += 0.2) {
+      const free = (x, y) => back(x) && Math.hypot(x - h.x, y - h.y + 1.4) > 3.2 && Math.hypot(x - h.x, y - h.y + 1.4) < this.reach() - 1.5 && !this.sim.blocked(x, y, h.x, h.y - 1.4);
+      yield* this.travel((c, r) => free(c + 0.5, r + 0.5), () => free(this.cr.x, this.cr.y), 'the back of ' + id);
+      for (let k = 0; k < 2 && !h.open && back(this.cr.x); k += DT) { const p = at(); t += DT; yield this.base({ grab: true, ax: p.x, ay: p.y, mx: Math.hypot(this.cr.x - h.x, this.cr.y - h.y + 1.4) < 3.4 ? -h.face : 0 }); }
+      for (let k = 0; k < 0.1; k += DT) yield this.base({ grab: false });
+    }
+    if (!h.open && h.alive) throw new Stuck('the hose of ' + id + ' held');
+  }
   // Swings what it holds back, then forward, and lets go when it flies at the target.
   *throwAt(id, a, b) {
     const next = () => this.sim.props.filter((p) => !p.broken && p.weight <= 3 && p.kind !== 'fuel').sort((m, n) => Math.hypot(m.x - this.cr.x, m.y - this.cr.y) - Math.hypot(n.x - this.cr.x, n.y - this.cr.y))[0], any = id === 'any';
@@ -261,8 +276,10 @@ export class Bot {
   walkStep(h, path) {
     while (path && path.length) {
       const n = path[0], dx = n.c + 0.5 - h.x, dy = n.r + 1 - h.y;
-      if (Math.abs(dy) > 0.12 && Math.abs(dx) < 0.3 && this.sim.grid.ladder(n.c, dy < 0 ? Math.floor(h.y - 0.05) : n.r)) return { mx: 0, my: Math.sign(dy) };
-      if (Math.abs(dx) < 0.22 && Math.abs(dy) < 0.6) { path.shift(); continue; }
+      if (Math.abs(dy) > (dy < 0 ? 0.04 : 0.12) && Math.abs(dx) < 0.3 && this.sim.grid.ladder(n.c, dy < 0 ? Math.floor(h.y - 0.05) : n.r)) return { mx: 0, my: Math.sign(dy) };
+      const rung = this.sim.grid.ladder(Math.floor(h.x), Math.floor(h.y - 0.05)); // off a ladder only when the feet are level
+      if (Math.abs(dx) < 0.22 && Math.abs(dy) < (rung ? 0.04 : 0.6)) { path.shift(); continue; }
+      if (rung && dy < -0.04) return { mx: 0, my: -1 }; // the last rung before stepping off to the side
       const last = path.length < 2 || path.length < 5 && path.some((s) => s.r !== n.r);
       return { mx: Math.abs(dx) < 0.05 ? 0 : Math.sign(dx) * (last ? 0.5 : 1), my: 0 };
     }

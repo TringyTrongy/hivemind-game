@@ -29,6 +29,7 @@ d.box(106, 16, 110, 19);
 // Hatch in the booth floor, a pocket to rest in, the cold store.
 d.box(98, 26, 100, 31, ',').box(100, 28, 105, 30, ',');
 d.box(76, 31, 106, 39).box(76, 31, 80, 33, '#').box(86, 31, 89, 34, '#').box(94, 38, 101, 39, '#').box(83, 35, 86, 39, '#').box(106, 34, 110, 39);
+d.walk(98, 100, 26).walk(103, 105, 19).walk(6, 8, 26); // hatches people can walk over
 // Under the deck: the way round behind everything.
 d.box(6, 26, 8, 31).box(5, 31, 30, 38).box(18, 31, 30, 33, '#').box(12, 36, 17, 38, '#').box(30, 35, 76, 37, ',').box(38, 34, 45, 38, ',').box(68, 26, 69, 35, 'n');
 // Sample hall: thirty-four high, shelves of jars, one way out at the top.
