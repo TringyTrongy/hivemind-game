@@ -6,12 +6,13 @@ const root = fileURLToPath(new URL('..', import.meta.url)), START = 'src/main.js
 const IMPORT = /(?:^|[;\s}])(?:import|export)\s*(?:[\w$*{][^'"`;]*?from\s*)?['"](\.{1,2}\/[^'"]+)['"]|\bimport\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g;
 
 // Breadth first: what is needed soonest comes first. Workers are not modules of the page and are left out by themselves.
+const LAZY = new Set(['src/audio/dsp/render.js']); // fetched only where a worker cannot do its job
 const found = [START];
 for (const file of found) {
   if (file.startsWith('vendor/')) continue; // the library has no imports of its own
   for (const m of readFileSync(path.join(root, file), 'utf8').matchAll(IMPORT)) {
     const to = path.posix.normalize(path.posix.join(path.posix.dirname(file), m[1] || m[2]));
-    if (!found.includes(to)) { if (!existsSync(path.join(root, to))) throw new Error(`${file} imports ${to}, which is not there`); found.push(to); }
+    if (!found.includes(to) && !LAZY.has(to)) { if (!existsSync(path.join(root, to))) throw new Error(`${file} imports ${to}, which is not there`); found.push(to); }
   }
 }
 const big = (f) => (f.startsWith('vendor/') ? 0 : 1); found.sort((a, b) => big(a) - big(b)); // the one large file starts at once

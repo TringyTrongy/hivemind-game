@@ -140,7 +140,7 @@ export class Effects {
       if (noise(i + 0.3) < 0.2) continue; const deep = i % 3 === 2 ? 1 : 0; let x = a + noise(i) * (b - a), y = w.level - 0.03, dir = noise(i + 7) < 0.5 ? -1 : 1;
       for (let j = 0; j < 7; j++) { // a crooked line along the surface, or down into it
         const dx = dir * (deep ? 0.12 : 0.34) * (0.4 + noise(i * 9 + j)), dy = deep ? 0.3 * (0.5 + noise(i * 5 + j)) : (noise(i * 3 + j) - 0.62) * 0.55 + (w.level - 0.03 - y) * 0.45, len = hypot(dx, dy) / 2, nx = x + dx, ny = min(w.y1, y + dy); if (nx < w.x0 || nx > w.x1) break;
-        s.now(SPR.SPARK, (x + nx) / 2, (y + ny) / 2, 0.04, 0.72, 0.88, 1, 2.6 * k * (1 - j / 9), Math.atan2(y - ny, dx), len / 0.04 * 1.15, i, 0.75); x = nx; y = ny;
+        s.now(SPR.SPARK, (x + nx) / 2, (y + ny) / 2, 0.04, 0.72, 0.88, 1, 2.6 * k * (1 - j / 9), Math.atan2(y - ny, dx), len / 0.04 * 1.5, i, 0.75); x = nx; y = ny;
       }
       s.now(SPR.GLOW, x, y, 0.24, 0.5, 0.72, 1, 1.1 * k, 0, 1, i, 0.75);
     }

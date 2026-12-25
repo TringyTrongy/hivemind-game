@@ -29,10 +29,9 @@
 <link rel="stylesheet" href="style.css">
 <style>
 html, body { background: #04090c; }
-#loading { position: fixed; left: 50%; top: 50%; width: 15em; margin: -1.5em 0 0 -7.5em; text-align: center; font: 300 17px/1.5 system-ui, sans-serif; letter-spacing: .12em; color: #a9dbe8; animation: wake 1.2s .15s both; }
+#loading { position: fixed; left: 50%; top: 50%; width: 15em; margin: -1.5em 0 0 -7.5em; text-align: center; font: 300 17px/1.5 system-ui, sans-serif; letter-spacing: .12em; color: #a9dbe8; }
 #loading::after { content: ""; display: block; height: 1px; margin-top: .9em; background: #8fe9ff; box-shadow: 0 0 9px #8fe9ff; animation: tideline 2.6s ease-in-out infinite; }
 @keyframes tideline { 0%, 100% { transform: scaleX(.12); } 50% { transform: scaleX(1); } }
-@keyframes wake { from { opacity: 0; } }
 </style>
 <!-- preload: written by tools/preload.mjs -->
 <link rel="modulepreload" href="vendor/three.module.min.js">
@@ -128,7 +127,6 @@ html, body { background: #04090c; }
 <link rel="modulepreload" href="src/render/cables.js">
 <link rel="modulepreload" href="src/audio/dsp/core.js">
 <link rel="modulepreload" href="src/audio/dsp/catalog.js">
-<link rel="modulepreload" href="src/audio/dsp/render.js">
 <link rel="modulepreload" href="src/audio/score/choir.js">
 <link rel="modulepreload" href="src/audio/score/harmony.js">
 <link rel="modulepreload" href="src/audio/people.js">
@@ -148,12 +146,6 @@ html, body { background: #04090c; }
 <link rel="modulepreload" href="src/render/crew-anim.js">
 <link rel="modulepreload" href="src/render/shapes.js">
 <link rel="modulepreload" href="src/render/sprites.js">
-<link rel="modulepreload" href="src/audio/dsp/creature.js">
-<link rel="modulepreload" href="src/audio/dsp/ship.js">
-<link rel="modulepreload" href="src/audio/dsp/voices.js">
-<link rel="modulepreload" href="src/audio/dsp/speech.js">
-<link rel="modulepreload" href="src/audio/dsp/loops.js">
-<link rel="modulepreload" href="src/audio/dsp/measure.js">
 <link rel="modulepreload" href="src/story/en/say.js">
 <link rel="modulepreload" href="src/story/en/people.js">
 <link rel="modulepreload" href="src/story/en/barks.js">
@@ -162,7 +154,6 @@ html, body { background: #04090c; }
 <link rel="modulepreload" href="src/story/en/memories.js">
 <link rel="modulepreload" href="src/story/en/scenes.js">
 <link rel="modulepreload" href="src/story/en/labels.js">
-<link rel="modulepreload" href="src/audio/dsp/tract.js">
 <!-- /preload -->
 </head>
 <body>
