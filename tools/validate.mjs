@@ -11,6 +11,9 @@ const TYPES = new Set(['spawn', 'exit', 'nest', 'zone', 'mark', 'human', 'prop',
 const ID_ARG = { open: 0, close: 0, toggle: 0, lock: 0, unlock: 0, break: 0, on: 0, off: 0, water: 0, kill: 0, camera: 0, bark: 0 };
 const KEY_ARG = { say: 0, bark: 1, intercom: 0, objective: 0, scene: 0 };
 const PLAIN = new Set(['give', 'flag', 'spawn', 'alarm', 'shake', 'wait', 'checkpoint', 'music', 'exit', 'engine', 'thunder', 'goto', 'goal', 'wash']);
+// Decos that stand on something (docs/DECO.md). Small things that may stand on a table are left out.
+const STANDS = new Set('table desk bench counter chair stool bunk cot locker cabinet fridge stove sink shelf bookshelf crates barrels sacks cylinders tank aquarium autopsy trolley pump boiler generator engine flywheel shaft console wheel telegraph rack washer toilet shower trashcan mop boots buckets winch capstan bollard container cargo cowl rail mast funnel crane bell suitrack buoy anchor plant'.split(' '));
+const HANGS = new Set('chain hook net laundry wires bunting banner duct tarp meat hammock shipbell periscope'.split(' '));
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 const story = await import('../src/story/story.js').catch(() => null), crewMod = await import('../src/story/crew.js').catch(() => null);
@@ -103,6 +106,12 @@ export function validate(def) {
   }
   for (const m of all.filter((e) => ['nest', 'memory', 'egg', 'prop', 'mark'].includes(e.type))) if (g.solid(Math.floor(m.x), Math.floor(m.y - (m.box ? 0 : 0.05)))) err(`${m.id} is inside a wall`);
   for (const p of all.filter((e) => e.type === 'prop')) { const y = p.box ? p.box.y1 : Math.round(p.y); if (!g.stands(Math.floor(p.x), y) && !sim.waterAt(p.x, y - 0.5) && !sim.moverAt(Math.floor(p.x), y)) warn(`prop ${p.id} (${p.kind}) starts in the air at (${p.x | 0}, ${y - 1})`); }
+
+  for (const e of all.filter((x) => x.type === 'deco')) {
+    const base = e.box ? e.box.y1 : e.y, y = Math.round(base), c = Math.floor(e.x), up = Math.floor(HANGS.has(e.kind) ? base - e.h + 0.3 : STANDS.has(e.kind) ? base - 0.3 : base - e.h / 2);
+    if (STANDS.has(e.kind) && !g.stands(c, y)) warn(`deco ${e.kind} floats at (${c}, ${y})`);
+    if (g.solid(c, up)) warn(`deco ${e.kind} is inside a wall at (${c}, ${up})`);
+  }
 
   // ---- can it be finished? ----
   const run = solve(sim, def, all, people, false), empty = solve(sim, def, all, people, true);
