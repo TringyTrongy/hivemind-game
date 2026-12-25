@@ -166,3 +166,23 @@ Materials are `THREE.ShaderMaterial` with `uniforms: { ...shared.uniforms, own }
 **Actors** (src/render/actors.js) is everything that moves: `new Actors(shared)`, `.opaque` and `.over` (THREE.Group), `.setLevel(sim)`, `.frame(sim, events, dt, view)`, `.dispose()`. `opaque` is drawn with the world. `over` is drawn after it, blended, and may read `uScene` (a copy of the picture so far) and `uDepth` for refraction. The creature lives in `over`.
 
 **World** (src/render/world.js) is everything that stays: walls, back walls, pipes, doors, devices, lamp fixtures, water, sky, weather, deco.
+
+## Additions: crew
+
+Files: `humans.js` bodies, weapons, damage. `mind.js` senses, decisions, speech. `foes.js` the Suit and the ROV. `nav.js` walking plans. Test: `node tools/crew.test.mjs [name]`.
+
+**States** of a person: `idle patrol notice look investigate search startle attack flee cower alarm called scripted return dazed host`. The order of a scare is always `notice` (stops, turns the head) -> `startle` (gasp, 0.2 to 0.5 s) -> `attack` or `flee` / `alarm` -> `search` or `cower` -> `return`.
+
+**Level entity `human`**, more fields: `job` also `chat`, `smoke`, `carry` (`carries: 'crate'`, walks `patrol` with and without the load). `job: 'work'` with a `patrol` works 5 to 10 s at each mark. `pal: 'humanId'`: misses that person when they are gone. `calm: true`: never runs or fights.
+
+**On `sim.humans[]`**
+- `aim`: where the eyes, the lamp and the gun point, always valid, also when not aiming. This is the beam the AI sees with (half angle 0.45, 12 tiles), so draw the lamp along it.
+- `mood` calm / uneasy / alarmed / panicked, `wary` 0..1 (fades over 45 s), `why` (why they last changed their mind: `light lamp moving close host sound shout body lamp vent thread taken_friend taken hurt alarm`), `seeing`
+- `suspect` 0..1 and `known` 0|1 for a host, `reload` 0..1 (0 = not reloading), `carry` null or a prop kind, `swim`, `air` 0..1, `tank` 1|0 and `fuse` (seconds until a burner's tank goes up)
+- the Suit: `wind` 0..1 claw going up, `turn` 0..1 turning round, `hose` 1 whole to 0 torn, `open` cracked, `recover` seconds off balance. `wind` also counts a burner's hiss before the flame.
+
+**ROV**: level entity `{ type: 'rov', id, x, y, operator: 'humanId', console: 'panelId', patrol: ['markId'], hp }`. Give it a `console`: a panel used by the operator (or a tech, officer or captain) hands control over. Without one, the nearest panel with an empty `do` counts, or else the operator's own spot. `sim.rovs = [{ id, x, y, vx, vy, aim, lampOn, hp, state: patrol|chase|search|idle|driven|down, host, broken, cutting, alert }]`. While the player flies it `sim.control.rov` is its id.
+
+**Bark keys**: `crew.` idle chat hear see lost lamp_out vent body_found missing friend_taken panic host_suspect host_seen called called_reply plead alarm dazed relief hum friendly_fire; `guard.` idle search clear attack reload; `burner.` idle attack; `suit.` wake attack open; `officer.order`; `operator.` spot lost; `captain.` idle hear see attack lost search reload order plead host_suspect host_seen friend_taken body_found lamp_out. The event also has `friend` (a name) where the line is about somebody. The caller says `crew.called`, whoever comes answers `crew.called_reply`. `crew.chat` comes in pairs about 3 s apart, line and answer.
+
+**Events**: `noticed(id,why)` `gasp(id)` `spotted(id,why,target)` `shout(id)` `reload(id,kind,time)` `disarm(id)` `rearm(id)` `host_suspect(id,by)` `host_known(id,by,why)` `tank_leak(id)` `flame_wind(id)` `claw_wind(id,time)` `claw(id)` `hose_pull(id)` `suit_turn(id)` `suit_open(id)` `rov_in(id)` `rov_spot(id)` `rov_lost(id)` `rov_idle(id)` `rov_cut(id)` `rov_down(id)`. `hit` also has `what: 'armor' | 'rov'`.
