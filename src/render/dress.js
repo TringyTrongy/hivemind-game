@@ -8,10 +8,10 @@ const MOVING_LIMIT = 46; // separate meshes for turning and swinging parts, per 
 
 // Places the level's own decos and fills the rooms with furniture that fits the theme.
 export class Dresser {
-  constructor(sim, theme, kit, sheet, mats, rng) {
+  constructor(sim, theme, kit, sheet, mats, rng, girders = []) {
     Object.assign(this, { sim, theme, kit, sheet, mats, rng }); this.group = new THREE.Group(); this.lights = []; this.movers = []; this.taken = []; this.engine = 1;
     for (const d of sim.deco) this.place(d.kind, d.x, d.bottom ?? d.y + (d.h || 1) / 2, d.w || 1, d.h || 1, d);
-    this.reserve(); this.fill();
+    this.taken.push(...girders); this.reserve(); this.fill();
   }
 
   // Draws one deco into its box (x centre, bottom line, w, h).

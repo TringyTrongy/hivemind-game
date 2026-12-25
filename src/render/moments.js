@@ -102,7 +102,7 @@ export class Moments {
     else if (e.type === 'explode') this.shared.mood.pulse = 0.7;
     else if (e.type === 'nest_wake') this.wave(e.x, e.y, [0.25, 0.85, 1], 1.2, 13, 1.6);
     else if (e.type === 'door_break' && e.kind === 'glass') this.burst(e, sim);
-    else if (e.type === 'engine' && e.on === false) { this.heelTo = 0.018; this.shared.mood.pulse = 0.5; this.loose = 3; }
+    else if (e.type === 'engine' && e.on === false) { this.heelTo = 0.018; this.shared.mood.pulse = 0.5; this.loose = 3; this.wave(e.x, e.y + 5, [1, 0.38, 0.12], 1.8, 26, 2.8); } // the last of its heat goes out through the hull
     else if (e.type === 'shake' && sim.level.id === 'bridge' && (e.amount ?? 0) >= 0.5) { this.heelTo = 0.055; this.loose = 2; } // the helm goes over
     else if (e.type === 'explode' || (e.type === 'shake' && (e.amount ?? 0) >= 0.35)) this.loose = max(this.loose, 0.9);
   }

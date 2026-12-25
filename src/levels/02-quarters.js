@@ -41,7 +41,7 @@ d.box(118, 24, 138, 26, ',').box(122, 26, 124, 28, ',').box(131, 26, 133, 28, ',
 d.walk(118, 121, 36).box(118, 37, 121, 43);
 
 export default {
-  id: 'quarters', deck: 2, name: 'Crew Quarters', theme: 'quarters', floorMass: 4, startMass: 4, maxMass: 8, unlock: ['reach', 'hum'],
+  id: 'quarters', deck: 2, name: 'Crew Quarters', theme: 'quarters', floorMass: 4, startMass: 4, maxMass: 8, drill: 0.85, unlock: ['reach', 'hum'],
   ambient: [0.022, 0.018, 0.02], look: { dress: 0.9, haze: 0.6 },
   map: d.rows(), legend: {},
   entities: [

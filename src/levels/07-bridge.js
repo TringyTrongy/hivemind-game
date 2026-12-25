@@ -53,7 +53,7 @@ d.box(9, 7, 63, 17).box(9, 7, 12, 10, '#').box(12, 7, 16, 8, '#').box(60, 7, 63,
 
 export default {
   id: 'bridge', deck: 6, name: 'The Bridge', theme: 'bridge',
-  floorMass: 7, startMass: 7, maxMass: 10, drill: 0.65, unlock: ['reach', 'hum', 'thread', 'surge', 'dim', 'chorus'],
+  floorMass: 7, startMass: 7, maxMass: 10, drill: 0.55, unlock: ['reach', 'hum', 'thread', 'surge', 'dim', 'chorus'],
   ambient: [0.012, 0.018, 0.03], look: { haze: 1, rain: 1, sway: 0.7, horizon: 82, wet: 0.5 },
   map: d.rows(), legend: {},
   entities: [

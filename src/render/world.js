@@ -28,7 +28,7 @@ export class World {
     const hull = buildHull(sim, theme, kit, rng);
     this.lamps = new Lamps(sim, mats, kit); this.doors = new Doors(sim, mats, kit, prints, theme); this.devices = new Devices(sim, mats, kit, sheet); this.hazards = new Hazards(sim, mats, kit);
     this.movers = new Movers(sim, mats, prints, theme); this.nests = new Nests(sim, mats, rng); this.exits = new Exits(sim, mats);
-    this.dress = new Dresser(sim, theme, kit, sheet, mats, rng);
+    this.dress = new Dresser(sim, theme, kit, sheet, mats, rng, hull.girders);
     mats.own.uPrint.value?.dispose(); mats.own.uPrint.value = sheet.texture();
     this.sky = new Sky(sim, theme, mats, look); this.water = new Water(sim, mats, shared); this.floor = new WetFloor(hull.wetFloors, mats); this.dust = new Dust(sim, mats);
     // Near things first, so that what they hide costs nothing.

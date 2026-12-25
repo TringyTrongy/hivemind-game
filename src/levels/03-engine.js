@@ -112,7 +112,7 @@ export default {
     // The heart stops. Three seconds of nothing, then the ship begins to notice.
     { when: 'flag:stopped', do: [['engine', false], ['music', 'silence'], ['off', 'pistons'], ['off', 'fires'], ['off', 'jetA'], ['off', 'jetB'], ['off', 'jetC'], ['off', 'jetD'], ['off', 'main'], ['shake', 0.5], ['wait', 3], ['say', 'engine.stop'], ['wait', 3], ['on', 'emergency'], ['spawn', 'late'], ['spawn', 'late2'], ['spawn', 'late3'], ['spawn', 'late4'], ['intercom', 'pa.engine.4'], ['objective', 'obj.engine.out'], ['goal', 'mCrankA'], ['on', 'crankA'], ['on', 'crankB'], ['checkpoint'], ['wait', 2], ['shake', 0.8], ['water', 'hallSea', 41.5, 0.12], ['say', 'engine.dark'], ['music', 'dread']] },
     { when: ['flag:cA', '!flag:cB'], do: [['goal', 'mCrankB']] },
-    { when: ['flag:cA', 'flag:cB'], do: [['shake', 0.6], ['open', 'tunnelDoor'], ['water', 'tunnelSea', 42.5, 0.16], ['goal', 'mTunnel']] },
+    { when: ['flag:cA', 'flag:cB'], do: [['shake', 0.6], ['open', 'tunnelDoor'], ['water', 'tunnelSea', 42.5, 0.16], ['goal', 'mTunnel'], ['checkpoint']] },
     { when: 'zone:zTunnel', do: [['goal', 'mOut'], ['intercom', 'pa.engine.5'], ['wait', 3], ['say', 'engine.leave']] },
   ],
 };

@@ -41,7 +41,7 @@ class Flat {
 function runs(n, m, test, fn) { for (let j = 0; j < m; j++) { let from = -1; for (let i = 0; i <= n; i++) { const on = i < n && test(i, j); if (on && from < 0) from = i; if (!on && from >= 0) { fn(from, i, j); from = -1; } } } }
 
 export function buildHull(sim, theme, kit, rng) {
-  const g = sim.grid, H = heights(g), walls = new Flat(), cuts = new Flat(), wetFloors = [];
+  const g = sim.grid, H = heights(g), walls = new Flat(), cuts = new Flat(), wetFloors = []; let girders = [];
   const rock = !!theme.rock;
   // Back walls, cell by cell; cut faces, row by row.
   for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) {
@@ -51,9 +51,9 @@ export function buildHull(sim, theme, kit, rng) {
   const PAD = 14, solid = (c, r) => g.solid(c, r);
   runs(g.w + PAD * 2, g.h + PAD * 2, (i, j) => solid(i - PAD, j - PAD), (a, b, j) => { for (let x = a; x < b; x += 12) cuts.add(x - PAD, j - PAD, Math.min(12, b - x), 1, DEPTH.CUT); });
   sides(g, theme, kit, wetFloors, rock);
-  if (!rock) { frames(g, theme, kit, H); pipeRuns(g, theme, kit, rng); if (theme.beam) tall(sim, theme, kit, H); }
+  if (!rock) { frames(g, theme, kit, H); pipeRuns(g, theme, kit, rng); if (theme.beam) girders = tall(sim, theme, kit, H); }
   platforms(g, theme, kit); ladders(g, theme, kit); narrow(g, theme, kit, cuts);
-  return { walls, cuts, wetFloors, heights: H };
+  return { walls, cuts, wetFloors, girders };
 }
 
 // Floors, ceilings and side walls: the faces of solid tiles that look into a room, from the back wall to the cut.
@@ -100,13 +100,13 @@ function frames(g, theme, kit, H) {
 
 // Tall rooms would be a sheet of bare wall. Girders run across them storey by storey, and trunks and pipes climb them where nothing else hangs.
 function tall(sim, theme, kit, H) {
-  const g = sim.grid, room = (c, r) => !g.solid(c, r) && g.backAt(c, r) === BACK.ROOM && g.at(c, r) !== TILE.NARROW, high = (c, r) => room(c, r) && H.down[r * g.w + c] + H.up[r * g.w + c] > 8, iron = theme.rib.map((v) => v * 0.62);
-  runs(g.w, g.h, (c, r) => high(c, r) && H.evened[r * g.w + c] % 4 === 0 && H.up[r * g.w + c] > 2, (a, b, r) => {
-    if (b - a < 6) return;
+  const g = sim.grid, room = (c, r) => !g.solid(c, r) && g.backAt(c, r) === BACK.ROOM && g.at(c, r) !== TILE.NARROW, high = (c, r) => room(c, r) && H.down[r * g.w + c] + H.up[r * g.w + c] > 8, iron = theme.rib.map((v) => v * 0.62), girders = [];
+  const taken = [...sim.deco, ...sim.devices, ...sim.nests].map((o) => [o.x - (o.w || 1) / 2 - 0.4, o.x + (o.w || 1) / 2 + 0.4, (o.bottom ?? o.y + 1) - (o.h || 2) - 0.6, (o.bottom ?? o.y + 1) + 0.3]), free = (x, X, y, Y) => !taken.some(([a, b, c, d]) => X > a && x < b && Y > c && y < d);
+  runs(g.w, g.h, (c, r) => high(c, r) && H.evened[r * g.w + c] % 4 === 0 && H.up[r * g.w + c] > 2 && free(c + 0.35, c + 0.65, r, r + 0.35), (a, b, r) => {
+    if (b - a < 6) return; girders.push([a, b, r - 0.05, r + 0.4]);
     for (let x = a; x < b; x += 8) { const w = Math.min(8, b - x); kit.use(x, r).paint(iron, S.PAINT, 0.4, 0, (r * 0.31) % 1).box(x, r - 0.02, w, 0.05, -2.6, -2.16, 'lr').box(x, r + 0.03, w, 0.26, -2.6, -2.36, 'lr').box(x, r + 0.29, w, 0.05, -2.6, -2.16, 'lr'); }
     for (let x = a + 0.5; x < b; x += 1) kit.use(x, r).box(x - 0.02, r + 0.03, 0.04, 0.26, -2.36, -2.2);
   });
-  const taken = [...sim.deco, ...sim.devices, ...sim.nests].map((o) => [o.x - (o.w || 1) / 2 - 0.4, o.x + (o.w || 1) / 2 + 0.4, (o.bottom ?? o.y + 1) - (o.h || 2) - 0.6, (o.bottom ?? o.y + 1) + 0.3]), free = (x, X, y, Y) => !taken.some(([a, b, c, d]) => X > a && x < b && Y > c && y < d);
   for (let c = 2; c < g.w - 2; c++) runs(g.h, 1, (r) => high(c, r) && high(c + 1, r), (a, b) => {
     const pick = Math.abs(Math.sin(c * 12.9898 + a * 4.1) * 43758.5) % 1; if (b - a < 8 || pick > 0.24 || c % Math.max(1, theme.ribEvery) === 0 || (c + 1) % Math.max(1, theme.ribEvery) === 0) return;
     const top = g.solid(c, a - 1) ? a : a + 1, X = c + 1;
@@ -117,6 +117,7 @@ function tall(sim, theme, kit, H) {
       if (!free(c + 0.4, c + 1.6, top, b)) return; const col = theme.pipes[Math.floor(pick * 90) % theme.pipes.length]; kit.use(c, a).paint(col, S.PAINT, 0.5, 0, pick * 5).cyl(X - 0.18, top, -2.36, 0.15, b - top, 'y', 0.15, 10, false).cyl(X + 0.2, top, -2.4, 0.08, b - top, 'y', 0.08, 8, false); kit.paint(DARK, S.STEEL, 0.4); for (let y = top + 1.3; y < b - 0.5; y += 2.6) kit.box(X - 0.4, y, 0.76, 0.09, -2.58, -2.16);
     }
   });
+  return girders;
 }
 
 // Pipes and cable trays under every longer ceiling.
