@@ -93,7 +93,7 @@ export default {
     prop('crate', 91, 37), prop('barrel', 81.5, 37), prop('crate', 98.6, 36), prop('fish', 88, 37), prop('barrel', 103.5, 37),
     deco('fridge', 77.5, 37, 2, 2), deco('shelf', 81.5, 37, 2, 3), deco('meat', 92, 31, 4, 2), deco('autopsy', 97, 36, 3, 1), deco('cylinders', 90.6, 37, 2, 2), deco('sign', 104, 31.8, 3, 1, { text: 'SAMPLES' }), deco('fan', 91.5, 32, 2, 2),
     // ---- under the deck ----
-    { type: 'memory', id: 'report', key: 'mem.report', x: 14.5, y: 33.4 }, lamp('bilgeLamp', 'red', 9, 29.4, { r: 5 }), door('crawl', 'grate', 30, 31, 31, 33), door('crawlB', 'grate', 75, 31, 76, 33),
+    { type: 'memory', id: 'report', key: 'mem.report', x: 14.5, y: 33.4 }, human('bilger', 'hand', 22.6, 36, { job: 'work', face: 1 }), lamp('bilgeWork', 'bulb', 23.5, 31.4, { r: 5.5 }), lamp('bilgeLamp', 'red', 9, 29.4, { r: 5 }), door('crawl', 'grate', 30, 31, 31, 33), door('crawlB', 'grate', 75, 31, 76, 33),
     prop('barrel', 24, 36), prop('crate', 27, 36), deco('pump', 21, 36, 2, 2), deco('pipes', 24, 32, 8, 1), deco('chain', 13, 32, 1, 3), deco('buckets', 15, 34), { type: 'egg', id: 'bilgeEgg', x: 41.5, y: 34 },
     // ---- brine pumps ----
     door('coldDoor', 'bulk', 106, 32, 107, 37), door('brineDoor', 'slide', 75, 34, 76, 37), door('brineVentA', 'grate', 52, 34, 54, 35), door('brineVentB', 'grate', 67, 34, 69, 35), zone('zBrine', 47, 35, 73, 41), mark('mBrine', 52, 39),

@@ -53,7 +53,7 @@ d.box(9, 7, 63, 17).box(9, 7, 12, 10, '#').box(12, 7, 16, 8, '#').box(60, 7, 63,
 
 export default {
   id: 'bridge', deck: 6, name: 'The Bridge', theme: 'bridge',
-  floorMass: 8, startMass: 8, unlock: ['reach', 'hum', 'thread', 'surge', 'dim', 'chorus'],
+  floorMass: 7, startMass: 7, maxMass: 10, unlock: ['reach', 'hum', 'thread', 'surge', 'dim', 'chorus'],
   ambient: [0.012, 0.018, 0.03], look: { haze: 1, rain: 1, sway: 0.7, horizon: 82, wet: 0.5 },
   map: d.rows(), legend: {},
   entities: [
@@ -61,7 +61,7 @@ export default {
     { type: 'nest', id: 'n1', x: 11.5, y: 97.6, r: 8 }, { type: 'nest', id: 'n2', x: 56.5, y: 82.6, r: 8 }, { type: 'nest', id: 'n3', x: 12.5, y: 69.6, r: 8 }, { type: 'nest', id: 'n4', x: 58.5, y: 69.6, r: 7 },
     { type: 'nest', id: 'n5', x: 2, y: 57.8, r: 9 }, { type: 'nest', id: 'n6', x: 19.5, y: 44.6, r: 6 }, { type: 'nest', id: 'n7', x: 44, y: 23.6, r: 8 },
     // Where the hum leads, where cameras look, where people walk
-    mark('g.stair', 54, 88), mark('g.locker', 14, 82), mark('g.radio', 25, 69), mark('g.stair2', 56, 60), mark('g.boat', 16, 49), mark('g.arena', 40, 43), mark('g.trunk', 49, 34), mark('g.red', 34, 23), mark('g.wheel', 48, 15), mark('g.out', 58, 22),
+    mark('g.stair', 54, 88), mark('g.locker', 14, 82), mark('g.radio', 25, 69), mark('g.stair2', 56, 60), mark('g.boat', 16, 49), mark('g.arena', 40, 43), mark('g.trunk', 49, 34), mark('g.red', 34, 23), mark('mLast1', 48.4, 24.9), mark('mLast2', 51, 24.9), mark('g.wheel', 48, 15), mark('g.out', 58, 22),
     mark('v.tower', 36, 12), mark('v.sea', 66, 13), mark('v.hoist', 40, 38), mark('v.keys', 34, 67),
     mark('cab1', 13, 98), mark('lin1', 18, 88), mark('lin2', 45, 88), mark('cl1', 32.5, 79), mark('cl2', 39.5, 79), mark('run1', 24, 64), mark('run2', 41, 70), mark('cab2', 27, 98), mark('c1', 24, 83), mark('c2', 46, 83), mark('r1', 33, 70), mark('r2', 44, 70), mark('b1', 13, 58), mark('b2', 42, 58), mark('b3', 40, 58), mark('low1', 49, 70), mark('low2', 52, 70), mark('low3', 53, 70), mark('w1', 1, 58), mark('w2', 8, 58), mark('up1', 28, 36), mark('up2', 34, 36), mark('fly1', 47, 36), mark('fly2', 53, 36), mark('su1', 33, 45), mark('su2', 49, 45),
     zone('z.linen', 5, 86, 48, 89), zone('z.stair', 50, 74, 58, 90), zone('z.locker', 10, 73, 21, 84), zone('z.landing', 11, 61, 20, 71), zone('z.listen', 14, 61, 21, 71), zone('z.radio', 21, 61, 46, 71), zone('keyA', 22, 62, 25, 65), zone('keyB', 42, 67, 46, 71),
@@ -81,9 +81,9 @@ export default {
     // Chart room
     human('plotter', 'officer', 34, 84, { job: 'work', face: 1 }), human('chartg', 'guard', 45, 84, { job: 'patrol', patrol: ['c1', 'c2'] }), human('chartg2', 'guard', 27, 84, { job: 'guard', face: 1, pal: 'plotter' }), device('alarm', 'chartAlarm', 47.4, 81.8, 'ALARM', []), human('clerk', 'tech', 38, 80, { job: 'work', patrol: ['cl1', 'cl2'], face: -1 }),
     // Radio room
-    cast('win', 37.5, 71, { job: 'sit', face: 1 }), human('runner', 'hand', 27, 65, { job: 'work', patrol: ['run1', 'run2'], face: 1 }), human('radiog', 'guard', 34, 71, { job: 'patrol', patrol: ['r1', 'r2'], face: 1 }), human('lookout', 'guard', 6.5, 59, { job: 'patrol', patrol: ['w2', 'w1'] }), human('lookout2', 'guard', 8.6, 71, { job: 'guard', face: -1, pal: 'lookout' }),
+    cast('win', 37.5, 71, { job: 'sit', face: 1 }), human('runner', 'hand', 27, 65, { job: 'work', patrol: ['run1', 'run2'], face: 1 }), human('radiog2', 'guard', 43, 71, { job: 'guard', face: -1, pal: 'win' }), human('radiog', 'guard', 34, 71, { job: 'patrol', patrol: ['r1', 'r2'], face: 1 }), human('lookout', 'guard', 6.5, 59, { job: 'patrol', patrol: ['w2', 'w1'] }), human('lookout2', 'guard', 8.6, 71, { job: 'guard', face: -1, pal: 'lookout' }),
     // The barricade
-    cast('cosmin', 31, 59, { job: 'guard', face: 1 }), human('bar1', 'guard', 38, 59, { job: 'guard', face: 1 }), human('bar2', 'guard', 41, 59, { job: 'guard', face: 1 }), human('bar3', 'guard', 30, 55, { job: 'guard', face: 1 }), human('barb', 'burner', 25, 59, { job: 'idle', face: 1 }),
+    cast('cosmin', 31, 59, { job: 'guard', face: 1 }), human('bar1', 'guard', 38, 59, { job: 'guard', face: 1 }), human('bar2', 'guard', 41, 59, { job: 'guard', face: 1 }), human('bar3', 'guard', 30, 55, { job: 'guard', face: 1 }), human('barback', 'guard', 18.4, 59, { job: 'patrol', patrol: ['bk1', 'bk2'], face: -1 }), mark('bk1', 15, 58), mark('bk2', 22, 58), human('barb', 'burner', 25, 59, { job: 'idle', face: 1 }),
     // The winch house
     cast('carys', 46, 46, { job: 'patrol', patrol: ['su1', 'su2'], face: -1 }), human('winchman', 'tech', 30.6, 37, { job: 'work', face: 1 }), human('winchg', 'guard', 31, 46, { job: 'guard', face: -1 }), human('flyg', 'guard', 50, 37, { job: 'patrol', patrol: ['fly1', 'fly2'] }), human('floorg', 'guard', 53.6, 46, { job: 'guard', face: -1, pal: 'winchg' }),
     // The captain's passage and the wheelhouse
@@ -127,6 +127,10 @@ export default {
     deco('photos', 47, 22, 3, 1), deco('plant', 41, 25), deco('bookshelf', 51.5, 25, 2, 3), deco('porthole', 44, 21.5), deco('sign', 35, 20.8, 2, 1, { text: 'MASTER' }), deco('bunk', 27, 25, 3, 1), deco('desk', 30.5, 25, 2, 1), deco('photo', 26.6, 22), deco('mirror', 21.5, 22),
     deco('wheel', 50, 16), deco('telegraph', 48.2, 16), deco('binnacle', 53.6, 16), deco('console', 30, 17, 3, 1), deco('console', 37, 17, 3, 1), deco('console', 44.4, 16, 2, 1), deco('periscope', 33, 11, 1, 4), deco('window', 20, 11, 8, 3), deco('window', 33, 11, 8, 3), deco('window', 46, 11, 8, 3), deco('window', 57, 11, 6, 3), deco('chart', 20, 17, 3, 1), deco('shipbell', 41, 8), deco('rail', 4, 16, 7, 1), deco('rail', 68, 16, 7, 1), deco('clock', 28, 9),
   ],
+  spawns: {
+    last1: { type: 'human', kind: 'guard', id: 'last1', at: 'mLast1', job: 'guard', face: -1 },
+    last2: { type: 'human', kind: 'guard', id: 'last2', at: 'mLast2', job: 'guard', face: 1 },
+  },
   start: [['scene', 'title.bridge'], ['engine', false], ['say', 'bridge.arrive'], ['objective', 'obj.bridge.radio'], ['music', 'bridge'], ['goal', 'g.stair'], ['wait', 7], ['intercom', 'pa.bridge.1'], ['flag', 'storm']],
   rules: [
     { when: 'flag:storm', once: false, do: [['flag', 'storm', false], ['wait', 13], ['thunder'], ['flag', 'storm']] },
@@ -141,12 +145,14 @@ export default {
     { when: 'zone:z.outside', do: [['goal', 'g.boat'], ['music', 'storm']] },
     { when: 'zone:z.after', do: [['goal', 'g.boat']] },
     { when: 'zone:z.back', do: [['goal', 'g.boat'], ['objective', 'obj.bridge.suit']] },
-    { when: 'zone:z.ante', do: [['goal', 'g.arena']] },
+    { when: 'zone:z.ante', do: [['goal', 'g.arena']] }, { when: ['zone:z.ante', '!open:trunk'], once: false, do: [['checkpoint']] },
     { when: ['zone:z.ante', 'flag:mic'], do: [['intercom', 'pa.bridge.4']] }, // these two are read in the voice you took
     { when: 'zone:z.arena', do: [['say', 'bridge.suit'], ['music', 'boss'], ['wait', 10], ['flag', 'hint.hose']] },
     { when: ['flag:hint.hose', '!open:trunk'], do: [['say', 'bridge.hose']] },
-    { when: 'dead:carys', do: [['say', 'bridge.carys'], ['music', 'bridge'], ['wait', 1.5], ['open', 'trunk'], ['goal', 'g.trunk'], ['objective', 'obj.bridge.door']] },
-    { when: 'held:carys', do: [['say', 'bridge.carys'], ['music', 'bridge'], ['open', 'trunk'], ['goal', 'g.trunk'], ['objective', 'obj.bridge.door']] },
+    { when: 'dead:carys', do: [['flag', 'suitdown']] }, { when: 'held:carys', do: [['flag', 'suitdown']] },
+    // The captain's own two come down the trunk to see who is still standing. Their lamps show in the shaft before they do.
+    { when: 'flag:suitdown', do: [['say', 'bridge.carys'], ['checkpoint'], ['wait', 1.5], ['open', 'trunk'], ['goal', 'g.trunk'], ['objective', 'obj.bridge.door'], ['spawn', 'last1'], ['wait', 1.2], ['spawn', 'last2'], ['goto', 'last1', 'fly1'], ['goto', 'last2', 'fly2']] },
+    { when: ['dead:last1', 'dead:last2'], do: [['music', 'bridge']] },
     { when: 'zone:z.passage', do: [['objective', 'obj.bridge.door'], ['goal', 'g.red'], ['music', 'quiet']] },
     { when: 'zone:z.hanneke', do: [['say', 'bridge.hanneke'], ['wait', 7], ['flag', 'hint.door']] },
     { when: ['flag:hint.door', '!open:red', 'zone:z.hanneke'], do: [['say', 'bridge.door']] },

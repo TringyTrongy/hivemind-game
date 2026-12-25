@@ -31,5 +31,5 @@ export const disguise = [
   ['goto', 'nest1'], ['wait', 1], ['surge', 'boards'], ['ambush', 'desta', turned('desta', 1, 26, 44)], ['surge', 'floorBoards'], ['maybe', ['eat', 'steamGuard']], ['goto', 'nest3'], ['goto', 10, 34],
   ['thread', 'arul'], ['hostGoto', 'mValveA'], ['use', 'valveA'], ['release'], ['goto', 'nest3'], ['grab', 'workVent'], ['grab', 'hallVent'], ['goto', 'nest2'],
   ['grab', 'hallVentR'], ['goto', 'nest5'], ['grab', 'boilerVent'], ['goto', 129, 13], ['thread', 'boilerGuard'], ['use', 'valveB'], ['release'], ['goto', 'nest5'],
-  ['goto', 97, 10], ['thread', 'goran'], ['cycle'], ['goto', 88, 10], ['cycle'], ['use', 'stopLever'], ['release'], ['wait', 5], ['use', 'crankA'], ['use', 'crankB'], ['wait', 'open:tunnelDoor'], ['goto', 'nest6'], ['surge', 'tunnelBoards'], ['goto', 'down'],
+  ['goto', 97, 10], ['thread', 'goran'], ['cycle'], ['goto', 88, 10], ['cycle'], ['maybe', ['use', 'stopLever']], ['release'], ['when', '!flag:stopped', ['goto', 74, 18], ['surge', 'glassFloor'], ['use', 'stopLever']], ['wait', 5], ['use', 'crankA'], ['use', 'crankB'], ['wait', 'open:tunnelDoor'], ['goto', 'nest6'], ['surge', 'tunnelBoards'], ['goto', 'down'],
 ];

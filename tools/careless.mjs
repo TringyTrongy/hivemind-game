@@ -1,5 +1,5 @@
 // Plays decks like a person who does not look before they leap, to measure how hard a deck is. See docs/LEVELS.md.
-// node tools/careless.mjs [deck ...] [--seeds 6] [--way claws] [-v] [--care 0..1]
+// node tools/careless.mjs [deck ...] [--seeds 6] [--way claws] [-v] [--care 0..1] [--only seed]
 // Reaction 250 ms, a shaking aim, walks in without looking, stops in the light to look round, forgets to dim, waits for nobody.
 // When something hurts it either goes for whoever did it, or runs, or carries on. After dying twice in one place it takes more care, as people do.
 import { LEVELS } from '../src/levels/index.js';
@@ -29,6 +29,7 @@ export class Careless extends Bot {
       for (let tries = 0; ; tries++) {
         try { yield* this.flinching(super.intent(this.habit(step))); return; } catch (err) {
           if (!outer || err.constructor.name !== 'Stuck') throw err;
+          if (Careless.log) Careless.log(`      .. ${name} ${step[1]}: ${err.message.slice(0, 160)}`);
           if (tries > 2) { if (++this.skipped > 12) throw err; return; } // another way, then: whoever was needed may be dead
           this.hold = null; yield* this.wander(1.5); // try something, then try again
         }
@@ -111,7 +112,7 @@ const mean = (l) => l.reduce((a, b) => a + b, 0) / Math.max(1, l.length);
 export async function measure(id, { seeds = 6, way = null, log = null } = {}) {
   const def = LEVELS.find((l) => l.id === id), walk = await import(`../src/levels/walk/${id}.js`), ways = way ? [way] : Object.keys(walk).filter((k) => Array.isArray(walk[k])).sort((a) => (a === 'walkthrough' ? -1 : 1));
   const runs = [];
-  for (let n = 1; n <= seeds; n++) {
+  for (let n = +arg('only', 1); n <= (arg('only') ? +arg('only') : seeds); n++) {
     const name = ways[(n - 1) % ways.length], start = def.startMass || 3;
     const rep = playLevel(def, walk[name], { seed: n * 31, simSeed: 40 + n, profile: { mass: n % 2 ? start : 12 }, make: Careless, maxDeaths: 15, limit: 2400, log });
     runs.push({ ...rep, way: name, n });
@@ -120,8 +121,8 @@ export async function measure(id, { seeds = 6, way = null, log = null } = {}) {
 }
 
 if (process.argv[1]?.endsWith('careless.mjs')) {
-  Careless.care = +arg('care', 0.25);
-  const ids = args.filter((a, i) => !a.startsWith('-') && !['--seeds', '--way', '--care'].includes(args[i - 1])), decks = ids.length ? ids : LEVELS.map((l) => l.id).filter((id) => id !== 'test' && id !== 'dive');
+  Careless.care = +arg('care', 0.25); if (args.includes('-v')) Careless.log = console.log;
+  const ids = args.filter((a, i) => !a.startsWith('-') && !['--seeds', '--way', '--care', '--only'].includes(args[i - 1])), decks = ids.length ? ids : LEVELS.map((l) => l.id).filter((id) => id !== 'test' && id !== 'dive');
   for (const id of decks) {
     const runs = await measure(id, { seeds: +arg('seeds', 6), way: arg('way', null), log: args.includes('-v') ? console.log : null }), deaths = runs.flatMap((r) => r.deaths.map((d) => ({ ...d, way: r.way })));
     for (const r of runs) console.log(`   ${id} #${r.n} ${r.way.padEnd(12)} ${r.ok ? 'done ' : 'STUCK'} ${(r.t / 60).toFixed(1).padStart(5)} min  deaths ${r.deaths.length}  damage ${r.damage.toFixed(1)} (${Object.entries(r.byKind).map(([k, v]) => k + ' ' + v.toFixed(1)).join(', ')})  close calls ${r.scares}  eaten ${r.stats.eaten}${r.fail ? `  [${r.fail.step}] ${r.fail.what}: ${r.fail.why}` : ''}`);

@@ -23,7 +23,7 @@ export function makeDevice(d) {
 export function makeLamp(d) {
   const color = Array.isArray(d.color) ? d.color : PALETTE[d.color] || PALETTE[LAMP_COLOR[d.kind]] || PALETTE.tungsten;
   const beam = d.kind === 'flood' || d.kind === 'arc';
-  return { id: d.id, kind: d.kind || 'bulb', x: d.x, y: d.y, color, r: d.r || LAMP_R[d.kind] || 6, circuit: d.circuit || null, on: d.on !== false, broken: false, level: d.on === false ? 0 : 1, aim: d.aim ?? Math.PI / 2, base: d.aim ?? Math.PI / 2, sweep: d.sweep || 0, period: d.period || 6, cone: d.cone || (beam ? 0.38 : Math.PI), taken: 0, burning: false };
+  return { id: d.id, kind: d.kind || 'bulb', x: d.x, y: d.y, color, r: d.r || LAMP_R[d.kind] || 6, circuit: d.circuit || null, on: d.on !== false, broken: false, level: d.on === false ? 0 : 1, aim: d.aim ?? Math.PI / 2, base: d.aim ?? Math.PI / 2, sweep: d.sweep || 0, period: d.period || 6, cone: d.cone || (beam ? 0.38 : Math.PI), taken: 0, burning: false, burn: d.burn ?? 1 };
 }
 export function makeHazard(d) {
   return { id: d.id, type: d.type, x: d.x, y: d.y, w: d.w, h: d.h, dir: d.dir || 'up', len: d.len || 3, onTime: d.on ?? 2, offTime: d.off ?? 2, phase: d.phase || 0, circuit: d.circuit || null, enabled: d.enabled !== false, active: false };
@@ -103,7 +103,7 @@ function stepLamps(sim) {
     if (l.sweep) l.aim = l.base + Math.sin((sim.t / l.period) * Math.PI * 2) * l.sweep;
     if (l.kind !== 'arc') continue;
     l.burning = l.level > 0.5 && l.taken < 0.5 && cr.alive && cr.dim < 0.6 && sim.inBeam(l, cr.x, cr.y);
-    if (l.burning) { hurtCreature(sim, ARC_BURNS * DT, 'light'); cr.seen = 1; }
+    if (l.burning) { hurtCreature(sim, ARC_BURNS * (l.burn ?? 1) * DT, 'light'); cr.seen = 1; }
   }
 }
 

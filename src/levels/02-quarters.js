@@ -59,7 +59,7 @@ export default {
     { type: 'nest', id: 'nest2', x: 49, y: 34.6 }, prop('extinguisher', 46.4, 36), deco('locker', 52, 36, 2, 2), deco('corkboard', 50, 33.8, 2, 1), deco('arrow', 55.6, 33), deco('fusebox', 54, 33), deco('boots', 47.4, 36), deco('sign', 59, 33.8, 2, 1, { text: 'SICK BAY' }),
     // ---- crew corridor ----
     zone('zCorridor', 8, 19, 60, 24), lamp('corrA', 'sconce', 15, 20.4, { r: 6 }), lamp('corrB', 'sconce', 29, 19.4, { r: 6.5 }), lamp('corrC', 'sconce', 47, 20.4, { r: 6 }), lamp('corrD', 'sconce', 58.6, 20.4, { r: 5 }),
-    cast('hollis', 38, 24, { patrol: ['h1', 'h2'] }), mark('h1', 12.5, 23.5), mark('h2', 46, 23.5), cast('farida', 52, 24, { job: 'patrol', patrol: ['f1', 'f2', 'f3'], face: -1 }), mark('f1', 30, 23.5), mark('f2', 55, 23.5), mark('f3', 50, 35.5),
+    cast('hollis', 38, 24, { patrol: ['h1', 'h2'] }), human('corr2', 'guard', 14, 24, { job: 'guard', face: 1, pal: 'hollis' }), mark('h1', 19.5, 23.5), mark('h2', 46, 23.5), cast('farida', 52, 24, { job: 'patrol', patrol: ['f1', 'f2', 'f3'], face: -1 }), mark('f1', 30, 23.5), mark('f2', 55, 23.5), mark('f3', 50, 35.5),
     door('corrVentA', 'grate', 19, 19, 21, 20), door('corrVentB', 'grate', 41, 19, 43, 20), { type: 'nest', id: 'nest3', x: 53, y: 14.2 }, zone('zVents', 14, 13, 62, 17),
     device('alarm', 'corrAlarm', 24.6, 22, 'ALARM', []), deco('locker', 27.6, 24, 3, 2), deco('photos', 33, 22, 2, 1), deco('lifering', 37, 22), deco('hose', 23, 22), deco('sign', 12.4, 21.4, 3, 1, { text: 'BUNKS' }), deco('clock', 44, 21.6), deco('poster', 49.5, 22), deco('boots', 36, 24), deco('sign', 58, 22.6, 3, 1, { text: 'MESS' }), prop('crate', 9.2, 24), prop('bag', 31, 24), prop('bottle', 34.4, 24),
     // ---- bunks ----
@@ -90,7 +90,7 @@ export default {
     deco('table', 117.5, 13, 5, 1), deco('bookshelf', 111, 13, 2, 3), deco('chart', 122, 13, 2, 1), deco('radio', 131, 13, 2, 2), deco('photos', 116, 8.4, 3, 1), deco('flag', 127.6, 9), deco('counter', 105.4, 13, 3, 1), deco('bottles', 105.4, 12), deco('clock', 121, 8), deco('window', 124.6, 9.4, 2, 1), deco('sign', 133.4, 9.8, 2, 1, { text: 'OFFICERS' }),
     prop('chair', 114.4, 13), prop('chair', 120.6, 13), prop('bottle', 119.6, 13), prop('tray', 107, 13), prop('crate', 100.8, 13),
     // ---- trunk ----
-    lamp('trunkLamp', 'cage', 142.5, 6.4, { r: 6 }), lamp('trunkLow', 'red', 142.5, 28, { r: 6 }), { type: 'nest', id: 'nest5', x: 139.4, y: 22 }, zone('zTrunk', 138, 14, 143, 36), deco('vpipes', 142.4, 22, 1, 8), deco('cables', 140, 16, 3, 1), deco('number', 140, 32, 2, 2, { text: '3' }),
+    human('trunkG', 'guard', 142.2, 13, { job: 'guard', face: -1 }), lamp('trunkLamp', 'cage', 142.5, 6.4, { r: 6 }), lamp('trunkLow', 'red', 142.5, 28, { r: 6 }), { type: 'nest', id: 'nest5', x: 139.4, y: 22 }, zone('zTrunk', 138, 14, 143, 36), deco('vpipes', 142.4, 22, 1, 8), deco('cables', 140, 16, 3, 1), deco('number', 140, 32, 2, 2, { text: '3' }),
     // ---- guard post ----
     door('postVentHigh', 'grate', 137, 24, 138, 26), door('postVentA', 'grate', 122, 27, 124, 28), door('postVentB', 'grate', 131, 27, 133, 28), door('postDoor', 'slide', 136, 33, 137, 36), zone('zPost', 116, 28, 136, 36),
     lamp('postFlood', 'flood', 119.4, 28.6, { aim: 0.72, r: 14 }), lamp('postLamp', 'cage', 134.4, 28.4, { r: 6 }), human('postA', 'guard', 122.6, 36, { job: 'guard', face: 1 }), human('postB', 'guard', 131, 32, { job: 'guard', face: 1 }), human('postC', 'guard', 134, 36, { job: 'patrol', patrol: ['pc1', 'pc2'], face: -1 }), mark('pc1', 127.4, 35.5), mark('pc2', 134.6, 35.5),

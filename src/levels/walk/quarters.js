@@ -11,13 +11,14 @@ export const walkthrough = [
   ['goto', 42, 18], ['when', '!dead:farida', ['maybe', ['wait', (s) => Math.abs(s.byId('farida').x - 44) < 7 && s.byId('farida').y < 25, 60], ['thread', 'farida'], ['hostGoto', 'messLights'], ['use', 'messLights'], ['wait', 2]], ['release']],
   ['grab', 'messVent'], ['goto', 67, 16], ['grab', 'hoodVent'], ['goto', 'mHood'],
   // The steward calls the officer over, under the open vent.
-  ['grab', 'hood'], ['thread', 'steward'], ['use', 'damperLever'], ['wait', 'open:damper'], ['cycle'], ['grab', 'nookVent'], ['grab', 'nookTop'], ['goto', 'nest4'], ['goto', 105, 5], ['cycle'],
-  ['hostGoto', 105, 12], ['call'], ['wait', (s) => Math.abs(s.byId('mate').x - 105) < 3, 20], ['release'], ['thread', 'mate'],
+  ['grab', 'hood'], ['maybe', ['thread', 'steward'], ['use', 'damperLever'], ['wait', 'open:damper'], ['cycle']], ['when', '!open:damper', ['release'], ['use', 'damperLever'], ['wait', 'open:damper']],
+  ['grab', 'nookVent'], ['grab', 'nookTop'], ['goto', 'nest4'], ['goto', 105, 5],
+  ['maybe', ['cycle'], ['hostGoto', 105, 12], ['call'], ['wait', (s) => Math.abs(s.byId('mate').x - 105) < 3, 20], ['release'], ['thread', 'mate']], ['when', '!held:mate', ['release']],
   // His pistol, his friends, his door.
   ['maybe', ['fire', 'escort', 8], ['cycle'], ['goto', 126, 3], ['cycle'], ['hostGoto', 'mNavy'], ['cycle']], ['grab', 'tableVent'],
-  ['when', '!held:mate', ['maybe', ['eat', 'escort']], ['use', 'doorBreaker'], ['wait', 'open:navyDoor']], ['goto', 139, 11], ['when', 'held:mate', ['cycle'], ['release']], ['goto', 'nest5'],
+  ['when', '!held:mate', ['maybe', ['eat', 'escort']], ['use', 'doorBreaker'], ['wait', 'open:navyDoor']], ['when', ['!open:navyDoor', '!held:mate'], ['use', 'doorBreaker'], ['wait', 2]], ['goto', 139, 11], ['when', 'held:mate', ['cycle'], ['release']], ['goto', 'nest5'],
   // The post: one guard shoots the other, the body does the rest.
-  ['grab', 'postVentHigh'], ['goto', 131, 25], ['goto', 123, 25], ['grab', 'postVentA'], ['thread', 'postA'], ['fire', 'postB', 8], ['release'], ['maybe', ['eat', 'postA']], ['maybe', ['eat', 'postB']], ['maybe', ['eat', 'postC']],
+  ['grab', 'postVentHigh'], ['goto', 131, 25], ['goto', 123, 25], ['grab', 'postVentA'], ['maybe', ['thread', 'postA'], ['fire', 'postB', 8]], ['release'], ['maybe', ['eat', 'postA']], ['maybe', ['eat', 'postB']], ['maybe', ['eat', 'postC']],
   ['use', 'hatchLever'], ['wait', 'open:hatch'], ['goto', 'down'],
 ];
 

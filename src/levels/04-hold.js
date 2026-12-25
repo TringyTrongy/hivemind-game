@@ -79,7 +79,7 @@ export default {
     { type: 'nest', id: 'n1', x: 8, y: 9.6 }, { type: 'nest', id: 'n2', x: 44, y: 22.6 }, { type: 'nest', id: 'nb', x: 77, y: 42.6 }, { type: 'nest', id: 'n3', x: 109.5, y: 40.4 }, { type: 'nest', id: 'n5', x: 129.5, y: 46.6 }, { type: 'nest', id: 'n6', x: 94.8, y: 29.4 }, { type: 'nest', id: 'n4', x: 131.2, y: 7.4 },
     mark('shaft', 18, 16), mark('dimroom', 34.5, 36), mark('shelf', 49.5, 27), mark('holdview', 83, 28), mark('atwheel', 103.4, 40), mark('trunk', 125, 36), mark('sump', 142, 32), mark('floodview', 94, 14), mark('chamber', 135.5, 8),
     mark('r1', 72, 36), mark('r2', 82, 32), mark('r3', 91, 34), mark('r4', 100, 40), mark('c1', 64, 24), mark('c2', 86, 24), mark('c3', 92, 24), mark('c4', 103, 24), mark('c5', 96, 24), mark('p1', 130, 24), mark('p2', 139, 24), mark('q1', 111, 24), mark('q2', 126, 24), mark('t4', 107, 13), mark('t5', 122, 13), mark('t1', 80, 8), mark('t2', 104, 8), mark('t3', 122, 8),
-    zone('z.pool', 14, 24, 22, 30), zone('z.dim', 32, 33, 38, 40), zone('z.lit', 38, 33, 43, 36), zone('z.past', 56, 33, 60, 36), zone('z.shelf', 47, 20, 53, 29), zone('z.hold', 61, 26, 65, 48), zone('z.booth', 75, 16, 85, 20), zone('z.switch', 84, 18, 98, 28), zone('z.trunk', 108, 38, 113, 46), zone('z.pump', 128, 28, 133, 48), zone('z.deck', 128, 16, 151, 24), zone('z.tween', 68, 3, 128, 13), zone('z.lift', 130, 3, 139, 9), zone('z.hull', 1, 40, 8, 45), zone('z.bet', 61, 15, 74, 26),
+    zone('z.pool', 14, 24, 22, 30), zone('z.dim', 32, 33, 38, 40), zone('z.lit', 38, 33, 43, 36), zone('z.past', 56, 33, 60, 36), zone('z.shelf', 47, 20, 53, 29), zone('z.hold', 61, 26, 65, 48), zone('z.booth', 75, 16, 85, 20), zone('z.wheel', 98, 37, 105, 47), zone('z.switch', 84, 18, 98, 28), zone('z.trunk', 108, 38, 113, 46), zone('z.pump', 128, 28, 133, 48), zone('z.deck', 128, 16, 151, 24), zone('z.tween', 68, 3, 128, 13), zone('z.lift', 130, 3, 139, 9), zone('z.hull', 1, 40, 8, 45), zone('z.bet', 61, 15, 74, 26),
     // Doors
     door('d1', 'clear', 60, 21, 61, 24, { color: 'orange' }), door('g1', 'grate', 57, 33, 58, 36), door('g2', 'grate', 74, 16, 75, 17), door('win', 'glass', 74, 18, 75, 20), door('d2', 'slide', 85, 17, 86, 20),
     door('pd', 'clear', 106, 21, 107, 24, { color: 'navy' }), door('bk', 'bulk', 106, 42, 107, 46), door('d3', 'slide', 151, 21, 152, 24), door('g3', 'grate', 151, 17, 152, 19),
@@ -94,12 +94,12 @@ export default {
     human('emrys', 'hand', 135.5, 9, who('emrys')),
     // Light
     lamp('l1', 'bulb', 13, 4.6, { r: 7 }), lamp('l2', 'cage', 18, 13, { r: 5 }), lamp('l12', 'flood', 9.4, 21.5, { aim: 1.2, sweep: 0.12, period: 13, r: 19, cone: 0.3 }), lamp('l13', 'red', 26.4, 30, { r: 6 }), lamp('l14', 'bulb', 31.6, 30, { r: 6 }),
-    lamp('a0', 'arc', 56.4, 33.6, { aim: Math.PI - 0.06, cone: 0.17, r: 16 }),
+    lamp('a0', 'arc', 56.4, 33.6, { aim: Math.PI - 0.06, cone: 0.17, r: 16, burn: 0.55 }),
     lamp('l3', 'bulb', 56.5, 18, { r: 7 }), lamp('l4', 'cage', 80, 16.5, { r: 5 }), lamp('scr', 'screen', 80.6, 18.4, {}),
     lamp('a1', 'arc', 70.6, 23.4, { aim: 1.35, sweep: 0.3, period: 9, cone: 0.24, r: 22, circuit: 'arcs' }), lamp('a2', 'arc', 84, 25.3, { aim: 1.57, sweep: 0.6, period: 11, cone: 0.24, r: 22, circuit: 'arcs' }), lamp('a3', 'arc', 101.5, 25.3, { aim: 1.57, sweep: 0.3, period: 8, cone: 0.26, r: 23, circuit: 'arcs' }),
     lamp('l5', 'cage', 66, 18.5, { r: 7 }), lamp('l6', 'cage', 100, 16, { r: 6 }),
     lamp('l11', 'cage', 113, 21.5, { r: 5 }), lamp('b1', 'arc', 126.4, 43.2, { aim: Math.PI + 0.02, cone: 0.17, r: 19, circuit: 'trunklamp' }), lamp('l15', 'cage', 131, 28, { r: 9 }), lamp('l16', 'red', 157, 40, { r: 6 }), lamp('l7', 'flood', 129, 16.6, { aim: 0.6, r: 14 }), lamp('l8', 'bulb', 154.5, 16.8, { r: 6 }), lamp('a4', 'arc', 158, 28.6, { aim: 2.45, sweep: 0.35, period: 8, cone: 0.25, r: 20, circuit: 'sumplamp' }),
-    lamp('a5', 'arc', 86, 12.3, { aim: 0, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a6', 'arc', 102, 12.3, { aim: Math.PI, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a7', 'arc', 108, 3.6, { aim: 2.2, sweep: 0.6, period: 7, cone: 0.24, r: 14, circuit: 'tier3' }), lamp('l17', 'bulb', 137.4, 4.7, { r: 6 }), lamp('l9', 'flood', 126, 3.6, { aim: 2.6, r: 15 }), lamp('l10', 'red', 80, 3.6, { r: 7 }), lamp('a8', 'arc', 75, 3.6, { aim: 1.57, sweep: 0.75, period: 8, cone: 0.24, r: 13, circuit: 'stores' }), lamp('l18', 'cage', 64.6, 5.5, { r: 5 }),
+    lamp('a5', 'arc', 86, 12.3, { burn: 0.6, aim: 0, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a6', 'arc', 102, 12.3, { burn: 0.6, aim: Math.PI, cone: 0.2, r: 13, circuit: 'tier2' }), lamp('a7', 'arc', 108, 3.6, { aim: 2.2, sweep: 0.6, period: 7, cone: 0.24, r: 14, circuit: 'tier3' }), lamp('l17', 'bulb', 137.4, 4.7, { r: 6 }), lamp('l9', 'flood', 126, 3.6, { aim: 2.6, r: 15 }), lamp('l10', 'red', 80, 3.6, { r: 7 }), lamp('a8', 'arc', 75, 3.6, { aim: 1.57, sweep: 0.75, period: 8, cone: 0.24, r: 13, circuit: 'stores' }), lamp('l18', 'cage', 64.6, 5.5, { r: 5 }),
     // Hands-on things
     device('panel', 'booth.lamps', 77.4, 18.8, 'ARC LAMPS', [['toggle', 'arcs'], ['flag', 'lampsout']]), device('panel', 'booth.rov', 80, 18.8, 'BISCUIT', []), device('panel', 'booth.door', 82.8, 18.8, 'PUMP ROOM DOORS', [['flag', 'pumpopen'], ['open', 'bk'], ['open', 'pd']]),
     device('breaker', 'brk.arcs', 90, 22.6, 'ARC LAMPS', [['toggle', 'arcs'], ['flag', 'lampsout']]), device('panel', 'lock.door', 109.5, 22.6, 'BULKHEAD', [['flag', 'pumpopen'], ['open', 'bk']]), device('valve', 'wheel', 104.4, 40, 'BULKHEAD', [['flag', 'pumpopen'], ['open', 'bk']]),
@@ -122,6 +122,7 @@ export default {
     { when: ['zone:z.switch', '!flag:lampsout'], do: [['say', 'hold.breaker']] },
     { when: 'flag:lampsout', do: [['wait', 2], ['intercom', 'pa.hold.3']] },
     { when: ['zone:z.switch', '!dead:imke'], do: [['wait', 5], ['say', 'hold.officer']] },
+    { when: 'zone:z.wheel', do: [['checkpoint']] },
     { when: 'flag:pumpopen', do: [['shake', 0.3], ['goal', 'trunk']] },
     { when: 'zone:z.trunk', do: [['goal', 'sump'], ['flag', 'blink']] },
     // The trunk lamp dies and comes back. Two seconds of dark are enough to reach the next pocket.

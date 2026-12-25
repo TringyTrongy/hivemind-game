@@ -59,42 +59,42 @@ const dress = [
 
 export default {
   id: 'weather', deck: 5, name: 'The Weather Deck', theme: 'weather',
-  floorMass: 6, startMass: 6, maxMass: 10, unlock: ['reach', 'hum', 'thread', 'surge', 'dim'],
+  floorMass: 6, startMass: 6, maxMass: 9, unlock: ['reach', 'hum', 'thread', 'surge', 'dim'],
   ambient: [0.014, 0.02, 0.034], look: { rain: 1, sway: 1, haze: 1.8, horizon: 37, wet: 1 },
   map: d.rows(), legend: {},
   waters: [{ id: 'sea', x0: 56, y0: 36, x1: 84, y1: H, level: SEA }, { id: 'sea0', x0: 0, y0: 36, x1: 4, y1: H, level: SEA }],
   entities: [
     ...dress,
     { type: 'spawn', x: 8.5, y: 43 }, { type: 'exit', id: 'out', to: 'bridge', x: 148.5, y: 3.5, w: 5, h: 1.4 },
-    { type: 'nest', id: 'n1', x: 14, y: 41 }, { type: 'nest', id: 'n2', x: 43, y: 42.6 }, { type: 'nest', id: 'n3', x: 87.3, y: 39.6 }, { type: 'nest', id: 'n4', x: 131, y: 28.4 }, { type: 'nest', id: 'n5', x: 92, y: 9.2 },
+    { type: 'nest', id: 'n1', x: 14, y: 41 }, { type: 'nest', id: 'n2', x: 43, y: 42.6 }, { type: 'nest', id: 'n3', x: 87.3, y: 39.6 }, { type: 'nest', id: 'n4', x: 141.6, y: 22.6 }, { type: 'nest', id: 'n5', x: 92, y: 9.2 },
     mark('up', 14, 29), mark('group', 44, 28), mark('hatchview', 45, 31), mark('well', 58, 35), mark('wellview', 70, 27), mark('holdtwo', 88, 35), mark('behind', 104, 31), mark('cab', 108, 18), mark('slam', 122.2, 27), mark('swinglow', 70.8, 34), mark('bigdoor', 124, 26), mark('tower', 148.5, 6),
     mark('net0', 2.6, 29), mark('net1', 57, 34.6), mark('net2', 83, 34.6), mark('w1', 39, 30), mark('w2', 50, 30), mark('g1', 88, 30), mark('g2', 95, 30), mark('g3', 107, 30), mark('g4', 119, 30),
     zone('z.deck', 8, 20, 22, 30), zone('z.rail', 1, 24, 12, 30), zone('z.chorus', 23, 12, 38, 30), zone('z.count', 34, 8, 51, 30), zone('z.hold1', 39, 33, 55, 44), zone('z.well', 56, 10, 62, 37), zone('z.sea0', 0, 39.4, 4, 46), zone('z.sea1', 56, 39.4, 70, 46), zone('z.sea2', 70, 39.4, 84, 46),
     zone('z.hold2', 86, 32, 120, 44), zone('z.line', 84, 24, 97, 30), zone('z.fore', 102, 18, 126, 32), zone('z.camp', 99, 32, 109, 38), zone('z.plate', 116, 27, 119, 30), zone('z.lobby', 128, 21, 143, 30), zone('z.climb', 146, 22, 168, 30), zone('z.tower', 146, 3, 152, 10),
-    door('store', 'plank', 27, 27, 28, 30), door('hatch', 'bulk', 42, 31, 48, 32), door('shell', 'grate', 55, 34, 56, 37), door('weld', 'plank', 102, 31, 106, 32), door('cabwin', 'glass', 105, 17, 106, 19), door('big', 'bulk', 126, 25, 128, 30), door('vent', 'grate', 145, 25, 146, 28),
+    door('store', 'plank', 27, 27, 28, 30), door('hatch', 'bulk', 42, 31, 48, 32), door('shell', 'grate', 55, 34, 56, 37), door('weld', 'plank', 102, 31, 106, 32), door('cabwin', 'glass', 105, 17, 106, 19), door('big', 'bulk', 126, 25, 128, 30), door('vent', 'grate', 145, 25, 146, 28), door('storm', 'bulk', 143, 25, 144, 28),
     // Cargo deck: the count is wrong.
     human('lindiwe', 'hand', 8, 30, { ...who('lindiwe'), face: -1 }), human('brid', 'officer', 44, 30, { ...who('brid'), weapon: null, face: -1 }), human('deck1', 'hand', 37, 30, { job: 'work' }), human('deck2', 'tech', 49, 30, { job: 'carry', patrol: ['w2', 'w1'] }),
     // Hold two: people who have had enough, and one who is still welding.
     human('halvard', 'guard', 90, 44, { ...who('halvard'), job: 'sit' }), human('rig1', 'hand', 93.4, 44, { job: 'smoke', face: -1 }), human('rig2', 'tech', 99, 38, { job: 'work' }), human('ibrahim', 'burner', 105, 44, { ...who('ibrahim'), job: 'work' }),
     // The barricade.
     human('pavlo', 'guard', 100, 30, { ...who('pavlo'), job: 'guard', face: -1 }), human('line2', 'guard', 101.5, 30, { job: 'guard', face: -1 }), human('line3', 'guard', 118, 30, { job: 'patrol', patrol: ['g4', 'g3'] }),
-    human('hawk', 'guard', 54.5, 16, { job: 'guard' }), human('wing', 'guard', 148.5, 10, { job: 'guard' }), human('stow1', 'guard', 48, 39, { job: 'guard', face: -1 }), human('stow2', 'hand', 53, 44, { job: 'work' }),
+    human('lob1', 'guard', 137.4, 30, { job: 'guard', face: -1 }), human('lob2', 'guard', 140, 30, { job: 'guard', face: -1, pal: 'lob1' }), human('lob3', 'officer', 133.6, 30, { job: 'patrol', patrol: ['lm1', 'lm2'], face: -1 }), human('lob4', 'hand', 142, 30, { job: 'idle', face: -1 }), mark('lm1', 130.4, 29.5), mark('lm2', 135.4, 29.5), human('wing2', 'guard', 150.4, 10, { job: 'guard', face: 1, pal: 'wing' }), human('hawk', 'guard', 54.5, 16, { job: 'guard' }), human('wing', 'guard', 148.5, 10, { job: 'guard' }), human('stow1', 'guard', 48, 39, { job: 'guard', face: -1 }), human('stow2', 'hand', 53, 44, { job: 'work' }),
     human('joaquim', 'hand', 109, 20, { ...who('joaquim'), face: -1 }),
     // Light: masts, work lamps, one arc that owns the deck in front of the barricade.
     lamp('l0', 'cage', 9, 37.5, { r: 6 }), lamp('l1', 'cage', 5.4, 28.8, { r: 5 }), lamp('m1', 'flood', 37, 13.6, { aim: 1.15, sweep: 0.35, period: 9, r: 21, circuit: 'mast' }), lamp('m2', 'flood', 35, 13.6, { aim: 2.2, r: 18, circuit: 'mast' }), lamp('l2', 'cage', 50.5, 24, { r: 6 }),
     lamp('l3', 'cage', 52, 32.6, { r: 7 }), lamp('s1', 'flood', 84.6, 29.4, { aim: 2.75, sweep: 0.3, period: 8, r: 24, cone: 0.24 }), lamp('l4', 'red', 57, 33.4, { r: 6 }), lamp('l5', 'red', 60, 12.6, { r: 5 }),
     lamp('l6', 'bulb', 96, 32.6, { r: 6.5 }), lamp('arc2', 'arc', 78.2, 10.7, { aim: Math.PI - 0.06, cone: 0.15, sweep: 0.1, period: 7, r: 25, circuit: 'boom' }), lamp('l7', 'cage', 101, 38.6, { r: 6 }),
     lamp('arc1', 'arc', 98, 28.5, { aim: Math.PI - 0.05, cone: 0.24, r: 15, circuit: 'barricade' }), lamp('f1', 'flood', 105.6, 21.4, { aim: 2.45, r: 20 }), lamp('f2', 'flood', 114.4, 21.4, { aim: 0.95, sweep: 0.25, period: 10, r: 18 }), lamp('l8', 'bulb', 110, 16.5, { r: 6 }), lamp('l9', 'red', 121, 10.6, { r: 5 }), lamp('l10', 'sconce', 125.5, 23, { r: 6 }),
-    lamp('l11', 'bulb', 139, 21.6, { r: 7 }), lamp('l12', 'red', 150.6, 11, { r: 5 }), lamp('arc3', 'arc', 160.6, 13, { aim: Math.PI, cone: 0.13, sweep: 0.55, period: 8, r: 17, circuit: 'towerlamp' }), lamp('l13', 'cage', 160.6, 28, { r: 6 }),
+    lamp('l11', 'bulb', 139, 21.6, { r: 7 }), lamp('arc4', 'arc', 142.4, 25.6, { aim: 2.88, cone: 0.2, r: 15, circuit: 'lobby', burn: 0.7 }), lamp('l12', 'red', 150.6, 11, { r: 5 }), lamp('arc3', 'arc', 160.6, 13, { aim: Math.PI, cone: 0.13, sweep: 0.55, period: 8, r: 17, circuit: 'towerlamp' }), lamp('l13', 'cage', 160.6, 28, { r: 6 }),
     // Consoles, the crane and its load.
     device('panel', 'con.a', 35.2, 28.8, 'HATCH, PORT', lit('ha')), device('panel', 'con.b', 50.4, 28.8, 'HATCH, STARBOARD', lit('hb')),
     device('breaker', 'brk.mast', 33, 26.4, 'MAST LAMPS', [['toggle', 'mast']]), device('breaker', 'brk.arc', 119.4, 35, 'BARRICADE LAMP', [['toggle', 'barricade']]),
-    device('panel', 'slew', 107.6, 18.8, 'SLEW', lit('slew')), device('lever', 'brake', 103.5, 11.4, 'CRANE BRAKE', lit('slew')),
+    device('lever', 'storm.a', 128.8, 26.4, 'STORM DOOR', lit('sa')), device('lever', 'storm.b', 141.4, 27.4, 'STORM DOOR', lit('sb')), device('breaker', 'brk.lobby', 135, 24, 'LOBBY LAMP', [['toggle', 'lobby']]), mark('mStorm', 141.4, 27), device('panel', 'slew', 107.6, 18.8, 'SLEW', lit('slew')), device('lever', 'brake', 103.5, 11.4, 'CRANE BRAKE', lit('slew')),
     { type: 'mover', id: 'swing', kind: 'load', x: 70, y: 32.4, w: 4, h: 3, to: 'swinglow', speed: 0.55, auto: true, pause: 0.4 },
     { type: 'mover', id: 'load', kind: 'load', x: 100, y: 22.5, w: 4, h: 3, to: 'slam', speed: 13 },
     // Keepsakes
     { type: 'memory', id: 'k1', key: 'mem.logbook', x: 22.6, y: 29 }, { type: 'memory', id: 'k2', key: 'mem.chess', x: 118.5, y: 43 }, { type: 'memory', id: 'k3', key: 'mem.glove', x: 79, y: 9 },
-    prop('crate', 18.5, 30), prop('barrel', 30, 30), prop('crate', 32, 27), prop('toolbox', 40, 30), prop('crate', 49.3, 39), prop('barrel', 53, 44), prop('crate', 94, 30), prop('barrel', 95.4, 30), prop('fuel', 96.3, 30), prop('crate', 98, 29), prop('crate', 97, 38), prop('fuel', 104.5, 44), prop('gascan', 100.5, 44), prop('chair', 90.8, 44), prop('crate', 121, 30), prop('extinguisher', 111.6, 20), prop('chair', 135, 30), prop('bag', 140, 30),
+    prop('crate', 18.5, 30), prop('barrel', 30, 30), prop('crate', 32, 27), prop('toolbox', 40, 30), prop('crate', 49.3, 39), prop('barrel', 53, 44), prop('crate', 94, 30), prop('barrel', 95.4, 30), prop('fuel', 96.3, 30), prop('crate', 98, 29), prop('crate', 97, 38), prop('fuel', 104.5, 44), prop('gascan', 100.5, 44), prop('chair', 90.8, 44), prop('crate', 121, 30), prop('extinguisher', 111.6, 20), prop('chair', 135, 30), prop('bag', 140, 30), prop('crate', 136.2, 30), prop('crate', 131, 30), prop('fuel', 138.6, 30), deco('sign', 142, 24, 2, 1, text('BOTH')), deco('stripes', 142.4, 29.9, 1, 1),
   ],
   rules: [
     { when: 'flag:bolt', once: false, do: [['flag', 'bolt', false], ['thunder'], ['wait', 10.5], ['flag', 'bolt', true]] },
@@ -115,8 +115,10 @@ export default {
     { when: 'zone:z.camp', once: false, do: [['checkpoint']] }, { when: 'flag:swing', do: [['wait', 4], ['checkpoint']] }, { when: 'dead:hawk', do: [['checkpoint']] },
     { when: 'zone:z.fore', do: [['say', 'weather.crane'], ['goal', 'cab']] },
     { when: ['flag:slew', 'zoneany:z.plate'], do: [['flag', 'swing']] },
-    { when: 'flag:swing', do: [['music', 'fight'], ['camera', 'bigdoor', 0.75, 4], ['thunder'], ['wait', 0.5], ['toggle', 'load'], ['wait', 1.75], ['break', 'big'], ['shake', 1], ['thunder'], ['wait', 0.4], ['toggle', 'load'], ['intercom', 'pa.weather.4'], ['goal', 'tower'], ['objective', 'obj.weather.up']] },
-    { when: 'zone:z.lobby', do: [['music', 'breath'], ['intercom', 'pa.weather.5']] },
+    { when: 'flag:swing', do: [['music', 'fight'], ['camera', 'bigdoor', 0.75, 4], ['thunder'], ['wait', 0.5], ['toggle', 'load'], ['wait', 1.75], ['break', 'big'], ['shake', 1], ['thunder'], ['wait', 0.4], ['toggle', 'load'], ['intercom', 'pa.weather.4'], ['goal', 'mStorm'], ['objective', 'obj.weather.up']] },
+    // Muster A is shut from the inside by two handles that have to go down together: two people, or one very long arm.
+    { when: ['flag:sa', 'flag:sb'], do: [['open', 'storm'], ['shake', 0.4], ['goal', 'tower']] },
+    { when: 'zone:z.lobby', do: [['intercom', 'pa.weather.5']] }, { when: 'open:storm', do: [['music', 'breath'], ['checkpoint']] },
     { when: 'zone:z.climb', do: [['say', 'weather.climb'], ['music', 'weather']] },
     { when: 'zone:z.tower', do: [['say', 'weather.leave']] },
   ],
