@@ -11,5 +11,11 @@ export const walkthrough = [
   ['eat', 'pilar'], ['throwAt', 'any', 'boothGlass'], ['eat', 'oddny'], ['pick', 'mem.tape'],
   ['grab', 'boothHatch'], ['goto', 'nest2'], ['goto', 99, 28], ['ambush', 'coldGuard', turned('coldGuard', -1, 80, 97)], ['eat', 'coldTech'],
   ['goto', 'nest3'], ['grab', 'riserLow'], ['goto', 133, 26], ['maybe', ['wait', turned('hallGuard', -1, 116, 126), 25]], ['grab', 'riserMid'], ['eat', 'hallGuard'],
-  ['goto', 116, 3], ['grab', 'riserTop'], ['eat', 'yaw'], ['use', 'doorLever'], ['wait', 'open:out'], ['goto', 'nest4'], ['wait', 1], ['goto', 'mOut'], ['goto', 'up'],
+  ['eat', 'labeller'], ['grab', 'riserHigh'], ['goto', 116, 3], ['grab', 'riserTop'], ['eat', 'yaw'], ['use', 'doorLever'], ['wait', 'open:out'], ['goto', 'nest4'], ['wait', 1], ['goto', 'mOut'], ['goto', 'up'],
+];
+
+// Loud: lamps out, in through the booth roof, straight up the shelves with what is lying about.
+export const shelves = [
+  ['goto', 'mCrack'], ['wait', 'flag:freed'], ['eat', 'jiayi'], ['grab', 'vent1'], ['grab', 'vent2'], ['eat', 'bastien'], ['grab', 'vent4'], ['grab', 'labA'], ['eat', 'labGuard'], ['eat', 'pilar'],
+  ['grab', 'boothVent'], ['eat', 'oddny'], ['grab', 'boothHatch'], ['goto', 'nest2'], ['grab', 'coldB'], ['maybe', ['eat', 'coldGuard']], ['goto', 'nest3'], ['maybe', ['eat', 'packer']], ['throwAt', 'any', 'hallGuard'], ['maybe', ['eat', 'hallGuard']], ['maybe', ['eat', 'labeller']], ['maybe', ['eat', 'yaw']], ['use', 'doorLever'], ['wait', 'open:out'], ['goto', 'up'],
 ];

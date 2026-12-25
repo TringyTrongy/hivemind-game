@@ -8,8 +8,8 @@ const every = +arg('every', 0), end = rec.ticks / 60, times = every ? Array.from
 const { port, close } = await serve();
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/tmp/chromium', args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await b.newPage({ viewport: { width: w, height: h } });
-page.on('pageerror', (e) => console.log('PAGE ERROR', e.stack || e.message));
-await page.goto(`http://localhost:${port}/?manual&level=${rec.level}`); await page.waitForFunction(() => window.game?.sim);
+page.on('console', (m) => { if (m.type() === 'error') console.log('console', m.text().slice(0, 300)); }); page.on('pageerror', (e) => console.log('PAGE ERROR', e.stack || e.message));
+await page.goto(`http://localhost:${port}/?manual&level=${rec.level}`); await page.waitForFunction(() => window.game?.sim, null, { timeout: 120000 });
 await page.evaluate(async (rec) => {
   const { createSim } = await import('/src/sim/sim.js'), { makeView } = await import('/src/camera.js'), g = window.game, def = g.levels.find((l) => l.id === rec.level);
   g.play(); g.sim = createSim(def, { seed: rec.simSeed, profile: rec.profile }); g.renderer.setLevel(g.sim); g.audio.setLevel(g.sim);
