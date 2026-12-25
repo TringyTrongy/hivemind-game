@@ -23,3 +23,11 @@ export const claws = [
   ['use', 'valveB'], ['grab', 'boilerVent'], ['goto', 'nest5'], ['grab', 'hallVentR'], ['goto', 74, 18], ['surge', 'glassFloor'], ['maybe', ['eat', 'ruta']], ['use', 'stopLever'],
   ['wait', 'open:tunnelDoor'], ['surge', 'tunnelBoards'], ['goto', 'down'],
 ];
+
+// Almost everything as somebody: Arul for the port valve, a guard for the starboard one, Goran on the stop lever.
+export const disguise = [
+  ['goto', 'nest1'], ['wait', 1], ['surge', 'boards'], ['ambush', 'desta', turned('desta', 1, 26, 44)], ['surge', 'floorBoards'], ['goto', 'nest3'], ['goto', 10, 34],
+  ['thread', 'arul'], ['hostGoto', 'mValveA'], ['use', 'valveA'], ['release'], ['goto', 'nest3'], ['grab', 'workVent'], ['grab', 'hallVent'], ['goto', 'nest2'],
+  ['grab', 'hallVentR'], ['goto', 'nest5'], ['grab', 'boilerVent'], ['goto', 129, 13], ['thread', 'boilerGuard'], ['use', 'valveB'], ['release'], ['goto', 'nest5'],
+  ['goto', 97, 10], ['thread', 'goran'], ['use', 'stopLever'], ['release'], ['wait', 'open:tunnelDoor'], ['goto', 'nest6'], ['surge', 'tunnelBoards'], ['goto', 'down'],
+];

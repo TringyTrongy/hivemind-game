@@ -91,7 +91,7 @@ export function validate(def) {
   }
   for (const d of all.filter((e) => ['panel', 'radio', 'alarm', 'lever', 'valve', 'breaker'].includes(e.type))) {
     let ok = false;
-    for (let c = Math.floor(d.x - 2); c <= d.x + 2; c++) for (let r = Math.floor(d.y - 1); r <= d.y + 3; r++) if (canStand(sim, c, r) && Math.hypot(Math.max(0, Math.abs(d.x - c - 0.5) - d.w / 2), Math.max(0, Math.abs(d.y - (r + 0.1)) - d.h / 2)) < 1.5) ok = true;
+    for (let c = Math.floor(d.x - 2); c <= d.x + 2; c++) for (let r = Math.floor(d.y - 1); r <= d.y + 3; r++) if (canStand(sim, c, r) && g.stands(c, r + 1) && Math.hypot(Math.max(0, Math.abs(d.x - c - 0.5) - d.w / 2), Math.max(0, Math.abs(d.y - (r + 0.1)) - d.h / 2)) < 1.5) ok = true;
     if (!ok) (['panel', 'radio', 'alarm'].includes(d.type) ? err : info.push.bind(info))(`${d.id} (${d.type}) is out of reach for a person at (${d.x | 0}, ${d.y | 0})`);
     if (!d.do && d.type !== 'radio' && d.type !== 'alarm') warn(`${d.id} (${d.type}) does nothing`);
   }
@@ -114,6 +114,10 @@ export function validate(def) {
   let lost = [];
   for (let r = 1; r < h - 1; r++) for (let c = 1; c < w - 1; c++) if (!g.solid(c, r) && !run.at(c + 0.5, r + 0.5)) lost.push([c, r]);
   if (lost.length > 0) for (const p of pockets(lost)) if (p.length > 3) warn(`a pocket of ${p.length} tiles the creature never reaches, near (${p[0]})`);
+
+  // ---- where people can walk, with every door open ----
+  const areas = walkAreas(sim).filter((a) => a.size > 5);
+  info.push(`${areas.length} walking areas: ` + areas.map((a) => `(${a.x0},${a.y0})-(${a.x1},${a.y1})${people.filter((p) => a.cells.has((Math.round(feetOf(p)) - 1) * w + Math.floor(p.x))).map((p) => ' ' + p.id).join('')}`).join(' | '));
 
   // ---- nests along the way ----
   const path = run.path(exits[0]);
@@ -199,6 +203,26 @@ function solve(sim, def, all, people, lonely) {
 const CLEAR = { hand: ['white'], cook: ['white'], tech: ['white', 'orange'], operator: ['white', 'orange'], officer: ['white', 'orange', 'navy'], guard: ['white', 'orange'], burner: ['white', 'orange'], suit: ['white', 'orange', 'navy'], captain: ['white', 'orange', 'navy', 'red'] };
 const feetOf = (p) => (p.box ? p.box.y1 : p.y);
 const clearance = (p) => p.clear || CLEAR[p.kind] || ['white'];
+
+// Groups the cells where a person can stand into areas joined by steps, small drops and ladders.
+function walkAreas(sim) {
+  const g = sim.grid, w = g.w, seen = new Set(), out = [];
+  const stand = (c, r) => canStand(sim, c, r) && g.backAt(c, r) !== BACK.DUCT;
+  for (let r = 1; r < g.h - 1; r++) for (let c = 1; c < w - 1; c++) {
+    if (seen.has(r * w + c) || !stand(c, r)) continue;
+    const a = { x0: c, x1: c, y0: r, y1: r, cells: new Set([r * w + c]) }, list = [[c, r]];
+    for (let i = 0; i < list.length; i++) {
+      const [x, y] = list[i];
+      a.x0 = Math.min(a.x0, x); a.x1 = Math.max(a.x1, x); a.y0 = Math.min(a.y0, y); a.y1 = Math.max(a.y1, y);
+      for (const [p, q] of [[x - 1, y], [x + 1, y], [x - 1, y - 1], [x + 1, y - 1], [x - 1, y + 1], [x + 1, y + 1], ...(g.ladder(x, y) ? [[x, y - 1]] : []), ...(g.ladder(x, y + 1) ? [[x, y + 1]] : [])]) {
+        if (a.cells.has(q * w + p) || !(stand(p, q) || g.ladder(p, q))) continue;
+        a.cells.add(q * w + p); list.push([p, q]);
+      }
+    }
+    a.cells.forEach((k) => seen.add(k)); a.size = a.cells.size; out.push(a);
+  }
+  return out;
+}
 
 function actions(def) {
   const out = [], take = (list) => { for (const a of list || []) if (Array.isArray(a)) out.push(a); };

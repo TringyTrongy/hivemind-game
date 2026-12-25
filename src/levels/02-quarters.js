@@ -29,7 +29,7 @@ d.box(60, 21, 64, 24).box(63, 15, 64, 17, ',').box(64, 14, 94, 24).box(70, 17, 7
 d.box(94, 21, 96, 24).box(96, 18, 114, 24).box(94, 15, 105, 17, ',').box(97, 17, 99, 18, ',').box(104, 18, 109, 19, '#').box(106, 24, 108, 28, ',').walk(106, 108, 24);
 d.box(100, 15, 101, 17, ',');
 // Low rooms on the way round: sick bay and pantry.
-d.box(60, 33, 64, 36).box(64, 28, 86, 36).box(64, 28, 70, 30, '#').box(78, 28, 79, 32, '#').box(86, 33, 90, 36).box(90, 28, 112, 36).box(96, 31, 99, 36, '#').box(103, 33, 105, 36, '#');
+d.box(60, 33, 64, 36).box(64, 28, 86, 36).box(64, 28, 70, 30, '#').box(78, 28, 79, 32, '#').box(86, 33, 90, 36).box(90, 28, 112, 36).box(96, 28, 99, 32, '#').box(103, 35, 105, 36, '#');
 d.box(74, 24, 76, 27, ',').box(74, 25, 82, 27, ',').box(80, 27, 82, 28, ',').walk(74, 76, 24).box(82, 25, 94, 27, ',').box(92, 27, 94, 28, ',').box(58, 30, 64, 31, ',');
 // Officers' mess, a serving nook at one end, the officers' door at the other.
 d.box(100, 5, 134, 13).box(100, 5, 108, 7, '#').box(108, 5, 109, 9, '#').box(126, 5, 134, 7, '#').box(101, 13, 103, 15, ',').walk(101, 103, 13).ladder(112, 13, 24);
@@ -37,7 +37,7 @@ d.box(109, 2, 128, 4, ',').box(110, 4, 112, 5, ',').box(104, 2, 109, 4, ',').box
 d.box(134, 10, 138, 13);
 // The trunk down, the vent over the guard post, the post and its hatch.
 d.box(138, 5, 143, 36).walk(138, 143, 13).ladder(141, 13, 36).box(138, 17, 140, 19, '#');
-d.box(118, 24, 138, 26, ',').box(122, 26, 124, 28, ',').box(131, 26, 133, 28, ',').box(116, 28, 136, 36).box(136, 33, 138, 36).box(125, 34, 126, 36, '#').walk(128, 134, 32).ladder(128, 32, 36).box(116, 28, 119, 30, '#');
+d.box(118, 24, 138, 26, ',').box(122, 26, 124, 28, ',').box(131, 26, 133, 28, ',').box(116, 28, 136, 36).box(136, 33, 138, 36).box(125, 35, 126, 36, '#').walk(128, 134, 32).ladder(128, 32, 36).box(116, 28, 119, 30, '#');
 d.walk(118, 121, 36).box(118, 37, 121, 43);
 
 export default {
@@ -81,7 +81,7 @@ export default {
     door('sickDoor', 'clear', 61, 33, 62, 36, { color: 'orange' }), door('sickVent', 'grate', 80, 27, 82, 28), door('sickIn', 'grate', 63, 30, 64, 31), door('pantryVent', 'grate', 92, 27, 94, 28), door('messFloor', 'grate', 74, 24, 76, 25), lamp('sickLamp', 'tube', 74, 28.3, { r: 7 }), lamp('sickScreen', 'screen', 84.6, 33.6), human('patient', 'hand', 71.6, 36, { job: 'sleep' }), zone('zSick', 64, 28, 86, 36),
     deco('cot', 71.6, 36, 3, 1), deco('cot', 75.6, 36, 2, 1), deco('cross', 68, 33), deco('cabinet', 66, 36, 2, 2), deco('trolley', 73.8, 36), deco('sink', 81.5, 36, 2, 1), deco('desk', 84.4, 36, 2, 1), deco('whiteboard', 82, 32, 3, 2), prop('chair', 83, 36), prop('bottle', 66.4, 36),
     door('pantryDoor', 'slide', 87, 33, 88, 36), lamp('pantryLamp', 'cage', 101, 28.4, { r: 6 }), door('pantryLift', 'grate', 106, 27, 108, 28), { type: 'egg', id: 'pantryEgg', x: 111, y: 35 },
-    deco('sacks', 92, 36, 3, 2), deco('shelf', 94.6, 36, 2, 4), deco('fridge', 101, 36, 2, 2), deco('barrels', 110, 36, 3, 2), deco('meat', 107, 31, 0, 0), deco('crates', 97.5, 31, 3, 2), prop('crate', 93.4, 36), prop('barrel', 102, 36), prop('crate', 109, 36),
+    deco('sacks', 92, 36, 3, 2), deco('shelf', 94.6, 36, 2, 4), deco('fridge', 101, 36, 2, 2), deco('barrels', 110, 36, 3, 2), deco('meat', 107, 31, 0, 0), deco('crates', 97.5, 36, 3, 2), prop('crate', 93.4, 36), prop('barrel', 102, 36), prop('crate', 109, 36),
     // ---- officers' mess ----
     door('nookVent', 'grate', 101, 13, 103, 14), { type: 'nest', id: 'nest4', x: 106.6, y: 3 }, door('nookTop', 'grate', 104, 6, 106, 7), door('tableVent', 'grate', 110, 4, 112, 5), zone('zNook', 100, 7, 108, 13), zone('zOfficers', 109, 5, 134, 13), mark('mNook', 104, 11),
     lamp('chandelier', 'bulb', 119, 5.2, { r: 9.5 }), lamp('radioScreen', 'screen', 131, 11), lamp('doorSconce', 'sconce', 133.4, 9, { r: 5 }),
@@ -95,7 +95,7 @@ export default {
     door('postVentHigh', 'grate', 137, 24, 138, 26), door('postVentA', 'grate', 122, 27, 124, 28), door('postVentB', 'grate', 131, 27, 133, 28), door('postDoor', 'slide', 136, 33, 137, 36), zone('zPost', 116, 28, 136, 36),
     lamp('postFlood', 'flood', 119.4, 28.6, { aim: 0.72, r: 14 }), lamp('postLamp', 'cage', 134.4, 28.4, { r: 6 }), human('postA', 'guard', 122.6, 36, { job: 'guard', face: 1 }), human('postB', 'guard', 131, 32, { job: 'guard', face: 1 }), human('postC', 'guard', 134, 36, { job: 'patrol', patrol: ['pc1', 'pc2'], face: -1 }), mark('pc1', 127.4, 35.5), mark('pc2', 134.6, 35.5),
     device('lever', 'hatchLever', 117, 34.4, 'hatch', [['open', 'hatch']]), door('hatch', 'bulk', 118, 36, 121, 37), mark('mHatch', 119.5, 39), { type: 'exit', id: 'down', to: 'engine', x: 119.5, y: 42, w: 3, h: 1.6 },
-    deco('sacks', 125.5, 34, 1, 1), deco('desk', 131, 32, 2, 1), deco('locker', 134.6, 36, 2, 2), deco('stripes', 119.5, 36, 3, 1), deco('sign', 118, 32.6, 4, 1, { text: 'ENGINE ROOM' }), deco('axe', 124, 33), deco('table', 130, 36, 2, 1), prop('crate', 126.8, 36), prop('chair', 130.6, 36), prop('fuel', 133, 36), prop('crate', 121.8, 36),
+    deco('sacks', 125.5, 35, 1, 1), deco('desk', 131, 32, 2, 1), deco('locker', 134.6, 36, 2, 2), deco('stripes', 119.5, 36, 3, 1), deco('sign', 118, 32.6, 4, 1, { text: 'ENGINE ROOM' }), deco('axe', 124, 33), deco('table', 130, 36, 2, 1), prop('crate', 126.8, 36), prop('chair', 130.6, 36), prop('fuel', 133, 36), prop('crate', 121.8, 36),
   ],
   start: [['scene', 'title.quarters'], ['music', 'quarters'], ['objective', 'obj.quarters.in'], ['goal', 'mLinen'], ['wait', 1.5], ['say', 'quarters.arrive']],
   spawns: {
