@@ -182,6 +182,7 @@ const STATE = { lever: [[1, 0.6, 0.12], [0.2, 1, 0.5]], valve: [[1, 0.6, 0.12], 
 export class Devices {
   constructor(sim, mats, staticKit, sheet, clearColor = CLEAR) {
     this.group = new THREE.Group(); this.sim = sim; this.items = sim.devices.map((d) => {
+      if (d.type === 'touch') return null; // a place to reach for, with nothing built there
       const def = DEVICES[d.type] || DEVICES.panel, floor = d.type === 'panel';
       staticKit.at(d.x, d.y, Z, (k) => { k.paint([0.09, 0.1, 0.1], S.PAINT, 0.35).box(-0.16, -0.14, 0.32, 0.28, -1.9, floor ? -0.25 : -0.12); def.body(k); if (d.clear) k.paint(clearColor[d.clear] || clearColor.white, S.PAINT, 0.5).box(-0.36, -0.5, 0.72, 0.07, -0.2, 0.02); if (d.label) { const t = sheet.text(d.label), h = Math.min(0.17, 1.6 / t.k); k.paint([0.75, 0.72, 0.6], S.TEXT).print((-h * t.k) / 2, -0.62 - h, h * t.k, h, 0.02, t.uv); } });
       const kit = new Kit(); def.part(kit); const mesh = new THREE.Mesh(kit.geometry(), mats.glowing()); mesh.position.set(d.x, -d.y, Z); this.group.add(mesh);
